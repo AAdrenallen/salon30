@@ -1,1304 +1,468 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#120B21" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Salon30" />
-  <title>Salon30 🎀 — Quebec Stylist Plan</title>
-  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="manifest" href="./manifest.json">
-  <style>
-    :root {
-      --bg: #120B21;
-      --surface: #1D1333;
-      --surface-2: #261944;
-      --ink: #FAF5FF;
-      --ink-soft: #E9D8FD;
-      --muted: #B69FD6;
-      --border: rgba(192, 132, 252, 0.22);
-      --border-pink: rgba(244, 114, 182, 0.36);
-      --primary: #A855F7;
-      --primary-bright: #C084FC;
-      --primary-soft: rgba(168, 85, 247, 0.18);
-      --pink: #F472B6;
-      --pink-bright: #F9A8D4;
-      --pink-soft: rgba(244, 114, 182, 0.16);
-      --success: #34D399;
-      --success-soft: rgba(52, 211, 153, 0.15);
-      --radius-lg: 22px;
-      --radius-md: 15px;
-      --radius-sm: 12px;
-      --shadow: 0 10px 28px rgba(5, 2, 14, 0.5);
-      --glow-pink: 0 0 18px rgba(244, 114, 182, 0.24);
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-    html, body {
-      margin: 0; padding: 0;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 14% 8%, rgba(168, 85, 247, 0.22) 0%, transparent 42%),
-        radial-gradient(circle at 88% 18%, rgba(244, 114, 182, 0.16) 0%, transparent 38%),
-        radial-gradient(circle at 50% 92%, rgba(126, 34, 206, 0.18) 0%, transparent 48%);
-      background-attachment: fixed;
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
-      -webkit-font-smoothing: antialiased;
-      min-height: 100%;
-    }
-
-    body {
-      padding-top: calc(12px + var(--safe-top));
-      padding-bottom: calc(94px + var(--safe-bottom));
-      overflow-x: hidden;
-    }
-
-    #confettiCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 200;
-    }
-
-    .shell {
-      max-width: 480px;
-      margin: 0 auto;
-      padding: 0 14px;
-      position: relative;
-      z-index: 2;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      gap: 8px;
-    }
-    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .brand-icon {
-      width: 38px; height: 38px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border-pink);
-      box-shadow: var(--glow-pink);
-      flex-shrink: 0;
-    }
-    .brand-title {
-      font-size: 18px;
-      font-weight: 900;
-      letter-spacing: -0.3px;
-      background: linear-gradient(135deg, #FFFFFF 0%, #E9D5FF 55%, #F9A8D4 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      line-height: 1.1;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .brand-sub { font-size: 10.5px; color: var(--muted); font-weight: 600; }
-    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .icon-pill-btn {
-      width: 32px; height: 32px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--pink-bright);
-      font-size: 14px;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-    }
-    .icon-pill-btn:active { transform: scale(0.92); }
-    .streak-pill {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.26), rgba(244, 114, 182, 0.26));
-      border: 1px solid var(--border-pink);
-      color: #FBCFE8;
-      font-size: 11.5px;
-      font-weight: 800;
-      padding: 6px 9px;
-      border-radius: 999px;
-    }
-    .pill-toggle {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 3px;
-      display: flex; gap: 2px;
-    }
-    .pill-toggle button {
-      border: none; background: transparent;
-      color: var(--muted);
-      font-size: 11px; font-weight: 800;
-      padding: 4px 8px; border-radius: 999px; cursor: pointer;
-    }
-    .pill-toggle button.active {
-      background: linear-gradient(135deg, var(--primary), var(--pink));
-      color: #fff;
-    }
-
-    .card {
-      background: linear-gradient(180deg, rgba(35, 22, 62, 0.96) 0%, rgba(25, 16, 46, 0.98) 100%);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 15px;
-      box-shadow: var(--shadow);
-      margin-bottom: 12px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero-progress {
-      background: linear-gradient(135deg, #2B1654 0%, #431B75 55%, #5B217D 100%);
-      border: 1px solid rgba(244, 114, 182, 0.4);
-      padding: 14px;
-    }
-    .hero-top { display: flex; align-items: center; gap: 12px; }
-    .ring-wrap { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
-    .ring-wrap svg { transform: rotate(-90deg); width: 64px; height: 64px; filter: drop-shadow(0 0 8px rgba(244, 114, 182, 0.4)); }
-    .ring-text {
-      position: absolute; inset: 0;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      font-weight: 900; font-size: 14.5px; line-height: 1; color: #fff;
-    }
-    .ring-text small { font-size: 9px; color: #FBCFE8; font-weight: 700; margin-top: 2px; }
-    .hero-info { flex: 1; min-width: 0; }
-    .rank-pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      background: rgba(18, 11, 33, 0.48);
-      border: 1px solid rgba(249, 168, 212, 0.34);
-      color: #FBCFE8;
-      font-size: 10.5px; font-weight: 800;
-      padding: 3px 8px; border-radius: 999px; margin-bottom: 4px;
-    }
-    .hero-info h2 { margin: 0; font-size: 15.5px; font-weight: 900; color: #fff; }
-    .hero-info p { margin: 2px 0 0; font-size: 11.5px; color: #E9D5FF; }
-
-    .kitty-btn {
-      width: 60px; height: 60px;
-      border: none;
-      background: radial-gradient(circle, rgba(244, 114, 182, 0.28) 0%, transparent 72%);
-      border-radius: 50%; padding: 0; cursor: pointer; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .kitty-btn:active { transform: scale(0.88) rotate(-6deg); }
-    .kitty-btn.booped { animation: kittyBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    @keyframes kittyBounce {
-      0% { transform: scale(1) rotate(0deg); }
-      35% { transform: scale(1.16) rotate(-8deg); }
-      65% { transform: scale(0.94) rotate(6deg); }
-      100% { transform: scale(1) rotate(0deg); }
-    }
-    .kitty-bubble {
-      margin-top: 10px;
-      background: rgba(18, 11, 33, 0.5);
-      border: 1px solid rgba(249, 168, 212, 0.26);
-      border-radius: 12px;
-      padding: 7px 11px;
-      font-size: 11.5px;
-      color: #F5D0FE;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      cursor: pointer;
-    }
-    .kitty-bubble .tap-hint { font-size: 10px; color: var(--pink-bright); font-weight: 800; white-space: nowrap; }
-
-    /* Daily Streak Widget */
-    .streak-widget {
-      background: linear-gradient(135deg, rgba(31, 18, 56, 0.96), rgba(46, 20, 74, 0.95));
-      border: 1px solid var(--border-pink);
-      border-radius: var(--radius-lg);
-      padding: 13px 14px;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow), var(--glow-pink);
-    }
-    .sw-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 10px;
-    }
-    .sw-left { display: flex; align-items: center; gap: 8px; }
-    .sw-flame {
-      width: 34px; height: 34px; border-radius: 11px;
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(244, 114, 182, 0.35));
-      border: 1px solid var(--border-pink);
-      display: flex; align-items: center; justify-content: center; font-size: 17px;
-    }
-    .sw-count { font-size: 15px; font-weight: 900; color: #fff; line-height: 1.1; }
-    .sw-best { font-size: 10.5px; color: var(--muted); font-weight: 700; }
-    .sw-btn {
-      border: none;
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-      background: linear-gradient(135deg, var(--primary), var(--pink));
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(244, 114, 182, 0.3);
-    }
-    .sw-btn.done {
-      background: var(--success-soft);
-      border: 1px solid rgba(52, 211, 153, 0.4);
-      color: var(--success);
-      box-shadow: none;
-    }
-    .sw-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .sw-day {
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      padding: 6px 2px; border-radius: 11px;
-      background: rgba(12, 7, 23, 0.52);
-      border: 1px solid rgba(192, 132, 252, 0.14);
-      font-size: 10px; font-weight: 800; color: var(--muted);
-    }
-    .sw-day.today { border-color: var(--pink); color: #fff; }
-    .sw-day.hit {
-      background: linear-gradient(180deg, rgba(168, 85, 247, 0.3), rgba(244, 114, 182, 0.25));
-      border-color: var(--border-pink);
-      color: #FDF2F8;
-    }
-    .sw-dot { font-size: 13px; line-height: 1; }
-
-    .float-spark {
-      position: fixed; pointer-events: none; z-index: 250; font-size: 17px;
-      animation: floatUp 0.9s ease-out forwards;
-    }
-    @keyframes floatUp {
-      0% { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
-      45% { opacity: 1; transform: translate(calc(-50% + var(--dx, 0px)), -30px) scale(1.18); }
-      100% { opacity: 0; transform: translate(calc(-50% + var(--dx2, 0px)), -72px) scale(0.85); }
-    }
-
-    .chip-row { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-    .chip {
-      font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
-      background: var(--primary-soft); border: 1px solid rgba(192, 132, 252, 0.28); color: #E9D5FF;
-    }
-    .chip.time { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); color: var(--muted); }
-    .chip.batch { background: var(--pink-soft); border-color: var(--border-pink); color: var(--pink-bright); }
-    .chip.done { background: var(--success-soft); border-color: rgba(52, 211, 153, 0.35); color: var(--success); }
-
-    .day-title { margin: 0 0 4px; font-size: 19.5px; font-weight: 900; letter-spacing: -0.35px; color: #fff; line-height: 1.2; }
-    .day-sub { margin: 0 0 8px; font-size: 12.5px; color: var(--pink-bright); font-weight: 700; }
-    .day-summary { margin: 0 0 13px; font-size: 13px; line-height: 1.48; color: var(--ink-soft); }
-
-    .steps-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 13px; }
-    .step-item {
-      display: flex; align-items: flex-start; gap: 10px;
-      background: rgba(16, 9, 31, 0.72);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 10px 12px; cursor: pointer;
-    }
-    .step-item.checked { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.36); }
-    .step-box {
-      width: 22px; height: 22px; border-radius: 7px;
-      border: 2px solid var(--primary-bright); flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-      background: rgba(168, 85, 247, 0.12); font-size: 12px; font-weight: 900; color: #fff;
-    }
-    .step-item.checked .step-box { background: linear-gradient(135deg, #10B981, #34D399); border-color: #34D399; }
-    .step-text { font-size: 13px; line-height: 1.4; color: var(--ink); }
-    .step-item.checked .step-text { text-decoration: line-through; color: #86EFAC; opacity: 0.85; }
-
-    .links-row { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
-    .link-btn {
-      display: flex; align-items: center; justify-content: space-between;
-      text-decoration: none;
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(244, 114, 182, 0.16));
-      border: 1px solid rgba(192, 132, 252, 0.34);
-      color: #F5D0FE; font-weight: 800; font-size: 12.5px;
-      padding: 10px 13px; border-radius: var(--radius-sm); cursor: pointer;
-    }
-    .tip-box {
-      background: rgba(244, 114, 182, 0.11);
-      border: 1px solid rgba(244, 114, 182, 0.3);
-      color: #FCE7F3; border-radius: var(--radius-sm);
-      padding: 9px 12px; font-size: 12px; line-height: 1.42; margin-bottom: 13px;
-    }
-    .tip-box strong { color: #F9A8D4; }
-
-    .btn-primary {
-      width: 100%; border: none; border-radius: 15px; padding: 13px 16px;
-      font-size: 14.5px; font-weight: 900;
-      background: linear-gradient(135deg, #9333EA 0%, #C026D3 55%, #EC4899 100%);
-      color: #fff; cursor: pointer;
-      box-shadow: 0 7px 20px rgba(192, 38, 211, 0.35);
-    }
-    .btn-primary:active { transform: scale(0.98); }
-    .btn-primary.completed { background: linear-gradient(135deg, #059669, #10B981); box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3); }
-    .btn-row { display: flex; gap: 7px; margin-top: 9px; }
-    .btn-soft {
-      flex: 1; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
-      color: var(--ink-soft); border-radius: 12px; padding: 10px 8px;
-      font-size: 12px; font-weight: 800; cursor: pointer;
-    }
-
-    .week-block { margin-bottom: 18px; }
-    .week-header { display: flex; align-items: center; justify-content: space-between; margin: 4px 4px 8px; }
-    .week-header h3 { margin: 0; font-size: 12.5px; font-weight: 900; color: var(--pink-bright); text-transform: uppercase; letter-spacing: 0.4px; }
-    .week-header span { font-size: 11.5px; font-weight: 800; color: var(--primary-bright); background: var(--primary-soft); padding: 2px 8px; border-radius: 999px; }
-    .path-item {
-      display: flex; align-items: center; gap: 11px;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 7px; cursor: pointer;
-    }
-    .path-item.current { border-color: var(--pink); box-shadow: 0 0 0 2px rgba(244, 114, 182, 0.2); }
-    .path-item.done { background: rgba(52, 211, 153, 0.08); border-color: rgba(52, 211, 153, 0.28); }
-    .day-dot {
-      width: 34px; height: 34px; border-radius: 11px;
-      background: var(--surface-2); border: 1px solid var(--border);
-      color: var(--primary-bright); font-weight: 900; font-size: 12.5px;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .path-item.current .day-dot { background: linear-gradient(135deg, var(--primary), var(--pink)); border-color: transparent; color: #fff; }
-    .path-item.done .day-dot { background: linear-gradient(135deg, #059669, #34D399); border-color: transparent; color: #fff; }
-    .path-meta { flex: 1; min-width: 0; }
-    .path-meta h4 { margin: 0 0 2px; font-size: 13.5px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .path-meta p { margin: 0; font-size: 11.5px; color: var(--muted); }
-
-    .sub-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; }
-    .sub-tabs::-webkit-scrollbar { display: none; }
-    .sub-tab {
-      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-      border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer;
-    }
-    .sub-tab.active { background: linear-gradient(135deg, var(--primary), var(--pink)); border-color: transparent; color: #fff; }
-    .script-box {
-      background: rgba(12, 7, 23, 0.78); border: 1px solid var(--border);
-      border-radius: var(--radius-sm); padding: 11px; font-size: 12.5px; line-height: 1.48;
-      white-space: pre-wrap; margin: 7px 0 9px; color: var(--ink-soft);
-    }
-    .copy-btn {
-      border: 1px solid rgba(192, 132, 252, 0.32); background: var(--primary-soft); color: #F5D0FE;
-      font-weight: 800; font-size: 12px; padding: 8px 12px; border-radius: 10px;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
-    }
-    .copy-btn.pink { background: var(--pink-soft); border-color: var(--border-pink); color: var(--pink-bright); }
-    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
-    .stat-box { background: rgba(12, 7, 23, 0.65); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; }
-    .stat-val {
-      font-size: 18px; font-weight: 900;
-      background: linear-gradient(135deg, #E9D5FF, #F472B6);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
-
-    .form-row { display: flex; gap: 8px; margin-bottom: 7px; }
-    .input {
-      width: 100%; border: 1px solid var(--border); background: rgba(12, 7, 23, 0.78);
-      border-radius: 11px; padding: 10px 12px; font-size: 13px; color: var(--ink); font-family: inherit; outline: none;
-    }
-    .input:focus { border-color: var(--pink); }
-    .input::placeholder { color: #8B74AE; }
-    .salon-card { background: rgba(12, 7, 23, 0.65); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 11px; margin-bottom: 8px; }
-    .salon-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
-    .salon-name { font-weight: 800; font-size: 13.5px; color: #fff; }
-    .salon-note { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
-    .salon-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .status-select {
-      border: 1px solid var(--border-pink); background: var(--surface-2); border-radius: 9px;
-      padding: 5px 9px; font-size: 11.5px; font-weight: 800; color: #FBCFE8;
-    }
-    .mini-call {
-      text-decoration: none; background: var(--pink-soft); border: 1px solid var(--border-pink);
-      color: var(--pink-bright); font-size: 11px; font-weight: 800; padding: 5px 9px; border-radius: 9px;
-    }
-
-    .badge-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
-    .badge-tile {
-      background: rgba(12, 7, 23, 0.65); border: 1px solid rgba(192, 132, 252, 0.15);
-      border-radius: 13px; padding: 9px; display: flex; align-items: center; gap: 8px;
-      opacity: 0.45; filter: grayscale(0.75);
-    }
-    .badge-tile.unlocked {
-      opacity: 1; filter: none;
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(244, 114, 182, 0.16));
-      border-color: var(--border-pink);
-    }
-    .badge-ico { font-size: 20px; }
-    .badge-name { font-size: 11.5px; font-weight: 800; color: #fff; }
-    .badge-sub { font-size: 10px; color: var(--muted); }
-
-    .bottom-nav {
-      position: fixed; left: 0; right: 0; bottom: 0;
-      background: rgba(19, 11, 35, 0.92);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border-top: 1px solid rgba(192, 132, 252, 0.22);
-      padding: 7px 10px calc(9px + var(--safe-bottom)); z-index: 50;
-    }
-    .bottom-nav-inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-    .nav-btn {
-      border: 1px solid transparent; background: transparent; color: var(--muted);
-      display: flex; flex-direction: column; align-items: center; gap: 2px;
-      padding: 6px 4px; border-radius: 13px; font-size: 10.5px; font-weight: 800; cursor: pointer;
-    }
-    .nav-btn .ico { font-size: 18px; line-height: 1; }
-    .nav-btn.active {
-      color: #FDF2F8;
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(244, 114, 182, 0.22));
-      border-color: rgba(244, 114, 182, 0.34);
-    }
-
-    .toast {
-      position: fixed; left: 50%; bottom: calc(88px + var(--safe-bottom));
-      transform: translateX(-50%) translateY(20px);
-      background: linear-gradient(135deg, #3B1868, #701A75);
-      border: 1px solid var(--border-pink); color: #fff;
-      font-size: 12.5px; font-weight: 800; padding: 9px 16px; border-radius: 999px;
-      opacity: 0; pointer-events: none; transition: all 0.22s ease; z-index: 150; white-space: nowrap;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .hidden { display: none !important; }
-
-    .mini-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
-    .mini-table th, .mini-table td { text-align: left; padding: 8px 5px; border-bottom: 1px solid var(--border); color: var(--ink-soft); }
-    .mini-table th { color: var(--pink-bright); font-size: 10px; text-transform: uppercase; }
-    code { background: rgba(168, 85, 247, 0.22); color: #F5D0FE; padding: 1px 5px; border-radius: 5px; font-size: 11.5px; }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#120B21"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Salon30"/>
+<title>Salon30 🎀 — Quebec Stylist Plan</title>
+<link rel="icon" type="image/png" href="./icons/icon-192.png"/>
+<link rel="apple-touch-icon" href="./icons/icon-192.png"/>
+<link rel="manifest" href="./manifest.json"/>
+<style>
+:root{--bg:#120B21;--s:#1D1333;--s2:#261944;--ink:#FAF5FF;--is:#E9D8FD;--m:#B69FD6;--b:rgba(192,132,252,.22);--bp:rgba(244,114,182,.38);--p:#7E22CE;--pb:#C084FC;--ps:rgba(168,85,247,.18);--pk:#BE185D;--pkb:#F9A8D4;--pks:rgba(244,114,182,.16);--ok:#34D399;--oks:rgba(52,211,153,.15);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",Roboto,Inter,sans-serif;-webkit-font-smoothing:antialiased;min-height:100%}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 14% 8%,rgba(168,85,247,.22) 0,transparent 42%),radial-gradient(circle at 88% 18%,rgba(244,114,182,.16) 0,transparent 38%),radial-gradient(circle at 50% 92%,rgba(126,34,206,.18) 0,transparent 48%)}
+body{padding:calc(12px + var(--st)) var(--sr) calc(92px + var(--sb)) var(--sl);overflow-x:hidden}
+#cc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:200}
+.sh{max-width:480px;margin:0 auto;padding:0 14px}
+.tb,.br,.ta,.ht,.sw-t,.sw-l,.wh,.st-top,.sa,.brw,.fr{display:flex;align-items:center}
+.tb,.wh,.st-top,.sw-t,.sa{justify-content:space-between;gap:8px}
+.tb{margin-bottom:12px}.br{gap:9px;min-width:0}.ta{gap:6px;flex-shrink:0}
+.bi{width:38px;height:38px;border-radius:12px;border:1.5px solid var(--bp);box-shadow:0 0 18px rgba(244,114,182,.24)}
+.bt{font-size:18px;font-weight:900;background:linear-gradient(135deg,#fff,#E9D5FF 55%,#F9A8D4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;gap:5px;line-height:1.1}
+.bs{font-size:10.5px;color:var(--m);font-weight:600}
+.ib,.sp,.pt{border:1px solid var(--b);background:var(--s);border-radius:999px}
+.ib{min-width:40px;min-height:40px;color:var(--pkb);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sp{background:linear-gradient(135deg,rgba(168,85,247,.26),rgba(244,114,182,.26));border-color:var(--bp);color:#FBCFE8;font-size:11.5px;font-weight:800;padding:6px 9px}
+.pt{padding:3px;display:flex;gap:2px}
+.pt button{border:0;background:0;color:var(--m);font-size:11.5px;font-weight:800;padding:8px 10px;border-radius:999px;cursor:pointer}
+.pt button.on,.st.on{background:linear-gradient(135deg,var(--p),var(--pk));color:#fff;border-color:transparent}
+.cd{background:linear-gradient(180deg,rgba(35,22,62,.96),rgba(25,16,46,.98));border:1px solid var(--b);border-radius:22px;padding:15px;box-shadow:0 10px 28px rgba(5,2,14,.5);margin-bottom:12px}
+.hp{background:linear-gradient(135deg,#2B1654,#431B75 55%,#5B217D);border-color:var(--bp);padding:14px}
+.ht{gap:12px}.rw{position:relative;width:64px;height:64px;flex-shrink:0}
+.rw svg{transform:rotate(-90deg);width:64px;height:64px;filter:drop-shadow(0 0 8px rgba(244,114,182,.4))}
+.rt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:14.5px;line-height:1}
+.rt small{font-size:9px;color:#FBCFE8;font-weight:700;margin-top:2px}
+.hi{flex:1;min-width:0}.hi h2{margin:0;font-size:15.5px;font-weight:900}.hi p{margin:2px 0 0;font-size:11.5px;color:#E9D5FF}
+.rp{display:inline-flex;align-items:center;gap:4px;background:rgba(18,11,33,.48);border:1px solid rgba(249,168,212,.34);color:#FBCFE8;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;margin-bottom:4px}
+.kb{width:60px;height:60px;border:0;background:radial-gradient(circle,rgba(244,114,182,.28),transparent 72%);border-radius:50%;padding:0;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
+.kb:active{transform:scale(.88) rotate(-6deg)}.kb.bo{animation:kb .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes kb{0%{transform:scale(1)}35%{transform:scale(1.16) rotate(-8deg)}65%{transform:scale(.94) rotate(6deg)}100%{transform:scale(1)}}
+.kbb{margin-top:10px;background:rgba(18,11,33,.5);border:1px solid rgba(249,168,212,.26);border-radius:12px;padding:7px 11px;font-size:11.5px;color:#F5D0FE;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+.kbb .th{font-size:10px;color:var(--pkb);font-weight:800;white-space:nowrap}
+.sw{background:linear-gradient(135deg,rgba(31,18,56,.96),rgba(46,20,74,.95));border:1px solid var(--bp);border-radius:22px;padding:13px 14px;margin-bottom:12px;box-shadow:0 10px 28px rgba(5,2,14,.5),0 0 18px rgba(244,114,182,.2)}
+.sw-t{margin-bottom:10px}.sw-l{gap:8px}
+.sw-f{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,rgba(168,85,247,.35),rgba(244,114,182,.35));border:1px solid var(--bp);display:flex;align-items:center;justify-content:center;font-size:17px}
+.sw-c{font-size:15px;font-weight:900;line-height:1.1}.sw-b{font-size:10.5px;color:var(--m);font-weight:700}
+.sw-btn{border:0;border-radius:999px;min-height:38px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,var(--p),var(--pk));color:#fff}
+.sw-btn.ok{background:var(--oks);border:1px solid rgba(52,211,153,.4);color:var(--ok)}
+.sw-d{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.sw-i{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border-radius:11px;background:rgba(12,7,23,.52);border:1px solid rgba(192,132,252,.14);font-size:10px;font-weight:800;color:var(--m)}
+.sw-i.td{border-color:var(--pk);color:#fff}.sw-i.ht{background:linear-gradient(180deg,rgba(168,85,247,.3),rgba(244,114,182,.25));border-color:var(--bp);color:#FDF2F8}
+.fs{position:fixed;pointer-events:none;z-index:250;font-size:17px;animation:fu .9s ease-out forwards}
+@keyframes fu{0%{opacity:1;transform:translate(-50%,0) scale(.7)}45%{opacity:1;transform:translate(calc(-50% + var(--dx,0px)),-30px) scale(1.18)}100%{opacity:0;transform:translate(calc(-50% + var(--dx2,0px)),-72px) scale(.85)}}
+.cr{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.ch{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--ps);border:1px solid rgba(192,132,252,.28);color:#E9D5FF}
+.ch.tm{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--m)}
+.ch.bt{background:var(--pks);border-color:var(--bp);color:var(--pkb)}.ch.dn{background:var(--oks);border-color:rgba(52,211,153,.35);color:var(--ok)}
+.dt{margin:0 0 4px;font-size:19.5px;font-weight:900;letter-spacing:-.35px;line-height:1.2}
+.ds{margin:0 0 8px;font-size:12.5px;color:var(--pkb);font-weight:700}.dm{margin:0 0 13px;font-size:13px;line-height:1.48;color:var(--is)}
+.sl{display:flex;flex-direction:column;gap:8px;margin-bottom:13px}
+.si{display:flex;align-items:flex-start;gap:10px;background:rgba(16,9,31,.72);border:1px solid var(--b);border-radius:15px;padding:10px 12px;cursor:pointer}
+.si.ck{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.36)}
+.sb{width:22px;height:22px;border-radius:7px;border:2px solid var(--pb);flex-shrink:0;display:flex;align-items:center;justify-content:center;background:rgba(168,85,247,.12);font-size:12px;font-weight:900;color:#fff}
+.si.ck .sb{background:linear-gradient(135deg,#10B981,#34D399);border-color:#34D399}
+.sx{font-size:13px;line-height:1.4}.si.ck .sx{text-decoration:line-through;color:#86EFAC;opacity:.85}
+.lr{display:flex;flex-direction:column;gap:7px;margin-bottom:12px}
+.lb{display:flex;align-items:center;justify-content:space-between;text-decoration:none;background:linear-gradient(135deg,rgba(168,85,247,.22),rgba(244,114,182,.16));border:1px solid rgba(192,132,252,.34);color:#F5D0FE;font-weight:800;font-size:12.5px;padding:10px 13px;border-radius:12px;cursor:pointer}
+.tp{background:rgba(244,114,182,.11);border:1px solid rgba(244,114,182,.3);color:#FCE7F3;border-radius:12px;padding:9px 12px;font-size:12px;line-height:1.42;margin-bottom:13px}
+.tp strong{color:var(--pkb)}
+.bp{width:100%;border:0;border-radius:15px;min-height:46px;padding:13px 16px;font-size:14.5px;font-weight:900;background:linear-gradient(135deg,#6B21A8,#9D174D);color:#fff;cursor:pointer;box-shadow:0 7px 20px rgba(157,23,77,.35)}
+.bp:active{transform:scale(.98)}.bp.ok{background:linear-gradient(135deg,#065F46,#047857);box-shadow:0 6px 18px rgba(4,120,87,.35)}
+.brw{gap:7px;margin-top:9px}
+.bf{flex:1;min-height:44px;border:1px solid var(--b);background:rgba(255,255,255,.05);color:var(--is);border-radius:12px;padding:10px 8px;font-size:12px;font-weight:800;cursor:pointer}
+.bf:disabled{opacity:.38;cursor:not-allowed}
+.wb{margin-bottom:18px}.wh{margin:4px 4px 8px}.wh h3{margin:0;font-size:12.5px;font-weight:900;color:var(--pkb);text-transform:uppercase;letter-spacing:.4px}
+.wh span{font-size:11.5px;font-weight:800;color:var(--pb);background:var(--ps);padding:2px 8px;border-radius:999px}
+.pi{display:flex;align-items:center;gap:11px;background:var(--s);border:1px solid var(--b);border-radius:15px;padding:10px 12px;margin-bottom:7px;cursor:pointer}
+.pi.cu{border-color:var(--pk);box-shadow:0 0 0 2px rgba(244,114,182,.2)}.pi.dn{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.28)}
+.dd{width:34px;height:34px;border-radius:11px;background:var(--s2);border:1px solid var(--b);color:var(--pb);font-weight:900;font-size:12.5px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pi.cu .dd{background:linear-gradient(135deg,var(--p),var(--pk));border-color:transparent;color:#fff}
+.pi.dn .dd{background:linear-gradient(135deg,#065F46,#047857);border-color:transparent;color:#fff}
+.pm{flex:1;min-width:0}.pm h4{margin:0 0 2px;font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pm p{margin:0;font-size:11.5px;color:var(--m)}
+.sts{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px;scrollbar-width:none}.sts::-webkit-scrollbar{display:none}
+.st{border:1px solid var(--b);background:var(--s);color:var(--m);border-radius:999px;min-height:38px;padding:8px 14px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+.sc{background:rgba(12,7,23,.78);border:1px solid var(--b);border-radius:12px;padding:11px;font-size:12.5px;line-height:1.48;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:7px 0 9px;color:var(--is)}
+.cb{border:1px solid rgba(192,132,252,.32);background:var(--ps);color:#F5D0FE;font-weight:800;font-size:12px;min-height:40px;padding:9px 13px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.cb.pk{background:var(--pks);border-color:var(--bp);color:var(--pkb)}
+.sg,.bg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+.sbx,.slc{background:rgba(12,7,23,.65);border:1px solid var(--b);border-radius:12px;padding:10px}
+.sv{font-size:18px;font-weight:900;background:linear-gradient(135deg,#E9D5FF,#F472B6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sbl{font-size:11px;color:var(--m);margin-top:2px;line-height:1.3}
+.fr{gap:8px;margin-bottom:7px}
+.in{width:100%;border:1px solid var(--b);background:rgba(12,7,23,.78);border-radius:11px;padding:10px 12px;font-size:13px;color:var(--ink);font-family:inherit;outline:0}
+.in:focus{border-color:var(--pk)}.in::placeholder{color:#8B74AE}
+.slc{border-radius:15px;padding:11px;margin-bottom:8px}.sn{font-weight:800;font-size:13.5px;min-width:0;overflow-wrap:anywhere;word-break:break-word}.sno{font-size:11.5px;color:var(--m);margin:4px 0 8px;overflow-wrap:anywhere;word-break:break-word}.delb{border:0;background:0;color:var(--m);font-size:15px;cursor:pointer;min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.ss{border:1px solid var(--bp);background:var(--s2);border-radius:9px;min-height:38px;padding:7px 10px;font-size:12px;font-weight:800;color:#FBCFE8}
+.mc{text-decoration:none;background:var(--pks);border:1px solid var(--bp);color:var(--pkb);font-size:11.5px;font-weight:800;min-height:38px;padding:7px 10px;border-radius:9px;display:inline-flex;align-items:center}
+.btl{background:rgba(12,7,23,.65);border:1px solid rgba(192,132,252,.15);border-radius:13px;padding:9px;display:flex;align-items:center;gap:8px;opacity:.45;filter:grayscale(.75)}
+.btl.ok{opacity:1;filter:none;background:linear-gradient(135deg,rgba(168,85,247,.2),rgba(244,114,182,.16));border-color:var(--bp)}
+.bn{position:fixed;left:0;right:0;bottom:0;background:rgba(19,11,35,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--b);padding:7px 10px calc(9px + var(--sb));z-index:50}
+.bni{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.nb{border:1px solid transparent;background:0;color:var(--m);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:13px;font-size:10.5px;font-weight:800;cursor:pointer}
+.nb .ic{font-size:18px;line-height:1}.nb.on{color:#FDF2F8;background:linear-gradient(135deg,rgba(168,85,247,.28),rgba(244,114,182,.22));border-color:var(--bp)}
+.ts{position:fixed;left:50%;bottom:calc(88px + var(--sb));transform:translateX(-50%) translateY(20px);background:linear-gradient(135deg,#3B1868,#701A75);border:1px solid var(--bp);color:#fff;font-size:12.5px;font-weight:800;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .22s ease;z-index:150;max-width:calc(100vw - 28px);text-align:center}
+.ts.on{opacity:1;transform:translateX(-50%) translateY(0)}.hd{display:none!important}
+.mt{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.mt th,.mt td{text-align:left;padding:8px 5px;border-bottom:1px solid var(--b);color:var(--is)}
+.mt th{color:var(--pkb);font-size:10px;text-transform:uppercase}
+code{background:rgba(168,85,247,.22);color:#F5D0FE;padding:1px 5px;border-radius:5px;font-size:11.5px}
+</style>
 </head>
 <body>
-  <canvas id="confettiCanvas"></canvas>
-
-  <div class="shell">
-    <div class="topbar">
-      <div class="brand">
-        <img class="brand-icon" src="./icons/icon-192.png" alt="Salon30" />
-        <div>
-          <div class="brand-title">
-            Salon30
-            <svg width="19" height="13" viewBox="0 0 36 24" aria-hidden="true">
-              <ellipse cx="10" cy="12" rx="8.5" ry="7.5" fill="#F472B6" stroke="#3B1868" stroke-width="2"/>
-              <ellipse cx="26" cy="12" rx="8.5" ry="7.5" fill="#F472B6" stroke="#3B1868" stroke-width="2"/>
-              <ellipse cx="10" cy="11.5" rx="4" ry="3.4" fill="#FBCFE8"/>
-              <ellipse cx="26" cy="11.5" rx="4" ry="3.4" fill="#FBCFE8"/>
-              <circle cx="18" cy="12" r="4.5" fill="#EC4899" stroke="#3B1868" stroke-width="2"/>
-            </svg>
-          </div>
-          <div class="brand-sub" id="brandSub">Quebec Stylist Path</div>
-        </div>
-      </div>
-      <div class="top-actions">
-        <button class="icon-pill-btn" id="soundBtn" onclick="toggleSound()" title="Sound">🔊</button>
-        <div class="streak-pill" id="streakPill">🔥 0d</div>
-        <div class="pill-toggle">
-          <button id="btnEn" class="active" onclick="setLang('en')">EN</button>
-          <button id="btnFr" onclick="setLang('fr')">FR</button>
-        </div>
+<canvas id="cc"></canvas>
+<div class="sh" id="app">
+  <div class="tb">
+    <div class="br">
+      <img class="bi" src="./icons/icon-192.png" alt="Salon30"/>
+      <div>
+        <div class="bt">Salon30<svg width="19" height="13" viewBox="0 0 36 24" aria-hidden="true"><ellipse cx="10" cy="12" rx="8.5" ry="7.5" fill="#F472B6" stroke="#3B1868" stroke-width="2"/><ellipse cx="26" cy="12" rx="8.5" ry="7.5" fill="#F472B6" stroke="#3B1868" stroke-width="2"/><ellipse cx="10" cy="11.5" rx="4" ry="3.4" fill="#FBCFE8"/><ellipse cx="26" cy="11.5" rx="4" ry="3.4" fill="#FBCFE8"/><circle cx="18" cy="12" r="4.5" fill="#EC4899" stroke="#3B1868" stroke-width="2"/></svg></div>
+        <div class="bs" id="brandSub">Quebec Stylist Path</div>
       </div>
     </div>
-
-    <div id="view-today"></div>
-    <div id="view-path" class="hidden"></div>
-    <div id="view-toolkit" class="hidden"></div>
-    <div id="view-me" class="hidden"></div>
+    <div class="ta">
+      <button class="ib" id="snd" data-act="sound" aria-label="Sound">🔊</button>
+      <div class="sp" id="sp">🔥 0d</div>
+      <div class="pt">
+        <button id="bEn" class="on" data-act="lang" data-v="en">EN</button>
+        <button id="bFr" data-act="lang" data-v="fr">FR</button>
+      </div>
+    </div>
   </div>
+  <div id="v-today"></div>
+  <div id="v-path" class="hd"></div>
+  <div id="v-toolkit" class="hd"></div>
+  <div id="v-me" class="hd"></div>
+</div>
+<nav class="bn" id="bnav">
+  <div class="bni">
+    <button class="nb on" id="n-today" data-tab="today"><span class="ic">🎀</span><span id="l-today">Today</span></button>
+    <button class="nb" id="n-path" data-tab="path"><span class="ic">🗺️</span><span id="l-path">30 Days</span></button>
+    <button class="nb" id="n-toolkit" data-tab="toolkit"><span class="ic">✂️</span><span id="l-toolkit">Toolkit</span></button>
+    <button class="nb" id="n-me" data-tab="me"><span class="ic">👑</span><span id="l-me">Progress</span></button>
+  </div>
+</nav>
+<div class="ts" id="ts">Copied!</div>
+<script>
+const P=[[1,1,5,0,["Quebec Law","Loi QC"],["Know Your QC Rights","Tes droits au Québec"],["No diploma or license required in Quebec.","Aucun diplôme ni permis requis."],["Hairdressing is non-regulated in Quebec—cutting, colouring, and bleaching are 100% legal without a DEP.","La coiffure est non réglementée au Québec : couper, colorer et décolorer sont 100 % légaux sans DEP."],[["Check 'Coiffeuse ou coiffeur' on Québec.ca below.","Note the 3 real rules: taxes, home zoning, and chemical liability insurance."],["Vérifie « Coiffeuse ou coiffeur » sur Québec.ca.","Retiens 3 règles : impôts, zonage maison et assurance chimie."]],[["Québec.ca — Coiffeuse/coiffeur","Québec.ca — Coiffeuse/coiffeur","https://www.quebec.ca/emploi/perfectionner/gagner-experience/obtenir-certificat-metier-non-reglemente/certificat-qualification-professionnelle/coiffeuse-coiffeur"]],["Outaouais' last decree ended July 15, 2020. License rules online are outdated or Ontario.","Le dernier décret (Outaouais) a fini le 15 juill. 2020. Les règles de permis visent l'Ontario."]],[2,1,10,1,["Quick Batch","Lot rapide"],["Pick Your Name & Path","Choisis ton nom et ton plan"],["2 quick choices to unlock pro accounts.","2 choix rapides pour débloquer l'accès pro."],["Use your legal name (free) or register a business name to unlock pro wholesale pricing.","Travaille sous ton nom légal (gratuit) ou enregistre un nom pour les prix grossistes."],[["Pick 2–3 stylist/studio names (add a French word like 'Coiffure' or 'Studio').","Choose your 30-day goal: paid PAMT salon job, solo/mobile clients, or both."],["Note 2–3 noms (ajoute « Coiffure » ou « Studio » en français).","Choisis ton but : emploi salon PAMT payé, autonome/mobile, ou les deux."]],[],["A $41 NEQ unlocks pro shear & colour discounts even if you want a salon job.","Un NEQ à 41 $ débloque les prix pros même si tu vises un emploi en salon."]],[3,1,20,0,["Online Setup","En ligne"],["Register Your Quebec NEQ","Immatricule ton NEQ en ligne"],["$41 online via clicSÉQUR.","41 $ en ligne via clicSÉQUR."],["Your 10-digit NEQ PDF proves business ownership to Quebec pro beauty distributors—no diploma needed.","Ton PDF du NEQ (10 chiffres) ouvre les comptes grossistes pro au Québec, sans diplôme."],[["Log into REQ (clicSÉQUR) → 'Immatriculer une entreprise individuelle'.","Activity: 'Services de coiffure' ($41; free renewal Years 1 & 2).","Save the official 'État de renseignements' PDF to your phone."],["Connecte-toi au REQ (clicSÉQUR) → « Entreprise individuelle ».","Activité : « Services de coiffure » (41 $ ; renouvellement gratuit ans 1 et 2).","Sauvegarde le PDF « État de renseignements » sur ton téléphone."]],[["Registraire des entreprises (REQ)","Registraire des entreprises (REQ)","https://www.registreentreprises.gouv.qc.ca/"]],["Skip GST/QST under $30,000 over 4 quarters. Closing an NEQ later is free.","Pas de TPS/TVQ sous 30 000 $ / 4 trimestres. Fermer un NEQ est gratuit."]],[4,1,15,1,["Quick Batch","Lot rapide"],["Apply to 3 Pro Portals","Ouvre 3 comptes pro"],["Up to 50% off shears & colour.","Jusqu'à 50 % off ciseaux & coloration."],["Submit all 3 free pro signups using your NEQ PDF—match your name letter-for-letter.","Envoie les 3 inscriptions gratuites avec ton PDF du NEQ (nom identique lettre pour lettre)."],[["Apply to Mat&Max Pro (upload NEQ PDF).","Apply to Oriac / Sam Villa Canada Pro (Business Name + NEQ).","Apply to ShopDBE / CosmoProf as Business Owner (NEQ)."],["Inscris-toi à Mat&Max Pro (téléverse le PDF du NEQ).","Inscris-toi à Oriac / Sam Villa Pro (nom + NEQ).","Inscris-toi à ShopDBE / CosmoProf comme propriétaire (NEQ)."]],[["Mat&Max Pro","Mat&Max Pro","https://www.matandmax.com/ca-en/pro/register.html"],["Oriac / Sam Villa Pro","Oriac / Sam Villa Pro","https://oriac.ca/apps/wpdapp"],["ShopDBE / CosmoProf","ShopDBE / CosmoProf","https://www.shopdbe.ca/signup"]],["Wait for Oriac Pro approval before buying Sam Villa shears.","Attends l'approbation Oriac Pro avant d'acheter des Sam Villa."]],[5,1,10,0,["Pro Gear","Ciseaux"],["Check Swivel Shear Shortlist","Choisis tes ciseaux pivotants"],["Real Japanese steel only—skip Amazon fakes.","Vrai acier japonais seulement."],["A true swivel thumb saves your wrist. Pick 5.5\" (precision) or 6.0\" (all-around) and check Toolkit benchmarks.","Le pouce rotatif protège ton poignet. Choisis 5,5 po ou 6,0 po et compare dans Trousse."],[["Measure your current shears (tip to tang) for 5.5\" vs 6.0\".","Compare Kamisori Diablo II (~$417), Tribal Hasami SG550 ($442.65), & Sam Villa in Toolkit."],["Mesure tes ciseaux actuels (5,5 po vs 6,0 po).","Compare Kamisori Diablo II (~417 $), Hasami SG550 (442,65 $) et Sam Villa dans Trousse."]],[["Tribal Scissor (Local QC)","Tribal Scissor (Local QC)","https://tribalscissor.com/en/products/hasami-sg-5-5-pouces"],["Kamisori Diablo II Swivel","Kamisori Diablo II Pivotant","https://kamisorishears.com/product/diablo-ii-swivel-hair-cutting-shears/"]],["Steel rank: Hitachi ATS-314 ≥ Takefu VG-10/Cobalt > JP Moly/440C > 440A.","Acier : Hitachi ATS-314 ≥ Takefu VG-10/Cobalt > Moly JP/440C > 440A."]],[6,1,10,0,["Safety","Sécurité"],["Bleach & Insurance Rules","Assurance & coloration"],["Protect yourself on chemical services.","Protège-toi pour la décoloration."],["Insurers check chemical coverage even though Quebec doesn't license colourists.","Les assureurs vérifient la couverture chimique même sans permis provincial."],[["In a PAMT salon: confirm their liability policy covers apprentices on colour/bleach.","If solo: get Commercial + Professional Liability covering chemicals (not home insurance).","Always use Health Canada–compliant products, patch tests, and nitrile gloves."],["En salon PAMT : confirme que leur assurance te couvre en coloration.","À ton compte : prends une assurance pro couvrant les services chimiques.","Utilise des produits Santé Canada, tests d'allergie et gants en nitrile."]],[],["PAMT employers also cover CNESST and WHMIS (SIMDUT) onboarding.","L'employeur PAMT gère aussi la CNESST et le SIMDUT."]],[7,1,5,0,["Check-In","Bilan"],["Week 1 Check-In 🎀","Bilan Semaine 1 🎀"],["Quick rest & portal check.","Pause rapide et suivi courriels."],["Check email/spam for Mat&Max & Oriac approvals and celebrate Week 1!","Vérifie tes courriels pour Mat&Max et Oriac, puis célèbre la semaine 1 !"],[["Check inbox/spam for pro portal approval emails.","Tap Share to celebrate Week 1!"],["Vérifie ta boîte de réception pour Mat&Max et Oriac.","Partage ta victoire de la semaine 1 !"]],[],["10 calm minutes a day beats one stressful weekend.","10 minutes par jour battent une grosse fin de semaine stressante."]],[8,2,15,0,["Portfolio","Portfolio"],["Pick 6–8 Best Hair Photos","Choisis 6–8 photos top"],["Visual proof does 80% of the talking.","Tes photos parlent à 80 % pour toi."],["Build one clean phone album so any salon owner sees your best work in 5 seconds.","Crée un album dédié pour montrer ton travail en 5 secondes."],[["Create a phone album: 'Hair Portfolio'.","Add 6–8 sharp, well-lit cuts, blowouts, and colours (cut blurry shots)."],["Crée un album « Portfolio Coiffure ».","Ajoute 6–8 photos nettes et lumineuses (retire les floues)."]],[],["Include 2 before/after pairs—owners love seeing transformations.","Mets 2 avant/après : les propriétaires adorent voir ta maîtrise."]],[9,2,25,0,["Portfolio","Portfolio"],["Shoot 1 Daylight Before/After","Prends 1 Avant/Après au jour"],["One fresh transformation levels up your pitch.","Une belle photo récente booste tout ton dossier."],["Do a quick trim, gloss, or blowout for a friend near a bright window against a plain wall.","Fais une coupe ou un brushing à une amie près d'une fenêtre devant un mur simple."],[["Shoot 'Before' in window light (back + 3/4 view).","Shoot 'After' from the exact same angle and save to Hair Portfolio."],["Prends l'« Avant » près d'une fenêtre (dos + 3/4).","Prends l'« Après » au même angle et ajoute-le à ton album."]],[],["Wipe your camera lens first—hair shine looks twice as crisp.","Essuie ta lentille avant de shooter : la brillance ressort 2x mieux."]],[10,2,15,0,["Portfolio","Vitrine"],["Create Your Portfolio Link","Crée ton lien portfolio"],["One clickable link = 3x more replies.","Un lien cliquable = 3x plus de réponses."],["Upload your 6–8 photos to a clean Instagram page or shareable album.","Publie tes 6–8 photos sur un Instagram dédié ou un album partageable."],[["Upload your 6–8 photos to Instagram or Canva/Google Photos.","Bio: 'Coiffeuse / Hairstylist • Coupes & Coloration • Lachute / Laurentides'.","Paste the link in Progress → My Profile to auto-fill your scripts."],["Publie tes 6–8 photos sur Instagram ou album partageable.","Bio : « Coiffeuse / Hairstylist • Coupes & Coloration • Lachute / Laurentides ».","Colle le lien dans Progrès → Mon profil pour remplir tes scripts."]],[],["Keep the grid 100% hair so it looks instantly pro.","Garde la grille 100 % coiffure pour un look pro immédiat."]],[11,2,20,0,["CV","CV"],["Write a 1-Page Stylist CV","Rédige un CV d'une page"],["Lead with skills + PAMT eligibility.","Mets tes talents et le PAMT en haut."],["One crisp French page highlighting cuts, colour, bilingual FR/EN care, and PAMT tax credits.","Une page en français : coupes, couleur, service bilingue FR/EN et crédits PAMT."],[["Top: Name, phone, email, Lachute/Laurentides, clickable Portfolio link.","Skills: Cuts, colour/bleach, styling, hygiene, bilingual FR/EN.","Callout: 'Admissible au PAMT – Coiffeuse (crédit employeur jusqu'à 24 %)'."],["En-tête : Nom, tél., courriel, Lachute/Laurentides, lien Portfolio.","Talents : Coupes, couleur, coiffage, hygiène, bilingue FR/EN.","Encadré : « Admissible au PAMT – Coiffeuse (crédit employeur jusqu'à 24 %) »."]],[],["Bilingual FR/EN is a huge advantage in Argenteuil—put it near the top.","Bilingue FR/EN est un énorme plus dans Argenteuil — mets-le en haut."]],[12,2,10,1,["Quick Batch","Lot rapide"],["Save Official PAMT PDFs","Télécharge le dossier PAMT"],["Gov PDFs prove the 24% credit is real.","Les PDF officiels rassurent les salons."],["Save official Québec.ca & Revenu Québec links showing the 24% (inc.) / 12% (enr.) + $2,000/yr federal credits.","Garde les liens officiels prouvant les crédits 24 % (inc.) / 12 % (enr.) + 2 000 $/an fédéral."],[["Save the 3 links below & print 5 copies of your CV + PAMT sheet.","Remember mentor rule: 8+ yrs (no diploma), OR 5+ yrs + DEP, OR CQP + free 3-hr session."],["Sauvegarde les 3 liens et imprime 5 copies de ton CV + résumé PAMT.","Règle compagnon : 8+ ans (sans diplôme), OU 5+ ans + DEP, OU CQP + séance gratuite de 3 h."]],[["Revenu Québec — PAMT Credit","Revenu Québec — Crédit PAMT","https://www.revenuquebec.ca/fr/entreprises/impots/impot-des-societes/credits-dimpot-des-societes/credits-auxquels-une-societe-peut-avoir-droit/credit-dimpot-stage-apprenti-inscrit-au-pamt/"],["Carnet d'apprentissage (PDF)","Carnet d'apprentissage (PDF)","https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/CARAPP_coiffure.pdf"],["Norme professionnelle (PDF)","Norme professionnelle (PDF)","https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/NO_coiffure.pdf"]],["Bonus: mentoring you also earns an uncertified senior stylist their own CQP!","Bonus : te former donne aussi un CQP officiel à la coiffeuse mentore !"]],[13,2,10,0,["Pitch","Pitch"],["Practice 30-Sec PAMT Pitch","Pratique ton pitch de 30 sec"],["Say it out loud twice so it feels natural.","Dis-le 2 fois à voix haute pour être à l'aise."],["Keep it warm: offer a quick demo cut and mention Emploi-Québec's 24% refundable PAMT tax credit.","Reste simple : propose une coupe test et mentionne le crédit PAMT jusqu'à 24 %."],[["Read the script in Toolkit → Scripts out loud twice.","Practice the diploma reply: 'In QC hairdressing is non-regulated, and PAMT pays salons up to 24% back!'"],["Lis le script dans Trousse → Scripts à voix haute 2 fois.","Réponse diplôme : « Au Québec c'est non réglementé, et le PAMT redonne jusqu'à 24 % au salon ! »"]],[],["Offering to help with shampoos & blowouts wins owners over fast.","Aider aux shampoings et brushings charme vite les propriétaires."]],[14,2,5,0,["Check-In","Bilan"],["Week 2 Ready-Check 🎀","Bilan Semaine 2 🎀"],["Portfolio live, CV & PAMT packet ready.","Portfolio, CV et dossier PAMT prêts."],["Everything is built—next week is all about reaching out in Lachute & Laurentides.","Tout est prêt : la semaine prochaine, on passe à l'action sur le terrain."],[["Put 5 printed CV + PAMT sheets in a clean folder.","Tap Share to celebrate halfway!"],["Mets 5 copies CV + PAMT dans une pochette propre.","Partage ta victoire de mi-parcours !"]],[],["You only need ONE great salon owner to say yes.","Tu n'as besoin que d'UN seul bon salon qui dise oui."]],[15,3,10,0,["Key Call","Appel clé"],["Call Services Québec Lachute","Appelle Services Québec Lachute"],["Ask for already-registered PAMT salons.","Demande les salons déjà inscrits au PAMT."],["505 av. Béthany #303 handles PAMT locally for free and can give you an agent's direct name.","505 av. Béthany #303 gère le PAMT gratuitement et te donne un contact direct."],[["Call 450 562-8533 (or 1 800 263-2732) using the Toolkit script.","Ask for an 'agent de qualification' for 'PAMT – Coiffeuse ou coiffeur'.","Ask if any Argenteuil salons are registered & how to open an agreement."],["Appelle le 450 562-8533 (ou 1 800 263-2732) avec le script Trousse.","Demande un « agent de qualification » pour le « PAMT – Coiffeuse ou coiffeur ».","Demande quels salons d'Argenteuil sont inscrits et comment ouvrir l'entente."]],[["Call Services Québec (450 562-8533)","Appeler Services Québec (450 562-8533)","tel:4505628533"]],["Save the agent's name right inside your Salon Tracker!","Note le nom de l'agent dans ton Suivi Salons !"]],[16,3,15,1,["Quick Batch","Lot rapide"],["Build Top 10 Salon List","Liste de 10 salons cibles"],["Independent salons first—zero chain red tape.","Salons indépendants d'abord."],["Target established Lachute salons (8+ yr owner) plus 4 spots along A-50 / Route 158.","Cible des salons établis à Lachute + 4 salons sur l'axe A-50 / Route 158."],[["Open Toolkit → Salons (Coiffure Georges is pre-loaded).","Add 5 Lachute spots (e.g. Coiffure XO, Coiffure Lila, Boutik Nicole).","Add 4 salons in Mirabel, Saint-Jérôme, Saint-Eustache, or Blainville."],["Ouvre Trousse → Salons (Coiffure Georges y est déjà).","Ajoute 5 salons à Lachute (Coiffure XO, Lila, Boutik Nicole, etc.).","Ajoute 4 salons à Mirabel, Saint-Jérôme, Saint-Eustache ou Blainville."]],[["Search Lachute Salons (Maps)","Salons à Lachute (Maps)","https://www.google.com/maps/search/salon+de+coiffure+Lachute+QC"]],["Reviews mentioning the same owner for years = meets the 8-year mentor rule!","Même propriétaire depuis des années dans les avis = règle des 8 ans OK !"]],[17,3,15,0,["Outreach","Approche"],["Message First 3 Lachute Salons","Écris à 3 salons à Lachute"],["Short, warm, portfolio-first.","Court, chaleureux, lien portfolio inclus."],["Copy your French DM script from Toolkit and send to your top 3 Lachute spots (plus call Coiffure Georges).","Copie le script dans Trousse et envoie à tes 3 premiers salons (et appelle Coiffure Georges)."],[["Copy the DM/Email script in Toolkit → Scripts.","Personalize 1 line & send to 3 Lachute salons.","Mark them 'Messaged' in Salons."],["Copie le script dans Trousse → Scripts.","Personnalise 1 ligne et envoie à 3 salons.","Mets leur statut à « Messaged » dans Salons."]],[["Call Coiffure Georges (514-942-5260)","Appeler Coiffure Georges (514-942-5260)","tel:5149425260"]],["Keep message #1 brief—just mention PAMT tax credits and ask for a 5-min chat.","Reste brève au 1er message : mentionne le crédit PAMT et propose 5 min de jasette."]],[18,3,30,0,["In-Person","En personne"],["Visit 2–3 Lachute Salons","Visite 2–3 salons à Lachute"],["Walking in beats every online ad.","Entrer avec le sourire bat les annonces."],["Drop into 2–3 salons on Principale/Béthany during quiet hours (Tue–Thu, 10am–2pm) with your folder.","Passe sur Principale/Béthany en période calme (mar–jeu, 10 h–14 h) avec ta pochette."],[["Style your own hair neatly & bring your CV + PAMT folder.","Ask if the owner has 2 minutes; if busy, leave your folder and ask when to follow up.","Log each visit in Salons."],["Soigne ta coiffure et apporte ta pochette CV + PAMT.","Demande si la propriétaire a 2 minutes ; sinon laisse ton dossier.","Note chaque visite dans Salons."]],[],["Skip Saturday rushes—quiet Tuesday/Wednesday mornings get real face time.","Évite les samedis : mardi et mercredi matin sont parfaits."]],[19,3,15,0,["Outreach","Approche"],["Message 4 A-50 / 158 Salons","Écris à 4 salons axe A-50 / 158"],["Mirabel, Saint-Jérôme, Saint-Eustache & Blainville.","Mirabel, Saint-Jérôme, Saint-Eustache, Blainville."],["Many postings 20–30 min out accept 'diplôme OU expérience équivalente' for junior/assistant roles.","Plusieurs offres à 20–30 min acceptent « diplôme OU expérience équivalente »."],[["Search Québec Emploi / Indeed for 'coiffeuse' or 'aide-coiffeuse'.","Send your PAMT + portfolio pitch to 4 salons and log them."],["Cherche « coiffeuse » ou « aide-coiffeuse » sur Québec emploi / Indeed.","Envoie ton message PAMT + portfolio à 4 salons et note-les."]],[["Québec Emploi — Laurentides","Québec emploi — Laurentides","https://www.quebecemploi.gouv.qc.ca/"]],["Even an 'aide-coiffeuse' role converts to PAMT once you hit 21+ hrs/wk.","Un poste d'aide-coiffeuse devient PAMT dès 21 h+/semaine."]],[20,3,10,1,["Quick Batch","Lot rapide"],["Send 2-Line Follow-Ups","Envoie tes suivis en 2 lignes"],["Half of salon hires happen on follow-up.","La moitié des embauches viennent du suivi."],["Owners have wet hands all day and forget DMs. A friendly 3-day nudge puts you back on top.","Les propriétaires oublient vite les messages. Un suivi souriant après 3 jours fait toute la différence."],[["Check 'Messaged' or 'Visited' leads from Days 17–18.","Send the 3-Day Follow-Up script from Toolkit."],["Repère tes contacts des jours 17–18 dans Salons.","Envoie le message de suivi dans Trousse → Scripts."]],[],["No reply usually just means she had 8 clients back-to-back.","Pas de réponse = juste 8 clientes à la file."]],[21,3,5,0,["Check-In","Bilan"],["Week 3 Debrief 🎀","Bilan Semaine 3 🎀"],["You're officially out there in the industry.","Tu es officiellement lancée sur le terrain."],["Review your Salon Tracker and spot your 2 warmest leads.","Révise ton Suivi Salons et repère tes 2 meilleures pistes."],[["Note your top 2 warmest salon contacts.","Share your Week 3 win!"],["Identifie tes 2 pistes les plus chaleureuses.","Partage ta victoire de la semaine 3 !"]],[],["By salon #5, your pitch feels completely natural.","Au 5e salon, ton approche devient tout naturelle."]],[22,4,15,0,["Demo Prep","Coupe test"],["Pack Your Demo Cut Kit","Prépare ta trousse coupe test"],["Be ready to say 'I can come in tomorrow'.","Sois prête à dire « je passe demain »."],["Keep your tools clean, oiled, and ready—plus 1 friend on standby as a haircut model.","Garde tes outils propres et huilés, plus 1 proche prêt comme modèle."],[["Disinfect & oil shears; pack combs, clips, and spray bottle.","Line up 1 friend/family member for a free demo cut if invited."],["Désinfecte et huile tes ciseaux ; prépare peignes, pinces et vaporisateur.","Demande à 1 proche d'être ton modèle au besoin."]],[],["Clean sectioning & sweeping up right after impress owners huge.","Séparations propres et balayer juste après impressionnent beaucoup."]],[23,4,10,0,["Interview","Entrevue"],["4 PAMT Interview Checks","4 points clés en entrevue PAMT"],["Ensure the offer qualifies for your CQP.","Vérifie que l'offre donne accès au CQP."],["Confirm these 4 essentials before saying yes to any salon.","Confirme ces 4 critères avant d'accepter un poste."],[["Paid employee (NOT chair rental) + min 21 hrs/wk.","Mentor qualifies (8+ yrs, OR 5+ yrs + DEP, OR CQP).","Salon liability insurance covers paid apprentices on colour/bleach.","Owner agrees to open free PAMT agreement with Services Québec Lachute."],["Statut salariée (PAS location de chaise) + min 21 h/sem.","Mentore admissible (8+ ans, OU 5+ ans + DEP, OU CQP).","Assurance du salon te couvre en coloration/décoloration.","Accord pour ouvrir l'entente PAMT avec Services Québec Lachute."]],[],["Chair renters are NOT eligible for PAMT—must be on payroll.","La location de chaise n'est PAS admissible au PAMT."]],[24,4,10,1,["Solo Plan","Autonome"],["Zoning & Law 25 Check","Zonage maison & Loi 25"],["Quick check if you take private clients.","Vérif rapide pour clients privés."],["Keep side-hustle cuts 100% compliant with municipal zoning and Quebec privacy law.","Garde tes coupes privées 100 % conformes au zonage et à la Loi 25."],[["Home salon: check municipal certificat d'occupation / lease rules.","Law 25: get consent before posting client photos & lock client formula notes."],["À domicile : vérifie le zonage municipal / bail.","Loi 25 : demande l'accord avant de publier des photos et verrouille tes notes."]],[],["Visiting clients at THEIR home avoids home-salon zoning rules.","Coiffer chez la cliente évite les règles de zonage maison."]],[25,4,10,0,["Client Care","Consultation"],["Save Colour Consult Checklist","Fiche consultation couleur"],["5 pro questions before mixing bleach.","5 questions pros avant la décoloration."],["Save this 5-point intake in your phone for safe, high-end colour services.","Garde ces 5 questions dans ton téléphone pour des résultats sécuritaires."],[["Check: (1) Box dye/henna/keratin past 3 yrs? (2) Past allergies? (3) Scalp cuts? (4) Porosity? (5) Target shade & budget.","Run a 15-min strand test whenever hair history is unclear."],["Vérifie : (1) Boîte/henné/kératine 3 ans ? (2) Allergies ? (3) Cuir chevelu ? (4) Porosité ? (5) Attentes/budget.","Fais un test sur mèche (15 min) si l'historique est flou."]],[],["Log every client's formula (brand, shade, volume, time)—they'll feel like VIPs.","Note chaque formule cliente (marque, nuance, volume, temps) : effet VIP garanti."]],[26,4,15,0,["Best Deal","Meilleur prix"],["Compare Unlocked Shear Prices","Compare tes prix pros ciseaux"],["Check real net CAD delivered to QC.","Compare le vrai coût net livré au QC."],["Compare Oriac/Mat&Max Pro prices against Kamisori Diablo II (~$417 CAD) & Tribal Hasami SG550 ($442.65 CAD).","Compare tes prix Oriac/Mat&Max aux repères : Kamisori Diablo II (~417 $) & Hasami SG550 (442,65 $)."],[["Check Oriac Pro price on Sam Villa Signature Swivel (public: $720.03).","Compare net CAD (Item + Shipping + 14.975% QC tax + border fees) before buying."],["Vérifie ton prix Oriac Pro sur Sam Villa Swivel (public : 720,03 $).","Compare le net CAD (article + livraison + taxes QC 14,975 % + douanes)."]],[["Sam Villa Canada (Oriac)","Sam Villa Canada (Oriac)","https://svcanada.ca/products/signature-series-swivel-shear"],["Tribal Scissor QC (Local)","Tribal Scissor QC (Local)","https://tribalscissor.com/en/products/hasami-sg-5-5-pouces"]],["Tribal Scissor (Ste-Marguerite-du-Lac-Masson) includes a 60-day trial & $40 local sharpening.","Tribal Scissor (Ste-Marguerite-du-Lac-Masson) : essai 60 jours et affûtage local à 40 $."]],[27,4,15,0,["PAMT Launch","Démarrage PAMT"],["Connect Salon + Services QC","Relie ton salon et Services QC"],["Kick off the free 3-way PAMT agreement.","Lance l'entente gratuite PAMT."],["Link your hiring salon with Services Québec Lachute to sign and book the free 3-hr mentor session.","Mets ton salon en contact avec Services Québec Lachute pour signer et planifier les 3 h gratuites."],[["Intro the owner to Services Québec Lachute (450 562-8533).","Remind accountant: request Attestation within 6 mo (CO-1029.8.33.6 inc. / TP-1029.8.33.6 enr.)."],["Relie la propriétaire à Services Québec Lachute (450 562-8533).","Rappel comptable : Attestation dans les 6 mois (CO-1029.8.33.6 inc. / TP-1029.8.33.6 enr.)."]],[["Québec.ca — PAMT Overview","Québec.ca — Aperçu PAMT","https://www.quebec.ca/emploi/perfectionner/gagner-experience/obtenir-certificat-metier-non-reglemente/apprentissage-milieu-travail"]],["Still waiting on a yes? Send 3 fresh messages from your Salon Tracker today!","En attente d'un oui ? Envoie 3 nouveaux messages aujourd'hui !"]],[28,4,10,0,["CQP","CQP"],["Skim Carnet d'apprentissage","Parcours le Carnet PAMT"],["Your 24-month path to CQP + Red Seal.","Ton parcours 24 mois vers CQP + Sceau rouge."],["Preview the exact hairdressing modules you'll sign off with your mentor.","Découvre les modules exacts à valider avec ta mentore."],[["Open the official Coiffure Carnet PDF below.","Pick 2 skills you're strong in & 2 you're excited to master."],["Ouvre le PDF du Carnet d'apprentissage ci-dessous.","Repère 2 forces et 2 compétences à maîtriser."]],[["Carnet d'apprentissage (PDF)","Carnet d'apprentissage (PDF)","https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/CARAPP_coiffure.pdf"]],["Prior skills can shorten the 24 months once evaluated by your mentor!","Tes acquis peuvent accélérer les 24 mois après évaluation !"]],[29,4,5,1,["Finances","Finances"],["2-Min Receipt Folder","Dossier reçus en 2 min"],["Easy tax write-offs later.","Zéro stress aux impôts."],["Snap every shear, comb, and NEQ receipt into one folder as you go.","Photo de chaque reçu (ciseaux, peignes, NEQ) dans un seul dossier."],[["Create a folder: 'Hair Receipts 2027'.","Snap your $41 NEQ receipt & any tools bought this month."],["Crée un dossier « Reçus Coiffure 2027 ».","Photo de ton reçu NEQ (41 $) et tes outils du mois."]],[],["Set a spring reminder for your free Year 1–2 REQ annual update.","Mets un rappel au printemps pour ta déclaration REQ (gratuite ans 1–2)."]],[30,4,5,0,["Milestone!","Victoire !"],["Day 30 Graduation! 👑","Jour 30 — Diplômée du terrain ! 👑"],["Pro portals, PAMT pitch & salon momentum.","Comptes pros, dossier PAMT et vrais contacts."],["You went from zero certificates to a real Quebec hairstyling launchpad. Celebrate tonight!","De zéro certificat à un vrai tremplin pro au Québec. Célébrez ça ce soir !"],[["Admire your 100% ring & unlocked badges in Progress.","Tap Share to send your Day 30 crown!"],["Admire ton anneau 100 % et tes badges dans Progrès.","Partage ta couronne du Jour 30 !"]],[],["You didn't wait for permission—you built your spot behind the chair.","Tu n'as pas attendu la permission : tu as bâti ta place derrière la chaise."]]];
+const DAYS=P.map(r=>({day:r[0],week:r[1],min:r[2],batched:!!r[3],tag:{en:r[4][0],fr:r[4][1]},title:{en:r[5][0],fr:r[5][1]},sub:{en:r[6][0],fr:r[6][1]},sum:{en:r[7][0],fr:r[7][1]},steps:{en:r[8][0],fr:r[8][1]},links:r[9].map(k=>({label:{en:k[0],fr:k[1]},url:k[2]})),tip:{en:r[10][0],fr:r[10][1]}}));
+const DAY_MAP=Object.create(null),VALID_STEPS=new Set();DAYS.forEach(d=>{DAY_MAP[d.day]=d;for(let i=0;i<d.steps.en.length;i++)VALID_STEPS.add(d.day+"_"+i)});
+const Q={en:["One quick step today = closer to your chair! 🎀","No diploma needed in QC — just your talent! 💜","Lachute salons aren't ready for you! ✂️✨","Boop! +5 Sparkle XP sent! 💕","Keep that daily streak glowing! 🔥🎀","24% PAMT credits make owners love hiring you! 💜"],fr:["Un petit pas = plus près de ta chaise ! 🎀","Zéro diplôme requis au QC — juste ton talent ! 💜","Les salons de Lachute vont t'adorer ! ✂️✨","Boop ! +5 XP paillettes ! 💕","Garde ta série quotidienne allumée ! 🔥🎀","Le crédit PAMT 24 % charme les propriétaires ! 💜"]};
+const RANKS=[[0,"🎀","Sparkle Apprentice","Apprentie Étincelle"],[5,"💜","Blowout Bestie","Pro du Brushing"],[12,"✨","Color Queen","Reine Couleur"],[20,"✂️","Shear Sorceress","Pro des Ciseaux"],[27,"👑","Lachute Icon","Icône Lachute"]];
+const STS_KEYS=["to_call","to_contact","messaged","visited","demo","offer"];
+const UI={en:{title:"Salon30 🎀 — Quebec Stylist Plan",sub:"Quebec Stylist Path",snd:"Toggle sound",petAria:"Pet Kitty",du:"d",call:"Call",nav:["Today","30 Days","Toolkit","Progress"],ht:"One step a day.",htn:"Hey {n}! 🎀",hs:"No school needed in QC — just steady momentum.",pet:"Pet 💕",st:"day streak",sb:"Best",ci:"+ Check in 🎀",cd:"Checked in ✓",dl:"Day",m:"min",bt:"Quick batch",dn:"Done 🎀",md:"Mark Day Complete ✨",mdd:"Done — Next Day →",m30:"All 30 Days Complete! 👑",pr:"← Prev",nx:"Next →",sh:"Share 💌",shDlg:"Share Salon30",tp:"🎀 Tip:",wk:["Week 1 · Law, NEQ & Pro","Week 2 · Portfolio & PAMT","Week 3 · Lachute Outreach","Week 4 · Demo & Launch"],tk:{scripts:"Scripts",pamt:"PAMT 2026",salons:"Salons",shears:"Shears"},cp:"Copied! 💜",cpBtn:"📋 Copy",rc:"Reset 30-day progress? (Salons & name stay saved.)",sc1:"💬 Salon DM / Email (FR)",sc2:"📞 Services Québec Lachute",sc3:"🎀 3-Day Follow-Up (FR)",nmPh:"[Your Name]",ptPh:"[Portfolio Link]",pamtH:"🎀 PAMT 2026 Owner Cheat Sheet",pamt1:"QC credit (inc., up to $168/wk)",pamt2:"QC credit (enr., up to $84/wk)",pamt3:"Federal Red Seal (first 2 yrs)",pamt4:"Paid employee (24 mo → CQP)",pamtM:"Mentor:",pamtMT:"8+ yrs (no diploma), OR 5+ yrs + DEP, OR CQP + free 3-hr session.",pamtF:"Forms:",pamtL:"Lachute:",pamtB1:"Québec.ca Trade Sheet",pamtB2:"Carnet d'apprentissage (PDF)",pamtB3:"Revenu Québec Credit",salH:"📍 Salon Tracker",salN:"Salon name",salC:"Phone, street, or notes",salAdd:"+ Add Salon (+30 XP) 🎀",salEmpty:"No salons yet — add your first Lachute lead above! 💜",salNeed:"Enter a salon name first 🎀",salDelC:"Remove this salon?",salAdded:"Salon added! 💜",salXp:"Salon added! +30 XP 💜",sts:{to_call:"To Call",to_contact:"To Contact",messaged:"Messaged",visited:"Visited",demo:"Demo Scheduled",offer:"Offer! 🎉"},shH:"✂️ True-Swivel Benchmarks (Net CAD)",shCols:["Model","Steel","Net QC"],shNote:"*Check Oriac Pro first · Hitachi ATS-314 ≥ Takefu VG-10/Cobalt > JP Moly/440C > 440A",shT:"Tribal Scissor QC (60d trial)",xpLbl:"Sparkle XP"},fr:{title:"Salon30 🎀 — Parcours Coiffeuse QC",sub:"Parcours Coiffeuse QC",snd:"Son on/off",petAria:"Flatter Kitty",du:"j",call:"Appeler",nav:["Aujourd'hui","30 Jours","Trousse","Progrès"],ht:"Un pas par jour.",htn:"Allô {n} ! 🎀",hs:"Zéro permis requis au QC — un élan simple.",pet:"Touche 💕",st:"j de suite",sb:"Record",ci:"+ Présence 🎀",cd:"Fait ✓",dl:"Jour",m:"min",bt:"Lot rapide",dn:"Fait 🎀",md:"Terminer le jour ✨",mdd:"Fait — Suivant →",m30:"30 jours complétés ! 👑",pr:"← Préc.",nx:"Suiv. →",sh:"Partager 💌",shDlg:"Partager Salon30",tp:"🎀 Astuce :",wk:["Sem. 1 · Loi, NEQ & Pro","Sem. 2 · Portfolio & PAMT","Sem. 3 · Salons Lachute","Sem. 4 · Essai & Lancement"],tk:{scripts:"Scripts",pamt:"PAMT 2026",salons:"Salons",shears:"Ciseaux"},cp:"Copié ! 💜",cpBtn:"📋 Copier",rc:"Réinitialiser les 30 jours ? (Salons et prénom conservés.)",sc1:"💬 Message / Courriel Salon (FR)",sc2:"📞 Services Québec Lachute",sc3:"🎀 Suivi après 3 jours (FR)",nmPh:"[Ton prénom]",ptPh:"[Lien Portfolio]",pamtH:"🎀 Fiche Employeur PAMT 2026",pamt1:"Crédit QC (inc., max 168 $/sem.)",pamt2:"Crédit QC (enr., max 84 $/sem.)",pamt3:"Fédéral Sceau rouge (2 prem. ans)",pamt4:"Salariée (24 mois → CQP)",pamtM:"Mentore :",pamtMT:"8+ ans (sans diplôme), OU 5+ ans + DEP, OU CQP + séance gratuite de 3 h.",pamtF:"Formulaires :",pamtL:"Lachute :",pamtB1:"Fiche métier Québec.ca",pamtB2:"Carnet d'apprentissage (PDF)",pamtB3:"Crédit Revenu Québec",salH:"📍 Suivi des salons",salN:"Nom du salon",salC:"Téléphone, rue ou notes",salAdd:"+ Ajouter un salon (+30 XP) 🎀",salEmpty:"Aucun salon — ajoute ta première piste à Lachute ! 💜",salNeed:"Entre le nom du salon d'abord 🎀",salDelC:"Retirer ce salon ?",salAdded:"Salon ajouté ! 💜",salXp:"Salon ajouté ! +30 XP 💜",sts:{to_call:"À appeler",to_contact:"À contacter",messaged:"Message envoyé",visited:"Visité",demo:"Essai planifié",offer:"Offre ! 🎉"},shH:"✂️ Repères ciseaux pivotants (CAD net)",shCols:["Modèle","Acier","Net QC"],shNote:"*Vérifie Oriac Pro d'abord · Hitachi ATS-314 ≥ Takefu VG-10/Cobalt > Moly JP/440C > 440A",shT:"Tribal Scissor QC (essai 60 j)",xpLbl:"XP Paillettes"}};
+const DEF_SALONS=[{id:1,name:"Services Québec Lachute (PAMT)",contact:"450 562-8533 · 505 av. Béthany #303",status:"to_call"},{id:2,name:"Coiffure Georges (Lachute)",contact:"514-942-5260 · Rue Principale",status:"to_contact"},{id:3,name:"Coiffure XO / Lila / Boutik Nicole",contact:"Lachute — Independent walk-ins",status:"to_contact"}];
+const LEGACY_STS={"To Call":"to_call","To Contact":"to_contact","Messaged":"messaged","Visited":"visited","Demo Scheduled":"demo","Offer! 🎉":"offer"};
+const normSts=s=>STS_KEYS.includes(s)?s:(LEGACY_STS[s]||"to_contact");
+const SK="salon30_govori_v1";
+const clampDay=n=>{const v=Number(n);return Number.isFinite(v)?Math.min(30,Math.max(1,Math.trunc(v))):1};
+const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dKey=d=>{const t=d||new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+const isDateKey=s=>{if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split("-").map(Number);const dt=new Date(y,m-1,d,12,0,0);return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d};
+const phoneOf=s=>{const m=String(s||"").match(/(\d{3}[\s.-]?\d{3}[\s.-]?\d{4})/);return m?m[1]:null};
+const nextSalonId=()=>Math.max(Date.now(),S.salons.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)+1);
 
-  <nav class="bottom-nav">
-    <div class="bottom-nav-inner">
-      <button class="nav-btn active" id="nav-today" onclick="switchTab('today')">
-        <span class="ico">🎀</span><span id="lbl-today">Today</span>
-      </button>
-      <button class="nav-btn" id="nav-path" onclick="switchTab('path')">
-        <span class="ico">🗺️</span><span id="lbl-path">30 Days</span>
-      </button>
-      <button class="nav-btn" id="nav-toolkit" onclick="switchTab('toolkit')">
-        <span class="ico">✂️</span><span id="lbl-toolkit">Toolkit</span>
-      </button>
-      <button class="nav-btn" id="nav-me" onclick="switchTab('me')">
-        <span class="ico">👑</span><span id="lbl-me">Progress</span>
-      </button>
-    </div>
-  </nav>
-
-  <div class="toast" id="toast">Copied!</div>
-
-  <script>
-    const DAYS = [{"day": 1, "week": 1, "minutes": 5, "batched": false, "tag": {"en": "Quebec Law", "fr": "Loi QC"}, "title": {"en": "Know Your QC Rights", "fr": "Tes droits au Québec"}, "subtitle": {"en": "No diploma or license required in Quebec.", "fr": "Aucun diplôme ni permis requis."}, "summary": {"en": "Hairdressing is non-regulated in Quebec—cutting, colouring, and bleaching are 100% legal without a DEP.", "fr": "La coiffure est non réglementée au Québec : couper, colorer et décolorer sont 100 % légaux sans DEP."}, "steps": {"en": ["Check 'Coiffeuse ou coiffeur' on Québec.ca below.", "Note the 3 real rules: taxes, home zoning, and chemical liability insurance."], "fr": ["Vérifie « Coiffeuse ou coiffeur » sur Québec.ca.", "Retiens 3 règles : impôts, zonage maison et assurance chimie."]}, "links": [{"label": {"en": "Québec.ca — Coiffeuse/coiffeur", "fr": "Québec.ca — Coiffeuse/coiffeur"}, "url": "https://www.quebec.ca/emploi/perfectionner/gagner-experience/obtenir-certificat-metier-non-reglemente/certificat-qualification-professionnelle/coiffeuse-coiffeur"}], "tip": {"en": "Outaouais' last decree ended July 15, 2020. License rules online are outdated or Ontario.", "fr": "Le dernier décret (Outaouais) a fini le 15 juill. 2020. Les règles de permis visent l'Ontario."}}, {"day": 2, "week": 1, "minutes": 10, "batched": true, "tag": {"en": "Quick Batch", "fr": "Lot rapide"}, "title": {"en": "Pick Your Name & Path", "fr": "Choisis ton nom et ton plan"}, "subtitle": {"en": "2 quick choices to unlock pro accounts.", "fr": "2 choix rapides pour débloquer l'accès pro."}, "summary": {"en": "Use your legal name (free) or register a business name to unlock pro wholesale pricing.", "fr": "Travaille sous ton nom légal (gratuit) ou enregistre un nom pour les prix grossistes."}, "steps": {"en": ["Pick 2–3 stylist/studio names (add a French word like 'Coiffure' or 'Studio').", "Choose your 30-day goal: paid PAMT salon job, solo/mobile clients, or both."], "fr": ["Note 2–3 noms (ajoute « Coiffure » ou « Studio » en français).", "Choisis ton but : emploi salon PAMT payé, autonome/mobile, ou les deux."]}, "links": [], "tip": {"en": "A $41 NEQ unlocks pro shear & colour discounts even if you want a salon job.", "fr": "Un NEQ à 41 $ débloque les prix pros même si tu vises un emploi en salon."}}, {"day": 3, "week": 1, "minutes": 20, "batched": false, "tag": {"en": "Online Setup", "fr": "En ligne"}, "title": {"en": "Register Your Quebec NEQ", "fr": "Immatricule ton NEQ en ligne"}, "subtitle": {"en": "$41 online via clicSÉQUR.", "fr": "41 $ en ligne via clicSÉQUR."}, "summary": {"en": "Your 10-digit NEQ PDF proves business ownership to Quebec pro beauty distributors—no diploma needed.", "fr": "Ton PDF du NEQ (10 chiffres) ouvre les comptes grossistes pro au Québec, sans diplôme."}, "steps": {"en": ["Log into REQ (clicSÉQUR) → 'Immatriculer une entreprise individuelle'.", "Activity: 'Services de coiffure' ($41; free renewal Years 1 & 2).", "Save the official 'État de renseignements' PDF to your phone."], "fr": ["Connecte-toi au REQ (clicSÉQUR) → « Entreprise individuelle ».", "Activité : « Services de coiffure » (41 $ ; renouvellement gratuit ans 1 et 2).", "Sauvegarde le PDF « État de renseignements » sur ton téléphone."]}, "links": [{"label": {"en": "Registraire des entreprises (REQ)", "fr": "Registraire des entreprises (REQ)"}, "url": "https://www.registreentreprises.gouv.qc.ca/"}], "tip": {"en": "Skip GST/QST under $30,000 over 4 quarters. Closing an NEQ later is free.", "fr": "Pas de TPS/TVQ sous 30 000 $ / 4 trimestres. Fermer un NEQ est gratuit."}}, {"day": 4, "week": 1, "minutes": 15, "batched": true, "tag": {"en": "Quick Batch", "fr": "Lot rapide"}, "title": {"en": "Apply to 3 Pro Portals", "fr": "Ouvre 3 comptes pro"}, "subtitle": {"en": "Up to 50% off shears & colour.", "fr": "Jusqu'à 50 % off ciseaux & coloration."}, "summary": {"en": "Submit all 3 free pro signups using your NEQ PDF—match your name letter-for-letter.", "fr": "Envoie les 3 inscriptions gratuites avec ton PDF du NEQ (nom identique lettre pour lettre)."}, "steps": {"en": ["Apply to Mat&Max Pro (upload NEQ PDF).", "Apply to Oriac / Sam Villa Canada Pro (Business Name + NEQ).", "Apply to ShopDBE / CosmoProf as Business Owner (NEQ)."], "fr": ["Inscris-toi à Mat&Max Pro (téléverse le PDF du NEQ).", "Inscris-toi à Oriac / Sam Villa Pro (nom + NEQ).", "Inscris-toi à ShopDBE / CosmoProf comme propriétaire (NEQ)."]}, "links": [{"label": {"en": "Mat&Max Pro", "fr": "Mat&Max Pro"}, "url": "https://www.matandmax.com/ca-en/pro/register.html"}, {"label": {"en": "Oriac / Sam Villa Pro", "fr": "Oriac / Sam Villa Pro"}, "url": "https://oriac.ca/apps/wpdapp"}, {"label": {"en": "ShopDBE / CosmoProf", "fr": "ShopDBE / CosmoProf"}, "url": "https://www.shopdbe.ca/signup"}], "tip": {"en": "Wait for Oriac Pro approval before buying Sam Villa shears.", "fr": "Attends l'approbation Oriac Pro avant d'acheter des Sam Villa."}}, {"day": 5, "week": 1, "minutes": 10, "batched": false, "tag": {"en": "Pro Gear", "fr": "Ciseaux"}, "title": {"en": "Check Swivel Shear Shortlist", "fr": "Choisis tes ciseaux pivotants"}, "subtitle": {"en": "Real Japanese steel only—skip Amazon fakes.", "fr": "Vrai acier japonais seulement."}, "summary": {"en": "A true swivel thumb saves your wrist. Pick 5.5\" (precision) or 6.0\" (all-around) and check Toolkit benchmarks.", "fr": "Le pouce rotatif protège ton poignet. Choisis 5,5 po ou 6,0 po et compare dans Trousse."}, "steps": {"en": ["Measure your current shears (tip to tang) for 5.5\" vs 6.0\".", "Compare Kamisori Diablo II (~$417), Tribal Hasami SG550 ($442.65), & Sam Villa in Toolkit."], "fr": ["Mesure tes ciseaux actuels (5,5 po vs 6,0 po).", "Compare Kamisori Diablo II (~417 $), Hasami SG550 (442,65 $) et Sam Villa dans Trousse."]}, "links": [{"label": {"en": "Tribal Scissor (Local QC)", "fr": "Tribal Scissor (Local QC)"}, "url": "https://tribalscissor.com/en/products/hasami-sg-5-5-pouces"}, {"label": {"en": "Kamisori Diablo II Swivel", "fr": "Kamisori Diablo II Pivotant"}, "url": "https://kamisorishears.com/product/diablo-ii-swivel-hair-cutting-shears/"}], "tip": {"en": "Steel rank: Hitachi ATS-314 ≥ Takefu VG-10/Cobalt > JP Moly/440C > 440A.", "fr": "Acier : Hitachi ATS-314 ≥ Takefu VG-10/Cobalt > Moly JP/440C > 440A."}}, {"day": 6, "week": 1, "minutes": 10, "batched": false, "tag": {"en": "Safety", "fr": "Sécurité"}, "title": {"en": "Bleach & Insurance Rules", "fr": "Assurance & coloration"}, "subtitle": {"en": "Protect yourself on chemical services.", "fr": "Protège-toi pour la décoloration."}, "summary": {"en": "Insurers check chemical coverage even though Quebec doesn't license colourists.", "fr": "Les assureurs vérifient la couverture chimique même sans permis provincial."}, "steps": {"en": ["In a PAMT salon: confirm their liability policy covers apprentices on colour/bleach.", "If solo: get Commercial + Professional Liability covering chemicals (not home insurance).", "Always use Health Canada–compliant products, patch tests, and nitrile gloves."], "fr": ["En salon PAMT : confirme que leur assurance te couvre en coloration.", "À ton compte : prends une assurance pro couvrant les services chimiques.", "Utilise des produits Santé Canada, tests d'allergie et gants en nitrile."]}, "links": [], "tip": {"en": "PAMT employers also cover CNESST and WHMIS (SIMDUT) onboarding.", "fr": "L'employeur PAMT gère aussi la CNESST et le SIMDUT."}}, {"day": 7, "week": 1, "minutes": 5, "batched": false, "tag": {"en": "Check-In", "fr": "Bilan"}, "title": {"en": "Week 1 Check-In 🎀", "fr": "Bilan Semaine 1 🎀"}, "subtitle": {"en": "Quick rest & portal check.", "fr": "Pause rapide et suivi courriels."}, "summary": {"en": "Check email/spam for Mat&Max & Oriac approvals and celebrate Week 1!", "fr": "Vérifie tes courriels pour Mat&Max et Oriac, puis célèbre la semaine 1 !"}, "steps": {"en": ["Check inbox/spam for pro portal approval emails.", "Tap Share to celebrate Week 1!"], "fr": ["Vérifie ta boîte de réception pour Mat&Max et Oriac.", "Partage ta victoire de la semaine 1 !"]}, "links": [], "tip": {"en": "10 calm minutes a day beats one stressful weekend.", "fr": "10 minutes par jour battent une grosse fin de semaine stressante."}}, {"day": 8, "week": 2, "minutes": 15, "batched": false, "tag": {"en": "Portfolio", "fr": "Portfolio"}, "title": {"en": "Pick 6–8 Best Hair Photos", "fr": "Choisis 6–8 photos top"}, "subtitle": {"en": "Visual proof does 80% of the talking.", "fr": "Tes photos parlent à 80 % pour toi."}, "summary": {"en": "Build one clean phone album so any salon owner sees your best work in 5 seconds.", "fr": "Crée un album dédié pour montrer ton travail en 5 secondes."}, "steps": {"en": ["Create a phone album: 'Hair Portfolio'.", "Add 6–8 sharp, well-lit cuts, blowouts, and colours (cut blurry shots)."], "fr": ["Crée un album « Portfolio Coiffure ».", "Ajoute 6–8 photos nettes et lumineuses (retire les floues)."]}, "links": [], "tip": {"en": "Include 2 before/after pairs—owners love seeing transformations.", "fr": "Mets 2 avant/après : les propriétaires adorent voir ta maîtrise."}}, {"day": 9, "week": 2, "minutes": 25, "batched": false, "tag": {"en": "Portfolio", "fr": "Portfolio"}, "title": {"en": "Shoot 1 Daylight Before/After", "fr": "Prends 1 Avant/Après au jour"}, "subtitle": {"en": "One fresh transformation levels up your pitch.", "fr": "Une belle photo récente booste tout ton dossier."}, "summary": {"en": "Do a quick trim, gloss, or blowout for a friend near a bright window against a plain wall.", "fr": "Fais une coupe ou un brushing à une amie près d'une fenêtre devant un mur simple."}, "steps": {"en": ["Shoot 'Before' in window light (back + 3/4 view).", "Shoot 'After' from the exact same angle and save to Hair Portfolio."], "fr": ["Prends l'« Avant » près d'une fenêtre (dos + 3/4).", "Prends l'« Après » au même angle et ajoute-le à ton album."]}, "links": [], "tip": {"en": "Wipe your camera lens first—hair shine looks twice as crisp.", "fr": "Essuie ta lentille avant de shooter : la brillance ressort 2x mieux."}}, {"day": 10, "week": 2, "minutes": 15, "batched": false, "tag": {"en": "Portfolio", "fr": "Vitrine"}, "title": {"en": "Create Your Portfolio Link", "fr": "Crée ton lien portfolio"}, "subtitle": {"en": "One clickable link = 3x more replies.", "fr": "Un lien cliquable = 3x plus de réponses."}, "summary": {"en": "Upload your 6–8 photos to a clean Instagram page or shareable album.", "fr": "Publie tes 6–8 photos sur un Instagram dédié ou un album partageable."}, "steps": {"en": ["Upload your 6–8 photos to Instagram or Canva/Google Photos.", "Bio: 'Coiffeuse / Hairstylist • Coupes & Coloration • Lachute / Laurentides'.", "Paste the link in Progress → My Profile to auto-fill your scripts."], "fr": ["Publie tes 6–8 photos sur Instagram ou album partageable.", "Bio : « Coiffeuse / Hairstylist • Coupes & Coloration • Lachute / Laurentides ».", "Colle le lien dans Progrès → Mon profil pour remplir tes scripts."]}, "links": [], "tip": {"en": "Keep the grid 100% hair so it looks instantly pro.", "fr": "Garde la grille 100 % coiffure pour un look pro immédiat."}}, {"day": 11, "week": 2, "minutes": 20, "batched": false, "tag": {"en": "CV", "fr": "CV"}, "title": {"en": "Write a 1-Page Stylist CV", "fr": "Rédige un CV d'une page"}, "subtitle": {"en": "Lead with skills + PAMT eligibility.", "fr": "Mets tes talents et le PAMT en haut."}, "summary": {"en": "One crisp French page highlighting cuts, colour, bilingual FR/EN care, and PAMT tax credits.", "fr": "Une page en français : coupes, couleur, service bilingue FR/EN et crédits PAMT."}, "steps": {"en": ["Top: Name, phone, email, Lachute/Laurentides, clickable Portfolio link.", "Skills: Cuts, colour/bleach, styling, hygiene, bilingual FR/EN.", "Callout: 'Admissible au PAMT – Coiffeuse (crédit employeur jusqu'à 24 %)'."], "fr": ["En-tête : Nom, tél., courriel, Lachute/Laurentides, lien Portfolio.", "Talents : Coupes, couleur, coiffage, hygiène, bilingue FR/EN.", "Encadré : « Admissible au PAMT – Coiffeuse (crédit employeur jusqu'à 24 %) »."]}, "links": [], "tip": {"en": "Bilingual FR/EN is a huge advantage in Argenteuil—put it near the top.", "fr": "Bilingue FR/EN est un énorme plus dans Argenteuil — mets-le en haut."}}, {"day": 12, "week": 2, "minutes": 10, "batched": true, "tag": {"en": "Quick Batch", "fr": "Lot rapide"}, "title": {"en": "Save Official PAMT PDFs", "fr": "Télécharge le dossier PAMT"}, "subtitle": {"en": "Gov PDFs prove the 24% credit is real.", "fr": "Les PDF officiels rassurent les salons."}, "summary": {"en": "Save official Québec.ca & Revenu Québec links showing the 24% (inc.) / 12% (enr.) + $2,000/yr federal credits.", "fr": "Garde les liens officiels prouvant les crédits 24 % (inc.) / 12 % (enr.) + 2 000 $/an fédéral."}, "steps": {"en": ["Save the 3 links below & print 5 copies of your CV + PAMT sheet.", "Remember mentor rule: 8+ yrs (no diploma), OR 5+ yrs + DEP, OR CQP + free 3-hr session."], "fr": ["Sauvegarde les 3 liens et imprime 5 copies de ton CV + résumé PAMT.", "Règle compagnon : 8+ ans (sans diplôme), OU 5+ ans + DEP, OU CQP + séance gratuite de 3 h."]}, "links": [{"label": {"en": "Revenu Québec — PAMT Credit", "fr": "Revenu Québec — Crédit PAMT"}, "url": "https://www.revenuquebec.ca/fr/entreprises/impots/impot-des-societes/credits-dimpot-des-societes/credits-auxquels-une-societe-peut-avoir-droit/credit-dimpot-stage-apprenti-inscrit-au-pamt/"}, {"label": {"en": "Carnet d'apprentissage (PDF)", "fr": "Carnet d'apprentissage (PDF)"}, "url": "https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/CARAPP_coiffure.pdf"}, {"label": {"en": "Norme professionnelle (PDF)", "fr": "Norme professionnelle (PDF)"}, "url": "https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/NO_coiffure.pdf"}], "tip": {"en": "Bonus: mentoring you also earns an uncertified senior stylist their own CQP!", "fr": "Bonus : te former donne aussi un CQP officiel à la coiffeuse mentore !"}}, {"day": 13, "week": 2, "minutes": 10, "batched": false, "tag": {"en": "Pitch", "fr": "Pitch"}, "title": {"en": "Practice 30-Sec PAMT Pitch", "fr": "Pratique ton pitch de 30 sec"}, "subtitle": {"en": "Say it out loud twice so it feels natural.", "fr": "Dis-le 2 fois à voix haute pour être à l'aise."}, "summary": {"en": "Keep it warm: offer a quick demo cut and mention Emploi-Québec's 24% refundable PAMT tax credit.", "fr": "Reste simple : propose une coupe test et mentionne le crédit PAMT jusqu'à 24 %."}, "steps": {"en": ["Read the script in Toolkit → Scripts out loud twice.", "Practice the diploma reply: 'In QC hairdressing is non-regulated, and PAMT pays salons up to 24% back!'"], "fr": ["Lis le script dans Trousse → Scripts à voix haute 2 fois.", "Réponse diplôme : « Au Québec c'est non réglementé, et le PAMT redonne jusqu'à 24 % au salon ! »"]}, "links": [], "tip": {"en": "Offering to help with shampoos & blowouts wins owners over fast.", "fr": "Aider aux shampoings et brushings charme vite les propriétaires."}}, {"day": 14, "week": 2, "minutes": 5, "batched": false, "tag": {"en": "Check-In", "fr": "Bilan"}, "title": {"en": "Week 2 Ready-Check 🎀", "fr": "Bilan Semaine 2 🎀"}, "subtitle": {"en": "Portfolio live, CV & PAMT packet ready.", "fr": "Portfolio, CV et dossier PAMT prêts."}, "summary": {"en": "Everything is built—next week is all about reaching out in Lachute & Laurentides.", "fr": "Tout est prêt : la semaine prochaine, on passe à l'action sur le terrain."}, "steps": {"en": ["Put 5 printed CV + PAMT sheets in a clean folder.", "Tap Share to celebrate halfway!"], "fr": ["Mets 5 copies CV + PAMT dans une pochette propre.", "Partage ta victoire de mi-parcours !"]}, "links": [], "tip": {"en": "You only need ONE great salon owner to say yes.", "fr": "Tu n'as besoin que d'UN seul bon salon qui dise oui."}}, {"day": 15, "week": 3, "minutes": 10, "batched": false, "tag": {"en": "Key Call", "fr": "Appel clé"}, "title": {"en": "Call Services Québec Lachute", "fr": "Appelle Services Québec Lachute"}, "subtitle": {"en": "Ask for already-registered PAMT salons.", "fr": "Demande les salons déjà inscrits au PAMT."}, "summary": {"en": "505 av. Béthany #303 handles PAMT locally for free and can give you an agent's direct name.", "fr": "505 av. Béthany #303 gère le PAMT gratuitement et te donne un contact direct."}, "steps": {"en": ["Call 450 562-8533 (or 1 800 263-2732) using the Toolkit script.", "Ask for an 'agent de qualification' for 'PAMT – Coiffeuse ou coiffeur'.", "Ask if any Argenteuil salons are registered & how to open an agreement."], "fr": ["Appelle le 450 562-8533 (ou 1 800 263-2732) avec le script Trousse.", "Demande un « agent de qualification » pour le « PAMT – Coiffeuse ou coiffeur ».", "Demande quels salons d'Argenteuil sont inscrits et comment ouvrir l'entente."]}, "links": [{"label": {"en": "Call Services Québec (450 562-8533)", "fr": "Appeler Services Québec (450 562-8533)"}, "url": "tel:4505628533"}], "tip": {"en": "Save the agent's name right inside your Salon Tracker!", "fr": "Note le nom de l'agent dans ton Suivi Salons !"}}, {"day": 16, "week": 3, "minutes": 15, "batched": true, "tag": {"en": "Quick Batch", "fr": "Lot rapide"}, "title": {"en": "Build Top 10 Salon List", "fr": "Liste de 10 salons cibles"}, "subtitle": {"en": "Independent salons first—zero chain red tape.", "fr": "Salons indépendants d'abord."}, "summary": {"en": "Target established Lachute salons (8+ yr owner) plus 4 spots along A-50 / Route 158.", "fr": "Cible des salons établis à Lachute + 4 salons sur l'axe A-50 / Route 158."}, "steps": {"en": ["Open Toolkit → Salons (Coiffure Georges is pre-loaded).", "Add 5 Lachute spots (e.g. Coiffure XO, Coiffure Lila, Boutik Nicole).", "Add 4 salons in Mirabel, Saint-Jérôme, Saint-Eustache, or Blainville."], "fr": ["Ouvre Trousse → Salons (Coiffure Georges y est déjà).", "Ajoute 5 salons à Lachute (Coiffure XO, Lila, Boutik Nicole, etc.).", "Ajoute 4 salons à Mirabel, Saint-Jérôme, Saint-Eustache ou Blainville."]}, "links": [{"label": {"en": "Search Lachute Salons (Maps)", "fr": "Salons à Lachute (Maps)"}, "url": "https://www.google.com/maps/search/salon+de+coiffure+Lachute+QC"}], "tip": {"en": "Reviews mentioning the same owner for years = meets the 8-year mentor rule!", "fr": "Même propriétaire depuis des années dans les avis = règle des 8 ans OK !"}}, {"day": 17, "week": 3, "minutes": 15, "batched": false, "tag": {"en": "Outreach", "fr": "Approche"}, "title": {"en": "Message First 3 Lachute Salons", "fr": "Écris à 3 salons à Lachute"}, "subtitle": {"en": "Short, warm, portfolio-first.", "fr": "Court, chaleureux, lien portfolio inclus."}, "summary": {"en": "Copy your French DM script from Toolkit and send to your top 3 Lachute spots (plus call Coiffure Georges).", "fr": "Copie le script dans Trousse et envoie à tes 3 premiers salons (et appelle Coiffure Georges)."}, "steps": {"en": ["Copy the DM/Email script in Toolkit → Scripts.", "Personalize 1 line & send to 3 Lachute salons.", "Mark them 'Messaged' in Salons."], "fr": ["Copie le script dans Trousse → Scripts.", "Personnalise 1 ligne et envoie à 3 salons.", "Mets leur statut à « Messaged » dans Salons."]}, "links": [{"label": {"en": "Call Coiffure Georges (514-942-5260)", "fr": "Appeler Coiffure Georges (514-942-5260)"}, "url": "tel:5149425260"}], "tip": {"en": "Keep message #1 brief—just mention PAMT tax credits and ask for a 5-min chat.", "fr": "Reste brève au 1er message : mentionne le crédit PAMT et propose 5 min de jasette."}}, {"day": 18, "week": 3, "minutes": 30, "batched": false, "tag": {"en": "In-Person", "fr": "En personne"}, "title": {"en": "Visit 2–3 Lachute Salons", "fr": "Visite 2–3 salons à Lachute"}, "subtitle": {"en": "Walking in beats every online ad.", "fr": "Entrer avec le sourire bat les annonces."}, "summary": {"en": "Drop into 2–3 salons on Principale/Béthany during quiet hours (Tue–Thu, 10am–2pm) with your folder.", "fr": "Passe sur Principale/Béthany en période calme (mar–jeu, 10 h–14 h) avec ta pochette."}, "steps": {"en": ["Style your own hair neatly & bring your CV + PAMT folder.", "Ask if the owner has 2 minutes; if busy, leave your folder and ask when to follow up.", "Log each visit in Salons."], "fr": ["Soigne ta coiffure et apporte ta pochette CV + PAMT.", "Demande si la propriétaire a 2 minutes ; sinon laisse ton dossier.", "Note chaque visite dans Salons."]}, "links": [], "tip": {"en": "Skip Saturday rushes—quiet Tuesday/Wednesday mornings get real face time.", "fr": "Évite les samedis : mardi et mercredi matin sont parfaits."}}, {"day": 19, "week": 3, "minutes": 15, "batched": false, "tag": {"en": "Outreach", "fr": "Approche"}, "title": {"en": "Message 4 A-50 / 158 Salons", "fr": "Écris à 4 salons axe A-50 / 158"}, "subtitle": {"en": "Mirabel, Saint-Jérôme, Saint-Eustache & Blainville.", "fr": "Mirabel, Saint-Jérôme, Saint-Eustache, Blainville."}, "summary": {"en": "Many postings 20–30 min out accept 'diplôme OU expérience équivalente' for junior/assistant roles.", "fr": "Plusieurs offres à 20–30 min acceptent « diplôme OU expérience équivalente »."}, "steps": {"en": ["Search Québec Emploi / Indeed for 'coiffeuse' or 'aide-coiffeuse'.", "Send your PAMT + portfolio pitch to 4 salons and log them."], "fr": ["Cherche « coiffeuse » ou « aide-coiffeuse » sur Québec emploi / Indeed.", "Envoie ton message PAMT + portfolio à 4 salons et note-les."]}, "links": [{"label": {"en": "Québec Emploi — Laurentides", "fr": "Québec emploi — Laurentides"}, "url": "https://www.quebecemploi.gouv.qc.ca/"}], "tip": {"en": "Even an 'aide-coiffeuse' role converts to PAMT once you hit 21+ hrs/wk.", "fr": "Un poste d'aide-coiffeuse devient PAMT dès 21 h+/semaine."}}, {"day": 20, "week": 3, "minutes": 10, "batched": true, "tag": {"en": "Quick Batch", "fr": "Lot rapide"}, "title": {"en": "Send 2-Line Follow-Ups", "fr": "Envoie tes suivis en 2 lignes"}, "subtitle": {"en": "Half of salon hires happen on follow-up.", "fr": "La moitié des embauches viennent du suivi."}, "summary": {"en": "Owners have wet hands all day and forget DMs. A friendly 3-day nudge puts you back on top.", "fr": "Les propriétaires oublient vite les messages. Un suivi souriant après 3 jours fait toute la différence."}, "steps": {"en": ["Check 'Messaged' or 'Visited' leads from Days 17–18.", "Send the 3-Day Follow-Up script from Toolkit."], "fr": ["Repère tes contacts des jours 17–18 dans Salons.", "Envoie le message de suivi dans Trousse → Scripts."]}, "links": [], "tip": {"en": "No reply usually just means she had 8 clients back-to-back.", "fr": "Pas de réponse = juste 8 clientes à la file."}}, {"day": 21, "week": 3, "minutes": 5, "batched": false, "tag": {"en": "Check-In", "fr": "Bilan"}, "title": {"en": "Week 3 Debrief 🎀", "fr": "Bilan Semaine 3 🎀"}, "subtitle": {"en": "You're officially out there in the industry.", "fr": "Tu es officiellement lancée sur le terrain."}, "summary": {"en": "Review your Salon Tracker and spot your 2 warmest leads.", "fr": "Révise ton Suivi Salons et repère tes 2 meilleures pistes."}, "steps": {"en": ["Note your top 2 warmest salon contacts.", "Share your Week 3 win!"], "fr": ["Identifie tes 2 pistes les plus chaleureuses.", "Partage ta victoire de la semaine 3 !"]}, "links": [], "tip": {"en": "By salon #5, your pitch feels completely natural.", "fr": "Au 5e salon, ton approche devient tout naturelle."}}, {"day": 22, "week": 4, "minutes": 15, "batched": false, "tag": {"en": "Demo Prep", "fr": "Coupe test"}, "title": {"en": "Pack Your Demo Cut Kit", "fr": "Prépare ta trousse coupe test"}, "subtitle": {"en": "Be ready to say 'I can come in tomorrow'.", "fr": "Sois prête à dire « je passe demain »."}, "summary": {"en": "Keep your tools clean, oiled, and ready—plus 1 friend on standby as a haircut model.", "fr": "Garde tes outils propres et huilés, plus 1 proche prêt comme modèle."}, "steps": {"en": ["Disinfect & oil shears; pack combs, clips, and spray bottle.", "Line up 1 friend/family member for a free demo cut if invited."], "fr": ["Désinfecte et huile tes ciseaux ; prépare peignes, pinces et vaporisateur.", "Demande à 1 proche d'être ton modèle au besoin."]}, "links": [], "tip": {"en": "Clean sectioning & sweeping up right after impress owners huge.", "fr": "Séparations propres et balayer juste après impressionnent beaucoup."}}, {"day": 23, "week": 4, "minutes": 10, "batched": false, "tag": {"en": "Interview", "fr": "Entrevue"}, "title": {"en": "4 PAMT Interview Checks", "fr": "4 points clés en entrevue PAMT"}, "subtitle": {"en": "Ensure the offer qualifies for your CQP.", "fr": "Vérifie que l'offre donne accès au CQP."}, "summary": {"en": "Confirm these 4 essentials before saying yes to any salon.", "fr": "Confirme ces 4 critères avant d'accepter un poste."}, "steps": {"en": ["Paid employee (NOT chair rental) + min 21 hrs/wk.", "Mentor qualifies (8+ yrs, OR 5+ yrs + DEP, OR CQP).", "Salon liability insurance covers paid apprentices on colour/bleach.", "Owner agrees to open free PAMT agreement with Services Québec Lachute."], "fr": ["Statut salariée (PAS location de chaise) + min 21 h/sem.", "Mentore admissible (8+ ans, OU 5+ ans + DEP, OU CQP).", "Assurance du salon te couvre en coloration/décoloration.", "Accord pour ouvrir l'entente PAMT avec Services Québec Lachute."]}, "links": [], "tip": {"en": "Chair renters are NOT eligible for PAMT—must be on payroll.", "fr": "La location de chaise n'est PAS admissible au PAMT."}}, {"day": 24, "week": 4, "minutes": 10, "batched": true, "tag": {"en": "Solo Plan", "fr": "Autonome"}, "title": {"en": "Zoning & Law 25 Check", "fr": "Zonage maison & Loi 25"}, "subtitle": {"en": "Quick check if you take private clients.", "fr": "Vérif rapide pour clients privés."}, "summary": {"en": "Keep side-hustle cuts 100% compliant with municipal zoning and Quebec privacy law.", "fr": "Garde tes coupes privées 100 % conformes au zonage et à la Loi 25."}, "steps": {"en": ["Home salon: check municipal certificat d'occupation / lease rules.", "Law 25: get consent before posting client photos & lock client formula notes."], "fr": ["À domicile : vérifie le zonage municipal / bail.", "Loi 25 : demande l'accord avant de publier des photos et verrouille tes notes."]}, "links": [], "tip": {"en": "Visiting clients at THEIR home avoids home-salon zoning rules.", "fr": "Coiffer chez la cliente évite les règles de zonage maison."}}, {"day": 25, "week": 4, "minutes": 10, "batched": false, "tag": {"en": "Client Care", "fr": "Consultation"}, "title": {"en": "Save Colour Consult Checklist", "fr": "Fiche consultation couleur"}, "subtitle": {"en": "5 pro questions before mixing bleach.", "fr": "5 questions pros avant la décoloration."}, "summary": {"en": "Save this 5-point intake in your phone for safe, high-end colour services.", "fr": "Garde ces 5 questions dans ton téléphone pour des résultats sécuritaires."}, "steps": {"en": ["Check: (1) Box dye/henna/keratin past 3 yrs? (2) Past allergies? (3) Scalp cuts? (4) Porosity? (5) Target shade & budget.", "Run a 15-min strand test whenever hair history is unclear."], "fr": ["Vérifie : (1) Boîte/henné/kératine 3 ans ? (2) Allergies ? (3) Cuir chevelu ? (4) Porosité ? (5) Attentes/budget.", "Fais un test sur mèche (15 min) si l'historique est flou."]}, "links": [], "tip": {"en": "Log every client's formula (brand, shade, volume, time)—they'll feel like VIPs.", "fr": "Note chaque formule cliente (marque, nuance, volume, temps) : effet VIP garanti."}}, {"day": 26, "week": 4, "minutes": 15, "batched": false, "tag": {"en": "Best Deal", "fr": "Meilleur prix"}, "title": {"en": "Compare Unlocked Shear Prices", "fr": "Compare tes prix pros ciseaux"}, "subtitle": {"en": "Check real net CAD delivered to QC.", "fr": "Compare le vrai coût net livré au QC."}, "summary": {"en": "Compare Oriac/Mat&Max Pro prices against Kamisori Diablo II (~$417 CAD) & Tribal Hasami SG550 ($442.65 CAD).", "fr": "Compare tes prix Oriac/Mat&Max aux repères : Kamisori Diablo II (~417 $) & Hasami SG550 (442,65 $)."}, "steps": {"en": ["Check Oriac Pro price on Sam Villa Signature Swivel (public: $720.03).", "Compare net CAD (Item + Shipping + 14.975% QC tax + border fees) before buying."], "fr": ["Vérifie ton prix Oriac Pro sur Sam Villa Swivel (public : 720,03 $).", "Compare le net CAD (article + livraison + taxes QC 14,975 % + douanes)."]}, "links": [{"label": {"en": "Sam Villa Canada (Oriac)", "fr": "Sam Villa Canada (Oriac)"}, "url": "https://svcanada.ca/products/signature-series-swivel-shear"}, {"label": {"en": "Tribal Scissor QC (Local)", "fr": "Tribal Scissor QC (Local)"}, "url": "https://tribalscissor.com/en/products/hasami-sg-5-5-pouces"}], "tip": {"en": "Tribal Scissor (Ste-Marguerite-du-Lac-Masson) includes a 60-day trial & $40 local sharpening.", "fr": "Tribal Scissor (Ste-Marguerite-du-Lac-Masson) : essai 60 jours et affûtage local à 40 $."}}, {"day": 27, "week": 4, "minutes": 15, "batched": false, "tag": {"en": "PAMT Launch", "fr": "Démarrage PAMT"}, "title": {"en": "Connect Salon + Services QC", "fr": "Relie ton salon et Services QC"}, "subtitle": {"en": "Kick off the free 3-way PAMT agreement.", "fr": "Lance l'entente gratuite PAMT."}, "summary": {"en": "Link your hiring salon with Services Québec Lachute to sign and book the free 3-hr mentor session.", "fr": "Mets ton salon en contact avec Services Québec Lachute pour signer et planifier les 3 h gratuites."}, "steps": {"en": ["Intro the owner to Services Québec Lachute (450 562-8533).", "Remind accountant: request Attestation within 6 mo (CO-1029.8.33.6 inc. / TP-1029.8.33.6 enr.)."], "fr": ["Relie la propriétaire à Services Québec Lachute (450 562-8533).", "Rappel comptable : Attestation dans les 6 mois (CO-1029.8.33.6 inc. / TP-1029.8.33.6 enr.)."]}, "links": [{"label": {"en": "Québec.ca — PAMT Overview", "fr": "Québec.ca — Aperçu PAMT"}, "url": "https://www.quebec.ca/emploi/perfectionner/gagner-experience/obtenir-certificat-metier-non-reglemente/apprentissage-milieu-travail"}], "tip": {"en": "Still waiting on a yes? Send 3 fresh messages from your Salon Tracker today!", "fr": "En attente d'un oui ? Envoie 3 nouveaux messages aujourd'hui !"}}, {"day": 28, "week": 4, "minutes": 10, "batched": false, "tag": {"en": "CQP", "fr": "CQP"}, "title": {"en": "Skim Carnet d'apprentissage", "fr": "Parcours le Carnet PAMT"}, "subtitle": {"en": "Your 24-month path to CQP + Red Seal.", "fr": "Ton parcours 24 mois vers CQP + Sceau rouge."}, "summary": {"en": "Preview the exact hairdressing modules you'll sign off with your mentor.", "fr": "Découvre les modules exacts à valider avec ta compagne."}, "steps": {"en": ["Open the official Coiffure Carnet PDF below.", "Pick 2 skills you're strong in & 2 you're excited to master."], "fr": ["Ouvre le PDF du Carnet d'apprentissage ci-dessous.", "Repère 2 forces et 2 compétences à maîtriser."]}, "links": [{"label": {"en": "Carnet d'apprentissage (PDF)", "fr": "Carnet d'apprentissage (PDF)"}, "url": "https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/CARAPP_coiffure.pdf"}], "tip": {"en": "Prior skills can shorten the 24 months once evaluated by your mentor!", "fr": "Tes acquis peuvent accélérer les 24 mois après évaluation !"}}, {"day": 29, "week": 4, "minutes": 5, "batched": true, "tag": {"en": "Finances", "fr": "Finances"}, "title": {"en": "2-Min Receipt Folder", "fr": "Dossier reçus en 2 min"}, "subtitle": {"en": "Easy tax write-offs later.", "fr": "Zéro stress aux impôts."}, "summary": {"en": "Snap every shear, comb, and NEQ receipt into one folder as you go.", "fr": "Photo de chaque reçu (ciseaux, peignes, NEQ) dans un seul dossier."}, "steps": {"en": ["Create a folder: 'Hair Receipts 2027'.", "Snap your $41 NEQ receipt & any tools bought this month."], "fr": ["Crée un dossier « Reçus Coiffure 2027 ».", "Photo de ton reçu NEQ (41 $) et tes outils du mois."]}, "links": [], "tip": {"en": "Set a spring reminder for your free Year 1–2 REQ annual update.", "fr": "Mets un rappel au printemps pour ta déclaration REQ (gratuite ans 1–2)."}}, {"day": 30, "week": 4, "minutes": 5, "batched": false, "tag": {"en": "Milestone!", "fr": "Victoire !"}, "title": {"en": "Day 30 Graduation! 👑", "fr": "Jour 30 — Diplômée du terrain ! 👑"}, "subtitle": {"en": "Pro portals, PAMT pitch & salon momentum.", "fr": "Comptes pros, dossier PAMT et vrais contacts."}, "summary": {"en": "You went from zero certificates to a real Quebec hairstyling launchpad. Celebrate tonight!", "fr": "De zéro certificat à un vrai tremplin pro au Québec. Célébrez ça ce soir !"}, "steps": {"en": ["Admire your 100% ring & unlocked badges in Progress.", "Tap Share to send your Day 30 crown!"], "fr": ["Admire ton anneau 100 % et tes badges dans Progrès.", "Partage ta couronne du Jour 30 !"]}, "links": [], "tip": {"en": "You didn't wait for permission—you built your spot behind the chair.", "fr": "Tu n'as pas attendu la permission : tu as bâti ta place derrière la chaise."}}];
-
-    const KITTY_QUOTES = {
-      en: [
-        "One quick step today = closer to your chair! 🎀",
-        "No diploma needed in QC — just your talent! 💜",
-        "Lachute salons aren't ready for you! ✂️✨",
-        "Boop! +5 Sparkle XP sent! 💕",
-        "Keep that daily streak glowing! 🔥🎀",
-        "24% PAMT credits make owners love hiring you! 💜"
-      ],
-      fr: [
-        "Un petit pas = plus près de ta chaise ! 🎀",
-        "Zéro diplôme requis au QC — juste ton talent ! 💜",
-        "Les salons de Lachute vont t'adorer ! ✂️✨",
-        "Boop ! +5 XP paillettes ! 💕",
-        "Garde ta série quotidienne allumée ! 🔥🎀",
-        "Le crédit PAMT 24 % charme les propriétaires ! 💜"
-      ]
-    };
-
-    const RANKS = [
-      { min: 0,  ico: "🎀", en: "Sparkle Apprentice", fr: "Apprentie Étincelle" },
-      { min: 5,  ico: "💜", en: "Blowout Bestie",     fr: "Pro du Brushing" },
-      { min: 12, ico: "✨", en: "Color Queen",        fr: "Reine Couleur" },
-      { min: 20, ico: "✂️", en: "Shear Sorceress",    fr: "Pro des Ciseaux" },
-      { min: 27, ico: "👑", en: "Lachute Icon",       fr: "Icône Lachute" }
-    ];
-
-    const UI = {
-      en: {
-        brandSub: "Quebec Stylist Path",
-        navToday: "Today", navPath: "30 Days", navToolkit: "Toolkit", navMe: "Progress",
-        heroTitle: "One step a day.",
-        heroTitleNamed: "Hey {name}! 🎀",
-        heroSub: "No school needed in QC — just steady momentum.",
-        tapKitty: "Pet 💕",
-        streakTitle: "day streak",
-        streakBest: "Best",
-        checkIn: "+ Check in 🎀",
-        checkedIn: "Checked in ✓",
-        dayLabel: "Day", min: "min", batched: "Quick batch",
-        completedBadge: "Done 🎀",
-        markDone: "Mark Day Complete ✨",
-        markedDone: "Done — Next Day →",
-        prevDay: "← Prev", nextDay: "Next →", shareWin: "Share 💌",
-        tipLabel: "🎀 Tip:",
-        weeks: [
-          "Week 1 · Law, NEQ & Pro",
-          "Week 2 · Portfolio & PAMT",
-          "Week 3 · Lachute Outreach",
-          "Week 4 · Demo & Launch"
-        ],
-        tkTabs: { scripts: "Scripts", pamt: "PAMT 2026", salons: "Salons", shears: "Shears" },
-        copied: "Copied! 💜",
-        resetConfirm: "Reset 30-day progress? (Salons & name stay saved.)"
-      },
-      fr: {
-        brandSub: "Parcours Coiffeuse QC",
-        navToday: "Aujourd'hui", navPath: "30 Jours", navToolkit: "Trousse", navMe: "Progrès",
-        heroTitle: "Un pas par jour.",
-        heroTitleNamed: "Allô {name} ! 🎀",
-        heroSub: "Zéro permis requis au QC — un élan simple.",
-        tapKitty: "Touche 💕",
-        streakTitle: "j de suite",
-        streakBest: "Record",
-        checkIn: "+ Présence 🎀",
-        checkedIn: "Fait ✓",
-        dayLabel: "Jour", min: "min", batched: "Lot rapide",
-        completedBadge: "Fait 🎀",
-        markDone: "Terminer le jour ✨",
-        markedDone: "Fait — Suivant →",
-        prevDay: "← Préc.", nextDay: "Suiv. →", shareWin: "Partager 💌",
-        tipLabel: "🎀 Astuce :",
-        weeks: [
-          "Sem. 1 · Loi, NEQ & Pro",
-          "Sem. 2 · Portfolio & PAMT",
-          "Sem. 3 · Salons Lachute",
-          "Sem. 4 · Essai & Lancement"
-        ],
-        tkTabs: { scripts: "Scripts", pamt: "PAMT 2026", salons: "Salons", shears: "Ciseaux" },
-        copied: "Copié ! 💜",
-        resetConfirm: "Réinitialiser les 30 jours ? (Salons et prénom conservés.)"
-      }
-    };
-
-    const DEFAULT_SALONS = [
-      { id: 1, name: "Services Québec Lachute (PAMT)", contact: "450 562-8533 · 505 av. Béthany #303", status: "To Call" },
-      { id: 2, name: "Coiffure Georges (Lachute)", contact: "514-942-5260 · Rue Principale", status: "To Contact" },
-      { id: 3, name: "Coiffure XO / Lila / Boutik Nicole", contact: "Lachute — Independent walk-ins", status: "To Contact" }
-    ];
-
-    const STORE_KEY = "salon30_govori_v1";
-    let state = loadState();
-    let currentTab = "today";
-    let toolkitSub = "scripts";
-    let quoteIdx = 0;
-
-    function loadState() {
-      const defaults = {
-        lang: "en", activeDay: 1, completedDays: [], checkedSteps: {},
-        salons: DEFAULT_SALONS, stylistName: "", portfolioUrl: "",
-        soundOn: true, kittyBoops: 0, streakDates: [], bestStreak: 0
-      };
-      try {
-        const raw = localStorage.getItem(STORE_KEY);
-        if (raw) return Object.assign({}, defaults, JSON.parse(raw));
-      } catch (e) {}
-      return defaults;
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-
-    function localDateKey(d) {
-      const dt = d || new Date();
-      return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
-    }
-
-    function recordTodayCheckIn(silent) {
-      const today = localDateKey();
-      if (!Array.isArray(state.streakDates)) state.streakDates = [];
-      if (!state.streakDates.includes(today)) {
-        state.streakDates.push(today);
-        const cur = calcCurrentStreak();
-        if (cur > (state.bestStreak || 0)) state.bestStreak = cur;
-        saveState();
-        if (!silent) {
-          playChime("win");
-          launchConfetti();
-          showToast(state.lang === "fr" ? `Série : ${cur} jour(s) ! 🔥🎀` : `Streak: ${cur} day(s)! 🔥🎀`);
+function streak(dates,now){
+  const set=new Set(dates||[]),t=now||new Date();
+  let c=0,d=new Date(t.getFullYear(),t.getMonth(),t.getDate(),12,0,0);
+  if(!set.has(dKey(d)))d.setDate(d.getDate()-1);
+  while(set.has(dKey(d))){c++;d.setDate(d.getDate()-1)}
+  return c;
+}
+function loadState(){
+  const d={lang:"en",activeDay:1,completedDays:[],checkedSteps:{},salons:DEF_SALONS.map(x=>({...x})),stylistName:"",portfolioUrl:"",soundOn:true,kittyBoops:0,streakDates:[],bestStreak:0};
+  try{
+    const r=localStorage.getItem(SK);
+    if(r){
+      const p=JSON.parse(r);
+      if(p&&typeof p==="object"&&!Array.isArray(p)){
+        d.lang=p.lang==="fr"?"fr":"en";
+        d.activeDay=clampDay(p.activeDay);
+        d.completedDays=Array.isArray(p.completedDays)?[...new Set(p.completedDays.map(Number).filter(x=>Number.isInteger(x)&&x>=1&&x<=30))].sort((a,b)=>a-b):[];
+        const cleanCk={};
+        if(p.checkedSteps&&typeof p.checkedSteps==="object"&&!Array.isArray(p.checkedSteps)){for(const k of Object.keys(p.checkedSteps))if(p.checkedSteps[k]&&VALID_STEPS.has(k))cleanCk[k]=true}
+        d.checkedSteps=cleanCk;
+        if(Array.isArray(p.salons)){
+          const seen=new Set();
+          d.salons=[];
+          for(const x of p.salons){
+            if(!x||typeof x!=="object"||typeof x.name!=="string")continue;
+            const nid=Number(x.id);
+            if(!Number.isFinite(nid)||seen.has(nid))continue;
+            seen.add(nid);
+            d.salons.push({id:Math.trunc(nid),name:x.name.slice(0,120),contact:typeof x.contact==="string"?x.contact.slice(0,180):"",status:normSts(x.status)});
+          }
         }
-      }
-      renderAll();
-    }
-
-    function calcCurrentStreak() {
-      const set = new Set(state.streakDates || []);
-      let count = 0;
-      const d = new Date();
-      if (!set.has(localDateKey(d))) {
-        d.setDate(d.getDate() - 1);
-      }
-      while (set.has(localDateKey(d))) {
-        count++;
-        d.setDate(d.getDate() - 1);
-      }
-      return count;
-    }
-
-    function renderStreakWidget() {
-      const l = state.lang;
-      const u = UI[l];
-      const cur = calcCurrentStreak();
-      const best = Math.max(cur, state.bestStreak || 0);
-      const set = new Set(state.streakDates || []);
-      const todayKey = localDateKey();
-      const hitToday = set.has(todayKey);
-      const dayLabels = l === "fr" ? ["D","L","M","M","J","V","S"] : ["S","M","T","W","T","F","S"];
-
-      let cells = "";
-      for (let i = 6; i >= 0; i--) {
-        const dt = new Date();
-        dt.setDate(dt.getDate() - i);
-        const k = localDateKey(dt);
-        const isHit = set.has(k);
-        const isToday = i === 0;
-        cells += `
-          <div class="sw-day ${isHit ? 'hit' : ''} ${isToday ? 'today' : ''}">
-            <span>${dayLabels[dt.getDay()]}</span>
-            <span class="sw-dot">${isHit ? '🎀' : '·'}</span>
-          </div>`;
-      }
-
-      return `
-        <div class="streak-widget">
-          <div class="sw-top">
-            <div class="sw-left">
-              <div class="sw-flame">🔥</div>
-              <div>
-                <div class="sw-count">${cur} ${u.streakTitle}</div>
-                <div class="sw-best">${u.streakBest}: ${best}d · ${state.completedDays.length}/30</div>
-              </div>
-            </div>
-            <button class="sw-btn ${hitToday ? 'done' : ''}" onclick="recordTodayCheckIn(false)">
-              ${hitToday ? u.checkedIn : u.checkIn}
-            </button>
-          </div>
-          <div class="sw-days">${cells}</div>
-        </div>`;
-    }
-
-    let audioCtx = null;
-    function playChime(type) {
-      if (!state.soundOn) return;
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!audioCtx) audioCtx = new AC();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const now = audioCtx.currentTime;
-        const notes = type === "win" ? [523.25, 659.25, 783.99, 1046.5] : type === "boop" ? [659.25, 880] : [587.33, 783.99];
-        notes.forEach((freq, i) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, now + i * 0.06);
-          gain.gain.setValueAtTime(0.001, now + i * 0.06);
-          gain.gain.exponentialRampToValueAtTime(0.085, now + i * 0.06 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.24);
-          osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.25);
-        });
-      } catch (e) {}
-    }
-
-    function toggleSound() {
-      state.soundOn = !state.soundOn;
-      saveState(); renderHeader();
-      if (state.soundOn) playChime("boop");
-    }
-
-    let confettiPieces = [], confettiRunning = false;
-    function launchConfetti() {
-      const canvas = document.getElementById("confettiCanvas");
-      if (!canvas) return;
-      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-      const colors = ["#A855F7", "#F472B6", "#E879F9", "#FBCFE8", "#FDE047", "#34D399"];
-      for (let i = 0; i < 60; i++) {
-        confettiPieces.push({
-          x: canvas.width * (0.2 + Math.random() * 0.6), y: canvas.height * 0.45,
-          vx: (Math.random() - 0.5) * 10, vy: -6 - Math.random() * 9,
-          size: 5 + Math.random() * 5, color: colors[Math.floor(Math.random() * colors.length)],
-          rot: Math.random() * 360, vrot: (Math.random() - 0.5) * 14, life: 1
-        });
-      }
-      if (!confettiRunning) { confettiRunning = true; requestAnimationFrame(tickConfetti); }
-    }
-    function tickConfetti() {
-      const canvas = document.getElementById("confettiCanvas");
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      confettiPieces = confettiPieces.filter(p => p.life > 0 && p.y < canvas.height + 20);
-      confettiPieces.forEach(p => {
-        p.x += p.vx; p.y += p.vy; p.vy += 0.36; p.rot += p.vrot; p.life -= 0.014;
-        ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
-        ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
-        ctx.fillStyle = p.color; ctx.fillRect(-p.size/2, -p.size/3, p.size, p.size*0.65);
-        ctx.restore();
-      });
-      if (confettiPieces.length) requestAnimationFrame(tickConfetti);
-      else { confettiRunning = false; ctx.clearRect(0, 0, canvas.width, canvas.height); }
-    }
-
-    function spawnHearts(x, y, count = 4) {
-      const icons = ["💜", "💕", "✨", "🎀"];
-      for (let i = 0; i < count; i++) {
-        const el = document.createElement("div");
-        el.className = "float-spark";
-        el.textContent = icons[Math.floor(Math.random() * icons.length)];
-        el.style.left = (x + (Math.random() - 0.5) * 30) + "px";
-        el.style.top = (y + (Math.random() - 0.5) * 16) + "px";
-        el.style.setProperty("--dx", ((Math.random() - 0.5) * 36).toFixed(0) + "px");
-        el.style.setProperty("--dx2", ((Math.random() - 0.5) * 64).toFixed(0) + "px");
-        document.body.appendChild(el);
-        setTimeout(() => el.remove(), 900);
+        d.stylistName=typeof p.stylistName==="string"?p.stylistName.slice(0,60):"";
+        d.portfolioUrl=typeof p.portfolioUrl==="string"?p.portfolioUrl.slice(0,220):"";
+        d.soundOn=typeof p.soundOn==="boolean"?p.soundOn:true;
+        d.streakDates=Array.isArray(p.streakDates)?[...new Set(p.streakDates.filter(isDateKey))]:[];
+        const bs=Number(p.bestStreak);
+        d.bestStreak=Math.max(0,Number.isFinite(bs)?Math.trunc(bs):0,streak(d.streakDates));
+        const kb=Number(p.kittyBoops);
+        d.kittyBoops=Math.max(0,Number.isFinite(kb)?Math.trunc(kb):0);
       }
     }
+  }catch(e){}
+  return d;
+}
+let S=loadState(),tab="today",tkSub="scripts",qIdx=0,doneSet=new Set(S.completedDays),ac=null,cf=[],cfOn=false;
+let _stKey="",_stVal=0,_ckCnt=Object.keys(S.checkedSteps).length;
+const curStreak=()=>{const k=dKey()+"|"+S.streakDates.join(",");if(k!==_stKey){_stKey=k;_stVal=streak(S.streakDates)}return _stVal};
+const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
+const syncDoneSet=()=>{doneSet=new Set(S.completedDays);_stKey="";_ckCnt=Object.keys(S.checkedSteps).filter(k=>S.checkedSteps[k]&&VALID_STEPS.has(k)).length};
 
-    function petKitty(ev) {
-      state.kittyBoops = (state.kittyBoops || 0) + 1;
-      quoteIdx = (quoteIdx + 1) % KITTY_QUOTES[state.lang].length;
-      saveState(); playChime("boop");
-      const btn = document.getElementById("kittyMascotBtn");
-      if (btn) {
-        btn.classList.remove("booped"); void btn.offsetWidth; btn.classList.add("booped");
-        const r = btn.getBoundingClientRect();
-        spawnHearts(r.left + r.width / 2, r.top + r.height / 2, 5);
-      } else if (ev) spawnHearts(ev.clientX, ev.clientY, 5);
-      const qEl = document.getElementById("kittyQuoteText");
-      if (qEl) qEl.textContent = KITTY_QUOTES[state.lang][quoteIdx];
+function xpOf(st){
+  if(st===S)return (st.completedDays.length*100)+(_ckCnt*15)+(Math.max(0,(st.salons||[]).length-3)*30)+Math.min(50,(st.kittyBoops||0)*5);
+  let ck=0;for(const k of Object.keys(st.checkedSteps||{}))if(st.checkedSteps[k]&&VALID_STEPS.has(k))ck++;
+  return (st.completedDays.length*100)+(ck*15)+(Math.max(0,(st.salons||[]).length-3)*30)+Math.min(50,(st.kittyBoops||0)*5);
+}
+function rankOf(n){let r=RANKS[0];for(const x of RANKS)if(n>=x[0])r=x;return r}
+
+function chime(t){
+  if(!S.soundOn)return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!ac)ac=new AC();if(ac.state==="suspended")ac.resume();
+    const now=ac.currentTime,ns=t==="w"?[523.25,659.25,783.99,1046.5]:t==="b"?[659.25,880]:[587.33,783.99];
+    ns.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.setValueAtTime(f,now+i*.06);g.gain.setValueAtTime(.001,now+i*.06);g.gain.exponentialRampToValueAtTime(.085,now+i*.06+.02);g.gain.exponentialRampToValueAtTime(.001,now+i*.06+.24);o.connect(g);g.connect(ac.destination);o.start(now+i*.06);o.stop(now+i*.06+.25)});
+  }catch(e){}
+}
+let cfW=0,cfH=0,hCnt=0;
+function sizeCf(){const cv=document.getElementById("cc");if(!cv)return;const dpr=Math.min(2,window.devicePixelRatio||1);cfW=window.innerWidth;cfH=window.innerHeight;cv.width=Math.round(cfW*dpr);cv.height=Math.round(cfH*dpr);const x=cv.getContext("2d");if(x&&x.setTransform)x.setTransform(dpr,0,0,dpr,0,0)}
+window.addEventListener("resize",sizeCf);
+function confetti(){
+  const cv=document.getElementById("cc");if(!cv)return;
+  if(!cfW)sizeCf();
+  const cols=["#A855F7","#F472B6","#E879F9","#FBCFE8","#FDE047","#34D399"];
+  const room=Math.max(0,180-cf.length),cnt=Math.min(56,room);
+  for(let i=0;i<cnt;i++)cf.push({x:cfW*(.2+Math.random()*.6),y:cfH*.45,vx:(Math.random()-.5)*10,vy:-6-Math.random()*9,s:5+Math.random()*5,c:cols[i%cols.length],r:Math.random()*360,vr:(Math.random()-.5)*14,l:1});
+  if(!cfOn&&cf.length){cfOn=true;requestAnimationFrame(tickCf)}
+}
+function tickCf(){
+  const cv=document.getElementById("cc"),x=cv.getContext("2d");x.clearRect(0,0,cfW||cv.width,cfH||cv.height);
+  cf=cf.filter(p=>p.l>0&&p.y<(cfH||cv.height)+20);
+  for(const p of cf){p.x+=p.vx;p.y+=p.vy;p.vy+=.36;p.r+=p.vr;p.l-=.014;x.save();x.globalAlpha=Math.max(0,p.l);x.translate(p.x,p.y);x.rotate(p.r*Math.PI/180);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.65);x.restore()}
+  if(cf.length)requestAnimationFrame(tickCf);else{cfOn=false;x.clearRect(0,0,cfW||cv.width,cfH||cv.height)}
+}
+function hearts(x,y,n=4){
+  if(hCnt>=20)return;
+  const ic=["💜","💕","✨","🎀"],k=Math.min(n,20-hCnt);
+  for(let i=0;i<k;i++){hCnt++;const e=document.createElement("div");e.className="fs";e.textContent=ic[i%4];e.style.left=(x+(Math.random()-.5)*30)+"px";e.style.top=(y+(Math.random()-.5)*16)+"px";e.style.setProperty("--dx",((Math.random()-.5)*36|0)+"px");e.style.setProperty("--dx2",((Math.random()-.5)*64|0)+"px");document.body.appendChild(e);setTimeout(()=>{e.remove();hCnt=Math.max(0,hCnt-1)},900)}
+}
+let toastTimer=0;
+function toast(m){const t=document.getElementById("ts");t.textContent=m;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),2100)}
+function openExt(u){
+  if(typeof u!=="string"||!u)return;
+  if(u.startsWith("tel:")){window.location.href=u;return}
+  if(!/^https?:\/\//i.test(u))return;
+  try{const b=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser;if(b&&b.open){b.open({url:u,toolbarColor:"#1E1436"});return}}catch(e){}
+  window.open(u,"_blank","noopener,noreferrer");
+}
+function copyTxt(t){
+  const done=()=>{chime("s");toast(UI[S.lang].cp)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(()=>fbCopy(t,done));
+  else fbCopy(t,done);
+}
+function fbCopy(t,cb){const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove();cb()}
+async function shareProg(){
+  const d=S.completedDays.length,pct=Math.round(d/30*100),st=streak(S.streakDates),day=DAY_MAP[S.activeDay]||DAYS[0];
+  const msg=S.lang==="fr"?`🎀 Salon30 QC : ${d}/30 jours (${pct} %) · 🔥 Série ${st}j ! Prochain : Jour ${day.day} — ${day.title.fr}.`:`🎀 Salon30 QC: ${d}/30 days (${pct}%) · 🔥 ${st}-day streak! Next: Day ${day.day} — ${day.title.en}.`;
+  try{const sh=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Share;if(sh&&sh.share){await sh.share({title:"Salon30 🎀",text:msg,dialogTitle:UI[S.lang].shDlg});return}}catch(e){}
+  if(navigator.share)navigator.share({title:"Salon30 🎀",text:msg}).catch(()=>copyTxt(msg));else copyTxt(msg);
+}
+function checkIn(silent){
+  const k=dKey();
+  if(!S.streakDates.includes(k)){
+    S.streakDates.push(k);_stKey="";
+    const c=curStreak();if(c>S.bestStreak)S.bestStreak=c;
+    save();
+    if(!silent){chime("w");confetti();toast(S.lang==="fr"?`Série : ${c} jour(s) ! 🔥🎀`:`Streak: ${c} day(s)! 🔥🎀`)}
+  }
+  renderHdr();if(tab==="today")renderToday();
+}
+const KITTY='<svg width="58" height="58" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#F5D0FE" stroke-width="2.6" stroke-linecap="round"><line x1="8" y1="53" x2="22" y2="55"/><line x1="7" y1="60" x2="22" y2="60"/><line x1="9" y1="67" x2="23" y2="64"/><line x1="92" y1="53" x2="78" y2="55"/><line x1="93" y1="60" x2="78" y2="60"/><line x1="91" y1="67" x2="77" y2="64"/></g><path d="M24 48L27 21L46 34Z" fill="#FFFDFD" stroke="#3B1868" stroke-width="3.2" stroke-linejoin="round"/><path d="M76 48L73 21L54 34Z" fill="#FFFDFD" stroke="#3B1868" stroke-width="3.2" stroke-linejoin="round"/><ellipse cx="50" cy="57" rx="31" ry="25" fill="#FFFDFD" stroke="#3B1868" stroke-width="3.2"/><path d="M26 47L28.5 25L44 35.5Z" fill="#FFFDFD"/><path d="M29.5 41L30.5 28.5L40.5 35Z" fill="#FBCFE8"/><path d="M74 47L71.5 25L56 35.5Z" fill="#FFFDFD"/><ellipse cx="36.5" cy="56" rx="2.7" ry="4" fill="#2E1065"/><ellipse cx="63.5" cy="56" rx="2.7" ry="4" fill="#2E1065"/><circle cx="35.7" cy="54.5" r="1" fill="#fff"/><circle cx="62.7" cy="54.5" r="1" fill="#fff"/><ellipse cx="29" cy="63" rx="4.5" ry="2.6" fill="#F472B6" opacity=".52"/><ellipse cx="71" cy="63" rx="4.5" ry="2.6" fill="#F472B6" opacity=".52"/><ellipse cx="50" cy="62" rx="3.4" ry="2.2" fill="#FDE047" stroke="#3B1868" stroke-width="1.6"/><g transform="translate(68 33) rotate(24)"><ellipse cx="-10" cy="0" rx="10" ry="7.2" fill="#F472B6" stroke="#3B1868" stroke-width="2.4"/><ellipse cx="-10" cy="-.5" rx="4.5" ry="3.2" fill="#FBCFE8"/><ellipse cx="10" cy="0" rx="10" ry="7.2" fill="#F472B6" stroke="#3B1868" stroke-width="2.4"/><ellipse cx="10" cy="-.5" rx="4.5" ry="3.2" fill="#FBCFE8"/><circle cx="0" cy="0" r="4.6" fill="#EC4899" stroke="#3B1868" stroke-width="2.4"/></g></svg>';
+
+function renderHdr(){
+  const u=UI[S.lang];
+  if(document.documentElement)document.documentElement.lang=S.lang;
+  if(typeof document.title==="string")document.title=u.title;
+  document.getElementById("brandSub").textContent=u.sub;
+  ["today","path","toolkit","me"].forEach((k,i)=>{document.getElementById("l-"+k).textContent=u.nav[i]});
+  document.getElementById("sp").textContent="🔥 "+curStreak()+u.du;
+  const sb=document.getElementById("snd");sb.textContent=S.soundOn?"🔊":"🔇";if(sb.setAttribute)sb.setAttribute("aria-label",u.snd);
+  document.getElementById("bEn").classList.toggle("on",S.lang==="en");
+  document.getElementById("bFr").classList.toggle("on",S.lang==="fr");
+}
+
+function renderToday(){
+  const l=S.lang,u=UI[l],day=DAY_MAP[S.activeDay]||DAYS[0],dn=doneSet.has(day.day),pct=Math.round(S.completedDays.length/30*100),circ=163.36,off=(circ*(1-pct/100)).toFixed(1),rk=rankOf(S.completedDays.length),xp=xpOf(S);
+  const cur=streak(S.streakDates),best=Math.max(cur,S.bestStreak),set=new Set(S.streakDates),hit=set.has(dKey()),dl=l==="fr"?["D","L","M","M","J","V","S"]:["S","M","T","W","T","F","S"];
+  let cells="";
+  const now=new Date();for(let i=6;i>=0;i--){const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i,12,0,0);const k=dKey(dt),h=set.has(k);cells+=`<div class="sw-i${h?" ht":""}${i===0?" td":""}"><span>${dl[dt.getDay()]}</span><span>${h?"🎀":"·"}</span></div>`}
+  const steps=day.steps[l].map((t,i)=>{const ck=!!S.checkedSteps[day.day+"_"+i];return `<div class="si${ck?" ck":""}" data-act="step" data-d="${day.day}" data-i="${i}"><div class="sb">${ck?"✓":""}</div><div class="sx">${t}</div></div>`}).join("");
+  const links=day.links.length?`<div class="lr">${day.links.map(k=>{const tl=k.url.startsWith("tel:");return `<a class="lb" href="${k.url}"${tl?"":` data-ext="${k.url}"`}><span>${tl?"📞 ":"✨ "}${k.label[l]}</span><span>${tl?u.call:"↗"}</span></a>`}).join("")}</div>`:"";
+  const hh=S.stylistName?u.htn.replace("{n}",esc(S.stylistName)):u.ht;
+  document.getElementById("v-today").innerHTML=`
+    <div class="cd hp">
+      <div class="ht">
+        <div class="rw"><svg viewBox="0 0 64 64"><defs><linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F472B6"/></linearGradient></defs><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5.5"/><circle cx="32" cy="32" r="26" fill="none" stroke="url(#rg)" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/></svg><div class="rt">${pct}%<small>${S.completedDays.length}/30</small></div></div>
+        <div class="hi"><div class="rp" id="rpPill">${rk[1]} ${l==="fr"?rk[3]:rk[2]} · ${xp} XP</div><h2>${hh}</h2><p>${u.hs}</p></div>
+        <button class="kb" id="kBtn" data-act="pet" aria-label="${u.petAria}">${KITTY}</button>
+      </div>
+      <div class="kbb" data-act="pet"><span id="kq">${Q[l][qIdx%Q[l].length]}</span><span class="th">${u.pet}</span></div>
+    </div>
+    <div class="sw">
+      <div class="sw-t"><div class="sw-l"><div class="sw-f">🔥</div><div><div class="sw-c">${cur} ${u.st}</div><div class="sw-b">${u.sb}: ${best}${u.du} · ${S.completedDays.length}/30</div></div></div><button class="sw-btn${hit?" ok":""}" data-act="ci">${hit?u.cd:u.ci}</button></div>
+      <div class="sw-d">${cells}</div>
+    </div>
+    <div class="cd">
+      <div class="cr"><span class="ch">💜 ${u.dl} ${day.day}/30</span><span class="ch tm">⏱ ${day.min} ${u.m}</span>${day.batched?`<span class="ch bt">⚡ ${u.bt}</span>`:""}${dn?`<span class="ch dn">${u.dn}</span>`:""}</div>
+      <h1 class="dt">${day.title[l]}</h1><p class="ds">${day.sub[l]}</p><p class="dm">${day.sum[l]}</p>
+      <div class="sl">${steps}</div>${links}
+      <div class="tp"><strong>${u.tp}</strong> ${day.tip[l]}</div>
+      <button class="bp${dn?" ok":""}" data-act="done" data-d="${day.day}">${dn?(day.day===30?u.m30:u.mdd):u.md}</button>
+      <div class="brw"><button class="bf" data-act="day" data-d="${Math.max(1,day.day-1)}"${day.day<=1?" disabled aria-disabled=\"true\"":""}>${u.pr}</button><button class="bf" data-act="share">${u.sh}</button><button class="bf" data-act="day" data-d="${Math.min(30,day.day+1)}"${day.day>=30?" disabled aria-disabled=\"true\"":""}>${u.nx}</button></div>
+    </div>`;
+}
+
+function renderPath(){
+  const l=S.lang,u=UI[l];let h="";
+  for(let w=1;w<=4;w++){
+    const wd=DAYS.filter(d=>d.week===w),dc=wd.filter(d=>doneSet.has(d.day)).length;
+    h+=`<div class="wb"><div class="wh"><h3>${dc===wd.length?"🎀 ":"💜 "}${u.wk[w-1]}</h3><span>${dc}/${wd.length}</span></div>`;
+    for(const d of wd){
+      const dn=doneSet.has(d.day),cu=S.activeDay===d.day;
+      h+=`<div class="pi${dn?" dn":""}${cu?" cu":""}" data-act="day" data-d="${d.day}"><div class="dd">${dn?"✓":d.day}</div><div class="pm"><h4>${d.title[l]}</h4><p>${d.min} ${u.m} · ${d.tag[l]}</p></div><span style="color:var(--pkb);font-weight:900">›</span></div>`;
     }
+    h+="</div>";
+  }
+  document.getElementById("v-path").innerHTML=h;
+}
 
-    function openExternal(url) {
-      if (!url) return;
-      if (url.startsWith("tel:")) { window.location.href = url; return; }
-      try {
-        const capBrowser = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Browser;
-        if (capBrowser && capBrowser.open) { capBrowser.open({ url, toolbarColor: "#1E1436" }); return; }
-      } catch (e) {}
-      window.open(url, "_blank", "noopener,noreferrer");
+function renderToolkit(){
+  const l=S.lang,u=UI[l],nm=S.stylistName||u.nmPh,pt=S.portfolioUrl||u.ptPh;
+  let nav=`<div class="sts">`+["scripts","pamt","salons","shears"].map(t=>`<button class="st${tkSub===t?" on":""}" data-act="tk" data-v="${t}">${u.tk[t]}</button>`).join("")+`</div>`,b="";
+  if(tkSub==="scripts"){
+    const s1=`Bonjour [Nom du salon] !\n\nJe m'appelle ${nm}, coiffeuse à Lachute. Je cherche une équipe (21 h+/sem.) et je suis admissible au PAMT d'Emploi-Québec (crédit d'impôt remboursable jusqu'à 24 % / 168 $/sem.).\n\nMon portfolio : ${pt}. Seriez-vous ouverte à 5 min de jasette ou une coupe test ?\n\nMerci et belle journée !`;
+    const s2=`Bonjour, je cherche un agent de qualification pour le PAMT – Coiffeuse ou coiffeur à Lachute/Argenteuil. Quels salons sont déjà inscrits et comment ouvrir une entente dès qu'un salon m'embauche ?`;
+    const s3=`Bonjour [Nom] ! Petit suivi rapide — je serais ravie de passer vous montrer mon portfolio ou faire un court essai quand c'est calme au salon. Belle journée !`;
+    b=`<div class="cd"><h3 style="margin:0 0 4px;font-size:14.5px">${u.sc1}</h3><div class="sc" id="s1">${esc(s1)}</div><button class="cb" data-act="cp" data-v="s1">${u.cpBtn}</button></div>
+       <div class="cd"><h3 style="margin:0 0 4px;font-size:14.5px">${u.sc2}</h3><div class="sc" id="s2">${esc(s2)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="cb" data-act="cp" data-v="s2">${u.cpBtn}</button><a class="cb pk" href="tel:4505628533">📞 450 562-8533</a></div></div>
+       <div class="cd"><h3 style="margin:0 0 4px;font-size:14.5px">${u.sc3}</h3><div class="sc" id="s3">${esc(s3)}</div><button class="cb" data-act="cp" data-v="s3">${u.cpBtn}</button></div>`;
+  }else if(tkSub==="pamt"){
+    b=`<div class="cd"><h3 style="margin:0 0 4px;font-size:15.5px">${u.pamtH}</h3><div class="sg"><div class="sbx"><div class="sv">24%</div><div class="sbl">${u.pamt1}</div></div><div class="sbx"><div class="sv">12%</div><div class="sbl">${u.pamt2}</div></div><div class="sbx"><div class="sv">${l==="fr"?"2 000 $/an":"$2,000/yr"}</div><div class="sbl">${u.pamt3}</div></div><div class="sbx"><div class="sv">${l==="fr"?"21 h/sem.":"21 hrs/wk"}</div><div class="sbl">${u.pamt4}</div></div></div><p style="font-size:12px;line-height:1.5;margin:0 0 10px;color:var(--is)"><strong style="color:var(--pkb)">${u.pamtM}</strong> ${u.pamtMT}<br/><strong style="color:var(--pkb)">${u.pamtF}</strong> <code>CO-1029.8.33.6</code> (inc.) / <code>TP-1029.8.33.6</code> (enr.)<br/><strong style="color:var(--pkb)">${u.pamtL}</strong> 505 av. Béthany #303 · <a href="tel:4505628533" style="color:var(--pkb);font-weight:800">450 562-8533</a></p><div class="lr" style="margin:0"><a class="lb" href="https://www.quebec.ca/emploi/perfectionner/gagner-experience/obtenir-certificat-metier-non-reglemente/certificat-qualification-professionnelle/coiffeuse-coiffeur" data-ext="https://www.quebec.ca/emploi/perfectionner/gagner-experience/obtenir-certificat-metier-non-reglemente/certificat-qualification-professionnelle/coiffeuse-coiffeur"><span>✨ ${u.pamtB1}</span><span>↗</span></a><a class="lb" href="https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/CARAPP_coiffure.pdf" data-ext="https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/CARAPP_coiffure.pdf"><span>✨ ${u.pamtB2}</span><span>↗</span></a><a class="lb" href="https://www.revenuquebec.ca/fr/entreprises/impots/impot-des-societes/credits-dimpot-des-societes/credits-auxquels-une-societe-peut-avoir-droit/credit-dimpot-stage-apprenti-inscrit-au-pamt/" data-ext="https://www.revenuquebec.ca/fr/entreprises/impots/impot-des-societes/credits-dimpot-des-societes/credits-auxquels-une-societe-peut-avoir-droit/credit-dimpot-stage-apprenti-inscrit-au-pamt/"><span>✨ ${u.pamtB3}</span><span>↗</span></a></div></div>`;
+  }else if(tkSub==="salons"){
+    const ls=S.salons.length?S.salons.map(s=>{const ph=phoneOf(s.contact),tl=ph?ph.replace(/\D/g,""):"",sid=esc(s.id),stKey=normSts(s.status);return `<div class="slc"><div class="st-top"><div class="sn">💜 ${esc(s.name)}</div><button class="delb" data-act="dels" data-v="${sid}" aria-label="${u.salDelC}">✕</button></div><div class="sno">${esc(s.contact)}</div><div class="sa"><select class="ss" data-sid="${sid}">${STS_KEYS.map(k=>`<option value="${k}"${stKey===k?" selected":""}>${u.sts[k]}</option>`).join("")}</select>${tl?`<a class="mc" href="tel:${tl}">📞 ${ph}</a>`:""}</div></div>`}).join(""):`<p style="font-size:12.5px;color:var(--m);text-align:center;margin:10px 0">${u.salEmpty}</p>`;
+    b=`<div class="cd"><h3 style="margin:0 0 8px;font-size:14.5px">${u.salH}</h3><div class="fr"><input id="nsN" class="in" maxlength="120" placeholder="${u.salN}"/></div><div class="fr"><input id="nsC" class="in" maxlength="180" placeholder="${u.salC}"/></div><button class="bp" style="padding:10px;font-size:13px;margin-bottom:12px" data-act="adds">${u.salAdd}</button>${ls}</div>`;
+  }else{
+    b=`<div class="cd"><h3 style="margin:0 0 4px;font-size:14.5px">${u.shH}</h3><table class="mt"><thead><tr><th>${u.shCols[0]}</th><th>${u.shCols[1]}</th><th>${u.shCols[2]}</th></tr></thead><tbody><tr><td><strong>Kamisori Diablo II</strong></td><td>Takefu Cobalt</td><td>~$417</td></tr><tr><td><strong>Hasami SG550 (Tribal)</strong></td><td>JP Moly</td><td>$442.65</td></tr><tr><td><strong>Sam Villa Swivel</strong></td><td>JP Moly</td><td>$720.03*</td></tr><tr><td><strong>Pre-Owned / Monarch</strong></td><td>Moly/ATS-314</td><td>~$220–$350+$40</td></tr></tbody></table><p style="margin:8px 0 0;font-size:11px;color:var(--pkb)">${u.shNote}</p><div class="lr" style="margin:10px 0 0"><a class="lb" href="https://www.matandmax.com/ca-en/pro/register.html" data-ext="https://www.matandmax.com/ca-en/pro/register.html"><span>✨ Mat&Max Pro</span><span>↗</span></a><a class="lb" href="https://oriac.ca/apps/wpdapp" data-ext="https://oriac.ca/apps/wpdapp"><span>✨ Oriac / Sam Villa Pro</span><span>↗</span></a><a class="lb" href="https://www.shopdbe.ca/signup" data-ext="https://www.shopdbe.ca/signup"><span>✨ ShopDBE / CosmoProf</span><span>↗</span></a><a class="lb" href="https://tribalscissor.com/en/products/hasami-sg-5-5-pouces" data-ext="https://tribalscissor.com/en/products/hasami-sg-5-5-pouces"><span>✨ ${u.shT}</span><span>↗</span></a></div></div>`;
+  }
+  document.getElementById("v-toolkit").innerHTML=nav+b;
+}
+
+function renderMe(){
+  const l=S.lang,u=UI[l],dn=S.completedDays.length,nx=DAYS.find(d=>!doneSet.has(d.day))||DAYS[29],rk=rankOf(dn),xp=xpOf(S),st=curStreak();
+  const bd=[["⚖️","QC Law","Loi QC","Day 1","Jour 1",doneSet.has(1)],["🪪","NEQ Boss","NEQ Pro","Day 3","Jour 3",doneSet.has(3)],["🛍️","Pro VIP","VIP Pro","Day 4","Jour 4",doneSet.has(4)],["📸","Portfolio","Portfolio","Day 10","Jour 10",doneSet.has(10)],["📞","Lachute Call","Appel QC","Day 15","Jour 15",doneSet.has(15)],["💌","First Pitch","1er Pitch","Day 17","Jour 17",doneSet.has(17)],["🔥","7-Day Streak","Série 7j","7d streak","7j de suite",Math.max(st,S.bestStreak)>=7],["👑","Salon30 Icon","Icône 30j","All 30d","30 jours",dn>=30]];
+  document.getElementById("v-me").innerHTML=`
+    <div class="cd"><div class="rp" style="margin-bottom:6px">${rk[1]} ${l==="fr"?rk[3]:rk[2]} · ${xp} XP</div>
+      <div class="sg"><div class="sbx"><div class="sv">${dn}/30</div><div class="sbl">${l==="fr"?"Jours faits":"Days done"}</div></div><div class="sbx"><div class="sv">🔥 ${st}${u.du}</div><div class="sbl">${l==="fr"?"Série active":"Daily streak"}</div></div><div class="sbx"><div class="sv">${xp} XP</div><div class="sbl">${u.xpLbl}</div></div><div class="sbx"><div class="sv">${S.salons.length}</div><div class="sbl">Salons</div></div></div>
+      <button class="bp" data-act="share">💌 ${l==="fr"?"Partager":"Share Progress"}</button>
+      <div class="brw"><button class="bf" data-act="day" data-d="${nx.day}">${l==="fr"?"Jour "+nx.day:"Day "+nx.day}</button><button class="bf" data-act="reset" style="color:var(--pkb)">${l==="fr"?"Réinitialiser":"Reset"}</button></div>
+    </div>
+    <div class="cd"><h3 style="margin:0 0 6px;font-size:14.5px">🎀 ${l==="fr"?"Badges":"Milestones"}</h3><div class="bg">${bd.map(x=>`<div class="btl${x[5]?" ok":""}"><div style="font-size:20px">${x[0]}</div><div><div style="font-size:11.5px;font-weight:800">${l==="fr"?x[2]:x[1]}</div><div style="font-size:10px;color:var(--m)">${l==="fr"?x[4]:x[3]}</div></div></div>`).join("")}</div></div>
+    <div class="cd"><h3 style="margin:0 0 8px;font-size:14.5px">✨ ${l==="fr"?"Mon profil":"My Profile"}</h3><div class="fr"><input id="pN" class="in" maxlength="60" value="${esc(S.stylistName)}" placeholder="${l==="fr"?"Ton prénom":"Your first name"}"/></div><div class="fr"><input id="pP" class="in" type="url" inputmode="url" maxlength="220" value="${esc(S.portfolioUrl)}" placeholder="${l==="fr"?"Lien portfolio (optionnel)":"Portfolio link (optional)"}"/></div><button class="bp" style="padding:10px;font-size:13px" data-act="savep">💜 ${l==="fr"?"Enregistrer":"Save"}</button></div>`;
+}
+
+function renderActive(){
+  renderHdr();
+  if(tab==="today")renderToday();
+  else if(tab==="path")renderPath();
+  else if(tab==="toolkit")renderToolkit();
+  else renderMe();
+}
+
+function switchTab(t){
+  tab=t;
+  ["today","path","toolkit","me"].forEach(k=>{document.getElementById("v-"+k).classList.toggle("hd",k!==t);document.getElementById("n-"+k).classList.toggle("on",k===t)});
+  renderActive();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* Single delegated click & change listener (O(1) dispatch, zero inline onclick strings) */
+document.getElementById("bnav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)switchTab(b.dataset.tab)});
+document.getElementById("app").addEventListener("click",e=>{
+  const ext=e.target.closest("[data-ext]");
+  if(ext){e.preventDefault();openExt(ext.dataset.ext);return}
+  const el=e.target.closest("[data-act]");if(!el)return;
+  const a=el.dataset.act;
+  if(a==="lang"){S.lang=el.dataset.v==="fr"?"fr":"en";save();renderActive()}
+  else if(a==="sound"){S.soundOn=!S.soundOn;save();renderHdr();if(S.soundOn)chime("b")}
+  else if(a==="pet"){
+    S.kittyBoops++;qIdx=(qIdx+1)%Q[S.lang].length;save();chime("b");
+    const kb=document.getElementById("kBtn");if(kb){kb.classList.remove("bo");requestAnimationFrame(()=>kb.classList.add("bo"));const r=kb.getBoundingClientRect();hearts(r.left+r.width/2,r.top+r.height/2,5)}
+    const kq=document.getElementById("kq");if(kq)kq.textContent=Q[S.lang][qIdx];
+    const rp=document.getElementById("rpPill");if(rp){const rk=rankOf(S.completedDays.length);rp.textContent=`${rk[1]} ${S.lang==="fr"?rk[3]:rk[2]} · ${xpOf(S)} XP`}
+  }
+  else if(a==="ci"){checkIn(false)}
+  else if(a==="step"){
+    const d=clampDay(el.dataset.d),i=Number(el.dataset.i),k=d+"_"+i;
+    if(!VALID_STEPS.has(k))return;
+    const on=!S.checkedSteps[k];
+    if(on){S.checkedSteps[k]=true;_ckCnt++}else{delete S.checkedSteps[k];_ckCnt=Math.max(0,_ckCnt-1)}
+    el.classList.toggle("ck",on);
+    const bx=el.querySelector(".sb");if(bx)bx.textContent=on?"✓":"";
+    let streakChanged=false;
+    if(on){
+      const tk=dKey();if(!S.streakDates.includes(tk)){S.streakDates.push(tk);_stKey="";const c=curStreak();if(c>S.bestStreak)S.bestStreak=c;streakChanged=true}
+      chime("s");hearts(e.clientX,e.clientY,2);
     }
+    save();
+    if(streakChanged){document.getElementById("sp").textContent="🔥 "+curStreak()+UI[S.lang].du;if(tab==="today")renderToday()}
+    else{const rp=document.getElementById("rpPill");if(rp){const rk=rankOf(S.completedDays.length);rp.textContent=`${rk[1]} ${S.lang==="fr"?rk[3]:rk[2]} · ${xpOf(S)} XP`}}
+  }
+  else if(a==="done"){
+    const d=clampDay(el.dataset.d);
+    if(!doneSet.has(d)){
+      S.completedDays.push(d);S.completedDays.sort((x,y)=>x-y);syncDoneSet();
+      const obj=DAY_MAP[d];if(obj)obj.steps[S.lang].forEach((_,i)=>{if(!S.checkedSteps[d+"_"+i]){S.checkedSteps[d+"_"+i]=true;_ckCnt++}});
+      const tk=dKey();if(!S.streakDates.includes(tk)){S.streakDates.push(tk);_stKey="";const c=curStreak();if(c>S.bestStreak)S.bestStreak=c}
+      chime("w");confetti();if(d<30)S.activeDay=d+1;
+      toast(S.lang==="fr"?`Jour ${d} fait ! +100 XP 🎀`:`Day ${d} done! +100 XP 🎀`);
+    }else{S.completedDays=S.completedDays.filter(x=>x!==d);syncDoneSet()}
+    save();renderActive();
+  }
+  else if(a==="day"){const nd=clampDay(el.dataset.d);if(nd===S.activeDay&&tab==="today")return;S.activeDay=nd;save();switchTab("today")}
+  else if(a==="share"){shareProg()}
+  else if(a==="tk"){tkSub=el.dataset.v;renderToolkit()}
+  else if(a==="cp"){const t=document.getElementById(el.dataset.v);if(t)copyTxt(t.innerText)}
+  else if(a==="adds"){
+    const n=(document.getElementById("nsN").value||"").trim(),c=(document.getElementById("nsC").value||"").trim();
+    if(!n){toast(UI[S.lang].salNeed);return}
+    const beforeXp=xpOf(S);
+    S.salons.unshift({id:nextSalonId(),name:n.slice(0,120),contact:(c||"Lachute / Laurentides").slice(0,180),status:"to_contact"});
+    save();chime("s");renderToolkit();toast(xpOf(S)>beforeXp?UI[S.lang].salXp:UI[S.lang].salAdded);
+  }
+  else if(a==="dels"){if(!confirm(UI[S.lang].salDelC))return;const id=Number(el.dataset.v);S.salons=S.salons.filter(x=>x.id!==id);save();renderToolkit()}
+  else if(a==="savep"){
+    S.stylistName=(document.getElementById("pN").value||"").trim();
+    S.portfolioUrl=(document.getElementById("pP").value||"").trim();
+    save();chime("s");renderActive();toast(S.lang==="fr"?"Profil enregistré ! 🎀":"Profile saved! 🎀");
+  }
+  else if(a==="reset"){if(confirm(UI[S.lang].rc)){S.completedDays=[];S.checkedSteps={};S.activeDay=1;syncDoneSet();save();renderActive()}}
+});
+document.getElementById("app").addEventListener("change",e=>{
+  const sel=e.target.closest("[data-sid]");if(!sel)return;
+  const s=S.salons.find(x=>x.id===Number(sel.dataset.sid));
+  if(s){s.status=normSts(sel.value);if(s.status==="offer"){chime("w");confetti()}save()}
+});
 
-    function calcXP() {
-      const checkedCount = Object.values(state.checkedSteps || {}).filter(Boolean).length;
-      const customSalons = Math.max(0, (state.salons || []).length - 3);
-      return (state.completedDays.length * 100) + (checkedCount * 15) + (customSalons * 30) + Math.min(50, (state.kittyBoops || 0) * 5);
-    }
-
-    function getRank() {
-      const done = state.completedDays.length;
-      let r = RANKS[0];
-      for (const rk of RANKS) if (done >= rk.min) r = rk;
-      return r;
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg; t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2200);
-    }
-
-    function setLang(l) { state.lang = l; saveState(); renderAll(); }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      ["today", "path", "toolkit", "me"].forEach(t => {
-        document.getElementById("view-" + t).classList.toggle("hidden", t !== tab);
-        document.getElementById("nav-" + t).classList.toggle("active", t === tab);
-      });
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      renderAll();
-    }
-
-    function openDay(dayNum) { state.activeDay = dayNum; saveState(); switchTab("today"); }
-
-    function toggleStep(dayNum, idx, ev) {
-      const key = dayNum + "_" + idx;
-      state.checkedSteps[key] = !state.checkedSteps[key];
-      if (state.checkedSteps[key]) {
-        recordTodayCheckIn(true);
-        playChime("step");
-        if (ev) spawnHearts(ev.clientX, ev.clientY, 2);
-      }
-      saveState(); renderToday();
-    }
-
-    function toggleCompleteDay(dayNum) {
-      const idx = state.completedDays.indexOf(dayNum);
-      if (idx === -1) {
-        state.completedDays.push(dayNum);
-        state.completedDays.sort((a, b) => a - b);
-        const dayObj = DAYS.find(d => d.day === dayNum);
-        if (dayObj) dayObj.steps[state.lang].forEach((_, i) => { state.checkedSteps[dayNum + "_" + i] = true; });
-        recordTodayCheckIn(true);
-        playChime("win"); launchConfetti();
-        if (dayNum < 30) state.activeDay = dayNum + 1;
-        showToast(state.lang === "fr" ? `Jour ${dayNum} fait ! +100 XP 🎀` : `Day ${dayNum} done! +100 XP 🎀`);
-      } else {
-        state.completedDays.splice(idx, 1);
-      }
-      saveState(); renderAll();
-    }
-
-    function copyText(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => { playChime("step"); showToast(UI[state.lang].copied); }).catch(() => fallbackCopy(text));
-      } else fallbackCopy(text);
-    }
-
-    function fallbackCopy(text) {
-      const ta = document.createElement("textarea");
-      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); } catch (e) {}
-      document.body.removeChild(ta);
-      playChime("step"); showToast(UI[state.lang].copied);
-    }
-
-    async function shareProgress() {
-      const done = state.completedDays.length;
-      const pct = Math.round((done / 30) * 100);
-      const streak = calcCurrentStreak();
-      const dayObj = DAYS.find(d => d.day === state.activeDay) || DAYS[0];
-      const msg = state.lang === "fr"
-        ? `🎀 Salon30 QC : ${done}/30 jours (${pct} %) · 🔥 Série ${streak}j ! Prochain : Jour ${dayObj.day} — ${dayObj.title.fr}.`
-        : `🎀 Salon30 QC: ${done}/30 days (${pct}%) · 🔥 ${streak}-day streak! Next: Day ${dayObj.day} — ${dayObj.title.en}.`;
-      try {
-        const capShare = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
-        if (capShare && capShare.share) { await capShare.share({ title: "Salon30 🎀", text: msg, dialogTitle: "Share Salon30" }); return; }
-      } catch (e) {}
-      if (navigator.share) navigator.share({ title: "Salon30 🎀", text: msg }).catch(() => copyText(msg));
-      else copyText(msg);
-    }
-
-    function addSalon() {
-      const nameEl = document.getElementById("newSalonName");
-      const contactEl = document.getElementById("newSalonContact");
-      const name = (nameEl.value || "").trim();
-      if (!name) return;
-      state.salons.unshift({ id: Date.now(), name, contact: (contactEl.value || "").trim() || "Lachute / Laurentides", status: "To Contact" });
-      nameEl.value = ""; contactEl.value = "";
-      saveState(); playChime("step"); renderToolkit();
-      showToast(state.lang === "fr" ? "Salon ajouté ! +30 XP 💜" : "Salon added! +30 XP 💜");
-    }
-
-    function updateSalonStatus(id, val) {
-      const s = state.salons.find(x => x.id === id);
-      if (s) s.status = val;
-      if (val && val.includes("Offer")) { playChime("win"); launchConfetti(); }
-      saveState();
-    }
-
-    function deleteSalon(id) { state.salons = state.salons.filter(x => x.id !== id); saveState(); renderToolkit(); }
-
-    function saveProfile() {
-      state.stylistName = (document.getElementById("profName").value || "").trim();
-      state.portfolioUrl = (document.getElementById("profPortfolio").value || "").trim();
-      saveState(); playChime("step"); renderAll();
-      showToast(state.lang === "fr" ? "Profil enregistré ! 🎀" : "Profile saved! 🎀");
-    }
-
-    function resetProgress() {
-      if (confirm(UI[state.lang].resetConfirm)) {
-        state.completedDays = []; state.checkedSteps = {}; state.activeDay = 1;
-        saveState(); renderAll();
-      }
-    }
-
-    function kawaiiKittySVG() {
-      return `
-        <svg width="58" height="58" viewBox="0 0 100 100" aria-hidden="true">
-          <g stroke="#F5D0FE" stroke-width="2.6" stroke-linecap="round">
-            <line x1="8" y1="53" x2="22" y2="55"/><line x1="7" y1="60" x2="22" y2="60"/><line x1="9" y1="67" x2="23" y2="64"/>
-            <line x1="92" y1="53" x2="78" y2="55"/><line x1="93" y1="60" x2="78" y2="60"/><line x1="91" y1="67" x2="77" y2="64"/>
-          </g>
-          <path d="M24 48 L27 21 L46 34 Z" fill="#FFFDFD" stroke="#3B1868" stroke-width="3.2" stroke-linejoin="round"/>
-          <path d="M76 48 L73 21 L54 34 Z" fill="#FFFDFD" stroke="#3B1868" stroke-width="3.2" stroke-linejoin="round"/>
-          <ellipse cx="50" cy="57" rx="31" ry="25" fill="#FFFDFD" stroke="#3B1868" stroke-width="3.2"/>
-          <path d="M26 47 L28.5 25 L44 35.5 Z" fill="#FFFDFD"/>
-          <path d="M29.5 41 L30.5 28.5 L40.5 35 Z" fill="#FBCFE8"/>
-          <path d="M74 47 L71.5 25 L56 35.5 Z" fill="#FFFDFD"/>
-          <ellipse cx="36.5" cy="56" rx="2.7" ry="4" fill="#2E1065"/>
-          <ellipse cx="63.5" cy="56" rx="2.7" ry="4" fill="#2E1065"/>
-          <circle cx="35.7" cy="54.5" r="1" fill="#FFFFFF"/><circle cx="62.7" cy="54.5" r="1" fill="#FFFFFF"/>
-          <ellipse cx="29" cy="63" rx="4.5" ry="2.6" fill="#F472B6" opacity="0.52"/>
-          <ellipse cx="71" cy="63" rx="4.5" ry="2.6" fill="#F472B6" opacity="0.52"/>
-          <ellipse cx="50" cy="62" rx="3.4" ry="2.2" fill="#FDE047" stroke="#3B1868" stroke-width="1.6"/>
-          <g transform="translate(68 33) rotate(24)">
-            <ellipse cx="-10" cy="0" rx="10" ry="7.2" fill="#F472B6" stroke="#3B1868" stroke-width="2.4"/>
-            <ellipse cx="-10" cy="-0.5" rx="4.5" ry="3.2" fill="#FBCFE8"/>
-            <ellipse cx="10" cy="0" rx="10" ry="7.2" fill="#F472B6" stroke="#3B1868" stroke-width="2.4"/>
-            <ellipse cx="10" cy="-0.5" rx="4.5" ry="3.2" fill="#FBCFE8"/>
-            <circle cx="0" cy="0" r="4.6" fill="#EC4899" stroke="#3B1868" stroke-width="2.4"/>
-          </g>
-        </svg>`;
-    }
-
-    function extractPhone(text) {
-      const m = (text || "").match(/(\d{3}[\s.-]?\d{3}[\s.-]?\d{4})/);
-      return m ? m[1] : null;
-    }
-
-    function escapeHtml(s) {
-      return String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    }
-
-    function renderHeader() {
-      const u = UI[state.lang];
-      document.getElementById("brandSub").textContent = u.brandSub;
-      document.getElementById("lbl-today").textContent = u.navToday;
-      document.getElementById("lbl-path").textContent = u.navPath;
-      document.getElementById("lbl-toolkit").textContent = u.navToolkit;
-      document.getElementById("lbl-me").textContent = u.navMe;
-      document.getElementById("streakPill").textContent = `🔥 ${calcCurrentStreak()}d`;
-      document.getElementById("soundBtn").textContent = state.soundOn ? "🔊" : "🔇";
-      document.getElementById("btnEn").classList.toggle("active", state.lang === "en");
-      document.getElementById("btnFr").classList.toggle("active", state.lang === "fr");
-    }
-
-    function renderToday() {
-      const l = state.lang;
-      const u = UI[l];
-      const day = DAYS.find(d => d.day === state.activeDay) || DAYS[0];
-      const isDone = state.completedDays.includes(day.day);
-      const pct = Math.round((state.completedDays.length / 30) * 100);
-      const circ = 2 * Math.PI * 26;
-      const dashOffset = circ * (1 - pct / 100);
-      const rank = getRank();
-      const xp = calcXP();
-      const heroHeading = state.stylistName ? u.heroTitleNamed.replace("{name}", escapeHtml(state.stylistName)) : u.heroTitle;
-
-      const stepsHtml = day.steps[l].map((txt, idx) => {
-        const checked = !!state.checkedSteps[day.day + "_" + idx];
-        return `
-          <div class="step-item ${checked ? 'checked' : ''}" onclick="toggleStep(${day.day}, ${idx}, event)">
-            <div class="step-box">${checked ? '✓' : ''}</div>
-            <div class="step-text">${txt}</div>
-          </div>`;
-      }).join("");
-
-      const linksHtml = day.links.length ? `
-        <div class="links-row">
-          ${day.links.map(lk => {
-            const isTel = lk.url.startsWith("tel:");
-            return `<a class="link-btn" href="${lk.url}" ${isTel ? '' : `onclick="event.preventDefault();openExternal('${lk.url}')"`}>
-              <span>${isTel ? '📞 ' : '✨ '}${lk.label[l]}</span><span>${isTel ? 'Call' : '↗'}</span>
-            </a>`;
-          }).join("")}
-        </div>` : "";
-
-      document.getElementById("view-today").innerHTML = `
-        <div class="card hero-progress">
-          <div class="hero-top">
-            <div class="ring-wrap">
-              <svg viewBox="0 0 64 64">
-                <defs>
-                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F472B6"/>
-                  </linearGradient>
-                </defs>
-                <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="5.5" />
-                <circle cx="32" cy="32" r="26" fill="none" stroke="url(#ringGrad)" stroke-width="5.5"
-                  stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}" />
-              </svg>
-              <div class="ring-text">${pct}%<small>${state.completedDays.length}/30</small></div>
-            </div>
-            <div class="hero-info">
-              <div class="rank-pill">${rank.ico} ${rank[l]} · ${xp} XP</div>
-              <h2>${heroHeading}</h2>
-              <p>${u.heroSub}</p>
-            </div>
-            <button class="kitty-btn" id="kittyMascotBtn" onclick="petKitty(event)" aria-label="Pet Kitty">
-              ${kawaiiKittySVG()}
-            </button>
-          </div>
-          <div class="kitty-bubble" onclick="petKitty(event)">
-            <span id="kittyQuoteText">${KITTY_QUOTES[l][quoteIdx % KITTY_QUOTES[l].length]}</span>
-            <span class="tap-hint">${u.tapKitty}</span>
-          </div>
-        </div>
-
-        ${renderStreakWidget()}
-
-        <div class="card">
-          <div class="chip-row">
-            <span class="chip">💜 ${u.dayLabel} ${day.day}/30</span>
-            <span class="chip time">⏱ ${day.minutes} ${u.min}</span>
-            ${day.batched ? `<span class="chip batch">⚡ ${u.batched}</span>` : ""}
-            ${isDone ? `<span class="chip done">${u.completedBadge}</span>` : ""}
-          </div>
-          <h1 class="day-title">${day.title[l]}</h1>
-          <p class="day-sub">${day.subtitle[l]}</p>
-          <p class="day-summary">${day.summary[l]}</p>
-          <div class="steps-list">${stepsHtml}</div>
-          ${linksHtml}
-          <div class="tip-box"><strong>${u.tipLabel}</strong> ${day.tip[l]}</div>
-          <button class="btn-primary ${isDone ? 'completed' : ''}" onclick="toggleCompleteDay(${day.day})">
-            ${isDone ? u.markedDone : u.markDone}
-          </button>
-          <div class="btn-row">
-            <button class="btn-soft" onclick="openDay(Math.max(1, ${day.day - 1}))">${u.prevDay}</button>
-            <button class="btn-soft" onclick="shareProgress()">${u.shareWin}</button>
-            <button class="btn-soft" onclick="openDay(Math.min(30, ${day.day + 1}))">${u.nextDay}</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderPath() {
-      const l = state.lang;
-      const u = UI[l];
-      let html = "";
-      for (let w = 1; w <= 4; w++) {
-        const wDays = DAYS.filter(d => d.week === w);
-        const doneCount = wDays.filter(d => state.completedDays.includes(d.day)).length;
-        html += `<div class="week-block">
-          <div class="week-header">
-            <h3>${doneCount === wDays.length ? '🎀 ' : '💜 '}${u.weeks[w - 1]}</h3>
-            <span>${doneCount}/${wDays.length}</span>
-          </div>`;
-        wDays.forEach(d => {
-          const isDone = state.completedDays.includes(d.day);
-          const isCurr = state.activeDay === d.day;
-          html += `
-            <div class="path-item ${isDone ? 'done' : ''} ${isCurr ? 'current' : ''}" onclick="openDay(${d.day})">
-              <div class="day-dot">${isDone ? '✓' : d.day}</div>
-              <div class="path-meta">
-                <h4>${d.title[l]}</h4>
-                <p>${d.minutes} ${u.min} · ${d.tag[l]}</p>
-              </div>
-              <span style="color:var(--pink-bright);font-weight:900;font-size:16px;">›</span>
-            </div>`;
-        });
-        html += `</div>`;
-      }
-      document.getElementById("view-path").innerHTML = html;
-    }
-
-    function setToolkitSub(sub) { toolkitSub = sub; renderToolkit(); }
-
-    function renderToolkit() {
-      const l = state.lang;
-      const u = UI[l];
-      const tabs = ["scripts", "pamt", "salons", "shears"];
-      let nav = `<div class="sub-tabs">` + tabs.map(t =>
-        `<button class="sub-tab ${toolkitSub === t ? 'active' : ''}" onclick="setToolkitSub('${t}')">${u.tkTabs[t]}</button>`
-      ).join("") + `</div>`;
-
-      let body = "";
-      const myName = state.stylistName || "[Ton prénom]";
-      const myPort = state.portfolioUrl || "[Lien Portfolio]";
-
-      if (toolkitSub === "scripts") {
-        const frDM = `Bonjour [Nom du salon] !\n\nJe m'appelle ${myName}, coiffeuse à Lachute. Je cherche une équipe (21 h+/sem.) et je suis admissible au PAMT d'Emploi-Québec (crédit d'impôt remboursable jusqu'à 24 % / 168 $/sem.).\n\nMon portfolio : ${myPort}. Seriez-vous ouverte à 5 min de jasette ou une coupe test ?\n\nMerci et belle journée !`;
-        const frCall = `Bonjour, je cherche un agent de qualification pour le PAMT – Coiffeuse ou coiffeur à Lachute/Argenteuil. Quels salons sont déjà inscrits et comment ouvrir une entente dès qu'un salon m'embauche ?`;
-        const frFollow = `Bonjour [Nom] ! Petit suivi rapide — je serais ravie de passer vous montrer mon portfolio ou faire un court essai quand c'est calme au salon. Belle journée !`;
-
-        body = `
-          <div class="card">
-            <h3 style="margin:0 0 4px;font-size:14.5px;color:#fff;">💬 Salon DM / Email (FR)</h3>
-            <div class="script-box" id="scr1">${escapeHtml(frDM)}</div>
-            <button class="copy-btn" onclick="copyText(document.getElementById('scr1').innerText)">📋 Copy</button>
-          </div>
-          <div class="card">
-            <h3 style="margin:0 0 4px;font-size:14.5px;color:#fff;">📞 Services Québec Lachute</h3>
-            <div class="script-box" id="scr2">${escapeHtml(frCall)}</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="copy-btn" onclick="copyText(document.getElementById('scr2').innerText)">📋 Copy</button>
-              <a class="copy-btn pink" href="tel:4505628533">📞 450 562-8533</a>
-            </div>
-          </div>
-          <div class="card">
-            <h3 style="margin:0 0 4px;font-size:14.5px;color:#fff;">🎀 3-Day Follow-Up (FR)</h3>
-            <div class="script-box" id="scr3">${escapeHtml(frFollow)}</div>
-            <button class="copy-btn" onclick="copyText(document.getElementById('scr3').innerText)">📋 Copy</button>
-          </div>
-        `;
-      } else if (toolkitSub === "pamt") {
-        body = `
-          <div class="card">
-            <h3 style="margin:0 0 4px;font-size:15.5px;color:#fff;">🎀 PAMT 2026 Owner Cheat Sheet</h3>
-            <div class="stat-grid">
-              <div class="stat-box"><div class="stat-val">24%</div><div class="stat-lbl">QC credit (inc., up to $168/wk)</div></div>
-              <div class="stat-box"><div class="stat-val">12%</div><div class="stat-lbl">QC credit (enr., up to $84/wk)</div></div>
-              <div class="stat-box"><div class="stat-val">$2,000/yr</div><div class="stat-lbl">Federal Red Seal (first 2 yrs)</div></div>
-              <div class="stat-box"><div class="stat-val">21 hrs/wk</div><div class="stat-lbl">Paid employee (24 mo → CQP)</div></div>
-            </div>
-            <p style="font-size:12px;line-height:1.5;margin:0 0 10px;color:var(--ink-soft);">
-              <strong style="color:var(--pink-bright);">Mentor:</strong> 8+ yrs (no diploma), OR 5+ yrs + DEP, OR CQP + free 3-hr session.<br/>
-              <strong style="color:var(--pink-bright);">Forms:</strong> <code>CO-1029.8.33.6</code> (inc.) / <code>TP-1029.8.33.6</code> (enr.)<br/>
-              <strong style="color:var(--pink-bright);">Lachute:</strong> 505 av. Béthany #303 · <a href="tel:4505628533" style="color:var(--pink-bright);font-weight:800;">450 562-8533</a>
-            </p>
-            <div class="links-row" style="margin-bottom:0;">
-              <a class="link-btn" href="https://www.quebec.ca/emploi/perfectionner/gagner-experience/obtenir-certificat-metier-non-reglemente/certificat-qualification-professionnelle/coiffeuse-coiffeur" onclick="event.preventDefault();openExternal(this.href)"><span>✨ Québec.ca Trade Sheet</span><span>↗</span></a>
-              <a class="link-btn" href="https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/CARAPP_coiffure.pdf" onclick="event.preventDefault();openExternal(this.href)"><span>✨ Carnet d'apprentissage PDF</span><span>↗</span></a>
-              <a class="link-btn" href="https://www.revenuquebec.ca/fr/entreprises/impots/impot-des-societes/credits-dimpot-des-societes/credits-auxquels-une-societe-peut-avoir-droit/credit-dimpot-stage-apprenti-inscrit-au-pamt/" onclick="event.preventDefault();openExternal(this.href)"><span>✨ Revenu Québec Credit</span><span>↗</span></a>
-            </div>
-          </div>
-        `;
-      } else if (toolkitSub === "salons") {
-        const statuses = ["To Call", "To Contact", "Messaged", "Visited", "Demo Scheduled", "Offer! 🎉"];
-        const listHtml = state.salons.map(s => {
-          const phone = extractPhone(s.contact);
-          const cleanTel = phone ? phone.replace(/\D/g, "") : "";
-          return `
-          <div class="salon-card">
-            <div class="salon-top">
-              <div class="salon-name">💜 ${escapeHtml(s.name)}</div>
-              <button onclick="deleteSalon(${s.id})" style="border:none;background:none;color:var(--muted);font-size:14px;cursor:pointer;">✕</button>
-            </div>
-            <div class="salon-note">${escapeHtml(s.contact)}</div>
-            <div class="salon-actions">
-              <select class="status-select" onchange="updateSalonStatus(${s.id}, this.value)">
-                ${statuses.map(st => `<option value="${st}" ${s.status === st ? 'selected' : ''}>${st}</option>`).join("")}
-              </select>
-              ${cleanTel ? `<a class="mini-call" href="tel:${cleanTel}">📞 ${phone}</a>` : ''}
-            </div>
-          </div>`;
-        }).join("");
-
-        body = `
-          <div class="card">
-            <h3 style="margin:0 0 8px;font-size:14.5px;color:#fff;">📍 Salon Tracker</h3>
-            <div class="form-row"><input id="newSalonName" class="input" placeholder="Salon name" /></div>
-            <div class="form-row"><input id="newSalonContact" class="input" placeholder="Phone, street, or notes" /></div>
-            <button class="btn-primary" style="padding:10px;font-size:13px;margin-bottom:12px;" onclick="addSalon()">+ Add Salon (+30 XP) 🎀</button>
-            ${listHtml}
-          </div>
-        `;
-      } else {
-        body = `
-          <div class="card">
-            <h3 style="margin:0 0 4px;font-size:14.5px;color:#fff;">✂️ True-Swivel Benchmarks (Net CAD)</h3>
-            <table class="mini-table">
-              <thead><tr><th>Model</th><th>Steel</th><th>Net QC</th></tr></thead>
-              <tbody>
-                <tr><td><strong>Kamisori Diablo II</strong></td><td>Takefu Cobalt</td><td>~$417</td></tr>
-                <tr><td><strong>Hasami SG550 (Tribal)</strong></td><td>JP Moly</td><td>$442.65</td></tr>
-                <tr><td><strong>Sam Villa Swivel</strong></td><td>JP Moly</td><td>$720.03*</td></tr>
-                <tr><td><strong>Pre-Owned / Monarch</strong></td><td>Moly/ATS-314</td><td>~$220–$350+$40</td></tr>
-              </tbody>
-            </table>
-            <p style="margin:8px 0 0;font-size:11px;color:var(--pink-bright);">*Check Oriac Pro first · ATS-314 ≥ VG-10/Cobalt > JP Moly/440C > 440A</p>
-            <div class="links-row" style="margin-top:10px;margin-bottom:0;">
-              <a class="link-btn" href="https://www.matandmax.com/ca-en/pro/register.html" onclick="event.preventDefault();openExternal(this.href)"><span>✨ Mat&Max Pro</span><span>↗</span></a>
-              <a class="link-btn" href="https://oriac.ca/apps/wpdapp" onclick="event.preventDefault();openExternal(this.href)"><span>✨ Oriac / Sam Villa Pro</span><span>↗</span></a>
-              <a class="link-btn" href="https://www.shopdbe.ca/signup" onclick="event.preventDefault();openExternal(this.href)"><span>✨ ShopDBE / CosmoProf</span><span>↗</span></a>
-              <a class="link-btn" href="https://tribalscissor.com/en/products/hasami-sg-5-5-pouces" onclick="event.preventDefault();openExternal(this.href)"><span>✨ Tribal Scissor QC (60d trial)</span><span>↗</span></a>
-            </div>
-          </div>
-        `;
-      }
-
-      document.getElementById("view-toolkit").innerHTML = nav + body;
-    }
-
-    function renderMe() {
-      const l = state.lang;
-      const done = state.completedDays.length;
-      const nextDay = DAYS.find(d => !state.completedDays.includes(d.day)) || DAYS[29];
-      const rank = getRank();
-      const xp = calcXP();
-      const streak = calcCurrentStreak();
-
-      const badges = [
-        { ico: "⚖️", en: "QC Law", fr: "Loi QC", subEn: "Day 1", subFr: "Jour 1", ok: state.completedDays.includes(1) },
-        { ico: "🪪", en: "NEQ Boss", fr: "NEQ Pro", subEn: "Day 3", subFr: "Jour 3", ok: state.completedDays.includes(3) },
-        { ico: "🛍️", en: "Pro VIP", fr: "VIP Pro", subEn: "Day 4", subFr: "Jour 4", ok: state.completedDays.includes(4) },
-        { ico: "📸", en: "Portfolio", fr: "Portfolio", subEn: "Day 10", subFr: "Jour 10", ok: state.completedDays.includes(10) },
-        { ico: "📞", en: "Lachute Call", fr: "Appel QC", subEn: "Day 15", subFr: "Jour 15", ok: state.completedDays.includes(15) },
-        { ico: "💌", en: "First Pitch", fr: "1er Pitch", subEn: "Day 17", subFr: "Jour 17", ok: state.completedDays.includes(17) },
-        { ico: "🔥", en: "7-Day Streak", fr: "Série 7j", subEn: "7d streak", subFr: "7j de suite", ok: Math.max(streak, state.bestStreak || 0) >= 7 },
-        { ico: "👑", en: "Salon30 Icon", fr: "Icône 30j", subEn: "All 30d", subFr: "30 jours", ok: done >= 30 }
-      ];
-
-      document.getElementById("view-me").innerHTML = `
-        <div class="card">
-          <div class="rank-pill" style="margin-bottom:6px;">${rank.ico} ${rank[l]} · ${xp} XP</div>
-          <div class="stat-grid">
-            <div class="stat-box"><div class="stat-val">${done}/30</div><div class="stat-lbl">${l === "fr" ? "Jours faits" : "Days done"}</div></div>
-            <div class="stat-box"><div class="stat-val">🔥 ${streak}d</div><div class="stat-lbl">${l === "fr" ? "Série active" : "Daily streak"}</div></div>
-            <div class="stat-box"><div class="stat-val">${xp} XP</div><div class="stat-lbl">Sparkle XP</div></div>
-            <div class="stat-box"><div class="stat-val">${state.salons.length}</div><div class="stat-lbl">${l === "fr" ? "Salons" : "Salons"}</div></div>
-          </div>
-          <button class="btn-primary" onclick="shareProgress()">💌 ${l === "fr" ? "Partager" : "Share Progress"}</button>
-          <div class="btn-row">
-            <button class="btn-soft" onclick="openDay(${nextDay.day})">${l === "fr" ? "Jour " + nextDay.day : "Day " + nextDay.day}</button>
-            <button class="btn-soft" onclick="resetProgress()" style="color:var(--pink-bright);">${l === "fr" ? "Réinitialiser" : "Reset"}</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 style="margin:0 0 6px;font-size:14.5px;color:#fff;">🎀 ${l === "fr" ? "Badges" : "Milestones"}</h3>
-          <div class="badge-grid">
-            ${badges.map(b => `
-              <div class="badge-tile ${b.ok ? 'unlocked' : ''}">
-                <div class="badge-ico">${b.ico}</div>
-                <div>
-                  <div class="badge-name">${b[l]}</div>
-                  <div class="badge-sub">${l === "fr" ? b.subFr : b.subEn}</div>
-                </div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 style="margin:0 0 8px;font-size:14.5px;color:#fff;">✨ ${l === "fr" ? "Mon profil" : "My Profile"}</h3>
-          <div class="form-row"><input id="profName" class="input" value="${escapeHtml(state.stylistName)}" placeholder="${l === "fr" ? "Ton prénom" : "Your first name"}" /></div>
-          <div class="form-row"><input id="profPortfolio" class="input" value="${escapeHtml(state.portfolioUrl)}" placeholder="${l === "fr" ? "Lien portfolio (optionnel)" : "Portfolio link (optional)"}" /></div>
-          <button class="btn-primary" style="padding:10px;font-size:13px;" onclick="saveProfile()">💜 ${l === "fr" ? "Enregistrer" : "Save"}</button>
-        </div>
-      `;
-    }
-
-    function renderAll() {
-      renderHeader(); renderToday(); renderPath(); renderToolkit(); renderMe();
-    }
-
-    renderAll();
-    
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
-  </script>
+renderActive();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})});
+</script>
 </body>
 </html>
