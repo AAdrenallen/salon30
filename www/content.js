@@ -451,4 +451,4 @@ const LINKS=[
 [["PAMT booklet (PDF)","Carnet d’apprentissage (PDF)"],"https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/CARAPP_coiffure.pdf"],
 [["Salons near me (Maps)","Salons près de moi (Maps)"],"https://www.google.com/maps/search/salon+de+coiffure+Lachute+QC"],
 [["Business registry (REQ)","Registraire des entreprises"],"https://www.registreentreprises.gouv.qc.ca/"]];
-if(typeof module!=="undefined")module.exports={WORLDS,QUESTS,SCRIPTS,LINKS,COVERS,PLEDGES};
+if(typeof module!=="undefined")module.exports={mc,tf,order,match,client,lab,sort,spot,c,WORLDS,QUESTS,SCRIPTS,LINKS,COVERS,PLEDGES};

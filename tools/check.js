@@ -1,6 +1,6 @@
 // Plays the whole app in a headless browser, answering correctly. Run: node tools/check.js
 const {chromium}=require("playwright"),assert=require("assert"),path=require("path");
-const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../www/exam.js");
+const {COVERS,PLEDGES}=require("../www/content.js"),{WORLDS,GEN}=require("../www/more.js"),{EXAM}=require("../www/exam.js");
 (async()=>{
   const walk=v=>{if(Array.isArray(v)){if(v.length===2&&typeof v[0]==="string"&&typeof v[1]==="string")assert(v[0]&&v[1],"missing translation: "+v);v.forEach(walk)}else if(v&&typeof v==="object")Object.values(v).forEach(walk)};
   walk(WORLDS);walk(PLEDGES);walk(EXAM);
@@ -9,19 +9,34 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
   for(const [el,ls] of Object.entries(COVERS))for(const id of ls.split(" "))assert(ids.includes(id),`${el}: no lesson ${id}`);
   // all elements of the standard's 10 competencies
   [4,5,5,6,8,5,6,4,4,4].forEach((n,c)=>{for(let e=1;e<=n;e++)assert(COVERS[`${c+1}.${e}`],`standard element ${c+1}.${e} not taught`)});
+  // number generators: always four different options, never a broken number, and the pay ones never pay under the law
+  const num=x=>+x.replace(/[$,]/g,"");
+  for(const [k,g] of Object.entries(GEN))for(let i=0;i<300;i++){
+    const x=g();assert(x.src&&x.why.length===2,k);for(const s of [0,1])assert(new Set(x.a.map(a=>a[s])).size===4&&!/NaN|undefined|\$\d+\.\d(\d{2,}|\b)/.test([...x.a,x.q,x.why].map(a=>a[s]).join(" ")),k+JSON.stringify(x));
+    if(k==="commission"){const [h,c]=x.q[0].match(/\d+/g).map(Number);assert.strictEqual(num(x.a[0][0]),+Math.max(h*16.6,c).toFixed(2))}
+    if(k==="overtime"){const [h,r]=x.q[0].match(/\d+(\.\d+)?/g).map(Number);assert.strictEqual(num(x.a[0][0]),40*r+(h-40)*r*1.5)}
+    if(k==="hours")x.a.forEach((a,i)=>{const [d,h]=a[0].match(/\d+/g).map(Number);assert.strictEqual(d*h>=21,i===0)});
+    if(k==="tax"){const p=+x.q[0].match(/\d+/)[0];assert.strictEqual(num(x.a[0][0]),+(p+Math.round(p*5)/100+Math.round(p*9.975)/100).toFixed(2))}
+    if(k==="notice"){const m=+x.q[0].match(/\d+/)[0];assert.strictEqual(x.a[0][0],m<3?"None":m<12?"1 week":"2 weeks")}
+  }
+  // every lesson has enough spare questions for a different replay
+  for(const l of lessons){assert(l.games.length>=l.ask+2||l.games.some(g=>g.type==="lab"),l.id+": too few practice questions");const q=l.games.filter(g=>g.q).map(g=>g.q[0]+(g.a||""));assert.strictEqual(new Set(q).size,q.length,l.id+": repeated practice question")}
   // exam bank: every lesson examined, every answer taught, nothing copied from practice, no giveaway by length
   assert.deepStrictEqual(Object.keys(EXAM).sort(),[...ids].sort());
   const en=v=>Array.isArray(v)?v.length===2&&typeof v[0]==="string"?v[0]:v.map(en).join("\n"):v&&typeof v==="object"?Object.values(v).map(en).join("\n"):"";
-  const practised=new Set(lessons.flatMap(l=>l.games.filter(g=>g.q).map(g=>g.q[0]))),asked=new Set();let long=[0,0];
+  const practised=new Set(lessons.flatMap(l=>l.games.filter(g=>g.q).map(g=>g.q[0]))),asked=new Set();let long=[0,0],bank=0,gens=0;
   for(const l of lessons)for(const vs of EXAM[l.id]){
-    assert(vs.length>=(WORLDS[0].lessons.includes(l)?3:2),l.id+": too few variants");
-    for(const v of vs){
-      assert(v.src&&en([l.cards,l.games]).includes(v.src),`${l.id}: not taught: ${v.q[0]}`);
-      assert(!practised.has(v.q[0])&&!asked.has(v.q[0]),"repeated: "+v.q[0]);asked.add(v.q[0]);
+    assert(vs.length>=(WORLDS[0].lessons.includes(l)||WORLDS[1].lessons.includes(l)?5:4),l.id+": too few variants");
+    // the source must be on a card or in the first visit's questions, so she has surely seen it
+    for(const f of vs){
+      const v=typeof f==="function"?f():f;if(v===f)bank++;else gens++;
+      assert(v.src&&en([l.cards,l.games.slice(0,l.ask)]).includes(v.src),`${l.id}: not taught: ${v.q[0]}`);
+      assert((v!==f||!practised.has(v.q[0]))&&!asked.has(v.q[0]),"repeated: "+v.q[0]);asked.add(v.q[0]);
+      if(v.items){assert(v.items.some(x=>x[1])&&v.items.some(x=>!x[1])&&v.items.every(x=>x[0][0]&&x[0][1]),"select-all: "+v.q[0]);continue}
       for(const s of [0,1]){const o=v.a.map(a=>a[s]);assert(o.length===4&&new Set(o).size===4,"options: "+v.q[0]);if(o[0].length>Math.max(...o.slice(1).map(x=>x.length)))long[s]++}
     }
   }
-  for(const n of long)assert(n/asked.size<.5,"the longest option is right too often");
+  for(const n of long)assert(n/bank<.5,"the longest option is right too often");
   const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}}),errors=[];
   p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>m.type()==="error"&&errors.push(m.text()));
   p.on("dialog",d=>d.accept());
@@ -33,12 +48,13 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
   assert.deepStrictEqual(await p.evaluate(()=>[S.lang,S.name,S.days,S.salons.map(s=>[s.name,s.status])]),["fr","Test",["2026-01-01"],[["Mine","trial"]]]);
   // miss: exam question numbers to answer wrong; stop: leave after that many answers
   const solve=({miss=[],stop=1e9}={})=>p.evaluate(({miss,stop})=>{
-    let guard=2000;if(!GAMES.spot.real){const real=GAMES.spot;GAMES.spot=g=>{GAMES.spot.g=g;real(g)};GAMES.spot.real=real}
+    let guard=2000;for(const k of ["spot","mc"])if(!GAMES[k].real){const real=GAMES[k];GAMES[k]=g=>{GAMES[k].g=g;real(g)};GAMES[k].real=real}
     while(run&&document.querySelector("#stage")&&guard--){
       const s=run.steps[run.i],$=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
       if($("#stage").classList.contains("answered")||s.card){$("#go").click();continue}
       if(s.pledge||s.lobby!==undefined||run.i>=stop&&s.x)break;
       if(s.x){
+        if(s.x.items){all(".opt").forEach(o=>{if(s.x.items.find(x=>t(x[0])===o.textContent)[1]!==miss.includes(run.i))o.click()});if($(".right,.wrong,.fb"))throw Error("exam reveals the answer");$("#go").click();continue}
         const right=t(s.x.a[0]),o=all(".opt").find(o=>(o.textContent===right)!==miss.includes(run.i));o.click();
         if($(".right,.wrong,.fb")||$("#play").textContent.includes(right)!==all(".opt").some(o=>o.textContent===right))throw Error("exam reveals the answer");
         $("#go").click();continue;
@@ -50,6 +66,7 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
       else if(g.type==="match")g.pairs.forEach((_,i)=>[0,1].forEach(s=>$(`.opt[data-s="${s}"][data-i="${i}"]`).click()));
       else if(g.type==="sort")g.items.forEach((x,i)=>{$(`.opt[data-i="${i}"]`).click();$(`.bin[data-b="${x[1]}"]`).click()});
       else if(g.type==="spot"){g.items.forEach((x,i)=>{if(x[1])$(`.opt[data-i="${i}"]`).click()});$("#go").click()}
+      else if(GEN[g.lab])all(".opt").find(o=>o.textContent===t(GAMES.mc.g.a[0])).click();
       else if(g.lab==="offer"){GAMES.spot.g.items.forEach((x,i)=>{if(x[1])$(`.opt[data-i="${i}"]`).click()});$("#go").click()}
       else if(g.lab==="pay"){const n=$(".q").textContent.replace(/,/g,".").match(/[\d.]*\d/g).map(Number),[h,r]=n,want=(Math.min(h,40)*r+Math.max(0,h-40)*r*1.5).toFixed(2);all(".opt").find(o=>o.textContent.replace(",",".").includes(want)).click()}
       else if(g.lab==="elev"){const want=$(".q").textContent,degs=[0,45,90,180],d=degs.findIndex(d=>want.endsWith(t(CUTS[d])));$("#rng").value=d;$("#rng").dispatchEvent(new Event("input"));$("#go").click()}
@@ -66,6 +83,7 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
   const close=async()=>{await p.click(".end [data-a=quit]");await p.waitForSelector("#play",{state:"hidden"})};
   // gate: exam and sign-up quests stay locked until the briefing is done
   await locked(0);
+  await p.click('.node.boss[data-v="0"]');assert(!await p.locator("#skip").count(),"no skipping the first reading");await p.click("[data-a=quit]");await p.waitForSelector("#play",{state:"hidden"});
   await p.click("#nav [data-v=job]");assert(await p.locator('[data-a=quest][data-v="11"]').isDisabled());await p.click("#nav [data-v=learn]");
   for(let w=0;w<WORLDS.length;w++){
     for(const l of WORLDS[w].lessons){
@@ -81,7 +99,7 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
     if(!w){
       // an old backup, clean of attempts, does not lift the block
       await p.evaluate(()=>{const x=JSON.parse(JSON.stringify(S));x.exam={};x.seen={};tab="me";render();document.querySelector("#bk").value=JSON.stringify(x);ACT.import();tab="learn";render()});
-      e=await ex(0);assert(!e.open&&e.redo.length&&e.n===1);assert(await p.evaluate(()=>Object.keys(S.seen).length)===n);
+      e=await ex(0);assert(!e.open&&e.redo.length&&e.n===1);assert(await p.evaluate(()=>Object.keys(S.seen).filter(k=>k.split(":").length===3).length)===n);
       // sloppy study does not clear a topic
       await p.click(`.node[data-a=lesson][data-v="${e.redo[0]}"]`);await p.evaluate(()=>{run.mistakes=2});await solve();await close();assert.strictEqual((await ex(0)).redo.length,e.redo.length);
     }
@@ -91,6 +109,16 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
     const second=await exam(w,{stop:2});assert(second.every(id=>!first.includes(id)),"retake repeats questions");
     if(w%2)await p.reload();else{await p.goBack();await p.waitForSelector("#play",{state:"hidden"})}
     e=await ex(w);assert(e.n===2&&!e.won&&!e.open&&e.wait>19.9*36e5&&e.redo.length===WORLDS[w].lessons.filter(l=>second.slice(2).some(id=>id.startsWith(l.id+":"))).length);
+    if(w%2){
+      // skipping the lock: three deliberate taps, noted, attempt count kept, missed topics sent to review
+      await p.click(`.node.boss[data-v="${w}"]`);await p.click("#skip");assert(await p.locator("#go").isDisabled());
+      await p.click("#back");assert(!(await ex(w)).open);await p.click("#skip");await p.click("#own");await p.click("#go");
+      const redoIds=e.redo;e=await ex(w);assert(e.open&&!e.won&&e.n===2&&e.skips===1&&!e.redo.length);
+      assert(await p.evaluate(ids=>ids.every(id=>dueReviews().includes(id)),redoIds));
+      await p.click("[data-a=quit]");await p.waitForSelector("#play",{state:"hidden"});await p.reload();assert.strictEqual((await ex(w)).skips,1);
+      // a skipped lock still needs the pass mark, and locks again after a fail
+      const again=await exam(w,{miss:wrong(n-need+1)});assert(again.every(id=>!first.includes(id)&&!second.slice(0,3).includes(id)));e=await ex(w);assert(!e.won&&!e.open&&e.n===3&&e.skips===1);await close();
+    }
     await redo();await later();
     // the pass mark is enough; PAMT still wants missed topics studied before the last step
     const third=await exam(w,{miss:wrong(n-need)});assert.strictEqual(third.length,n);e=await ex(w);assert(e.won&&!e.wait);
@@ -105,6 +133,16 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
     }
   }
   assert.strictEqual(await p.evaluate(()=>Object.values(S.stars).filter(x=>x===3).length),ids.length);
+  assert.match(await p.evaluate(()=>meView()),/🔓[^<]*: 3/);
+  // a replayed lesson asks other questions
+  const draw=()=>p.evaluate(()=>lastSeen(quizzable([ALL[8]])).slice(0,ALL[8].l.ask).map(s=>s.id));
+  await p.evaluate(()=>{S.seen={};render()});const d1=await draw();await p.click('.node[data-a=lesson][data-v="clean"]');await solve();await close();const d2=await draw();assert(d2.every(id=>!d1.includes(id)));
+  // spaced review: right spaces a lesson out, wrong brings it back tomorrow
+  await p.evaluate(()=>{S.review={clean:{step:1,due:1},chem:{step:2,due:2}};render()});
+  await p.click(".hero [data-a=review]");await solve();await close();
+  assert(await p.evaluate(()=>S.review.clean.step===2&&S.review.chem.step===3&&!dueReviews().length));
+  await p.evaluate(()=>{S.review={clean:{step:2,due:1}};render()});await p.click(".hero [data-a=review]");await p.evaluate(()=>answer(false,null));await solve();await close();
+  assert(await p.evaluate(()=>S.review.clean.step===0&&clean(JSON.parse(JSON.stringify(S))).review.clean.due>Date.now()));
   // exam questions never leak into practice, and right answers are not always in the same place
   assert(!await p.evaluate(()=>S.weak.some(id=>id.split(":").length>2)));
   const spots=await p.evaluate(()=>{const x=EXAM.pamt_how[0][0];return new Set([...Array(60)].map(()=>opts(x.a).findIndex(o=>o.ok))).size});assert.strictEqual(spots,4);
@@ -112,6 +150,7 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
   assert(!await p.evaluate(()=>clean({ready:true}).ready));
   await p.evaluate(()=>{S.stars={};S.boss={};S.exam={};render()});await exam(3);await close();
   assert.strictEqual(await p.evaluate(()=>Object.keys(S.stars).length),WORLDS[3].lessons.length);
+  await p.click("#nav [data-v=practice]");await p.click("[data-a=numbers]");assert.strictEqual((await solve()).mistakes,0);await close();
   for(const v of ["offer","pay"]){await p.click("#nav [data-v=practice]");await p.click(`[data-a=lab][data-v=${v}]`);assert.strictEqual((await solve()).mistakes,0,v);await close()}
   for(const tab of ["practice","job","me"])await p.click(`#nav [data-v=${tab}]`);
   await p.click("#nav [data-v=practice]");await p.click("[data-a=mix]");await solve();await close();
@@ -119,5 +158,5 @@ const {WORLDS,COVERS,PLEDGES}=require("../www/content.js"),{EXAM}=require("../ww
   await p.click("[data-a=mix]");await p.goBack();await p.waitForSelector("#play",{state:"hidden"});
   await p.click("#nav [data-v=job]");await p.fill("#addSalon [name=n]","<img src=x onerror=alert(1)>");await p.click("#addSalon button");
   assert.strictEqual(await p.locator(".salon img").count(),0);
-  assert.deepStrictEqual(errors,[]);await b.close();console.log(`ok: ${ids.length} lessons, ${asked.size} exam questions, all taught, standard covered`);
+  assert.deepStrictEqual(errors,[]);await b.close();console.log(`ok: ${ids.length} lessons, ${lessons.reduce((a,l)=>a+l.games.length,0)} practice questions, ${bank} exam questions + ${gens} number generators, all taught, standard covered`);
 })().catch(e=>{console.error(e);process.exit(1)});

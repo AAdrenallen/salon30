@@ -4,10 +4,12 @@ Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. Englis
 
 - **Learn:** 50 lessons in 6 worlds starting with a PAMT briefing, mini-games, 5 interactive labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
 - **PAMT gate:** briefing, exam and a consent checklist unlock the sign-up quests.
-- **Exams** (`www/exam.js`): their own question bank, never used in lessons or practice. One question per concept, unseen variants first, shuffled, no answers shown.
+- **Exams** (`www/exam.js`): their own bank of 272 questions, never used in lessons or practice, plus 9 number generators shared with practice. One question per concept, unseen variants first, shuffled, no answers shown.
   PAMT needs 18/20, other test-outs 80%. A fail means redoing the missed lessons (1 mistake at most each) and waiting 4 h, then 20 h after later fails. Leaving counts as a fail. Missed PAMT topics must be redone even after a pass.
+  After a fail she can lift the lock by accepting a warning that this isn’t the intended use. The pass mark stays, the skip shows in “Me”, and missed topics go to Review.
   Known limit: progress is stored on the phone, so editing it or changing the clock can skip the wait.
-- **Practice:** replays missed questions.
+- **Practice:** 359 questions (`www/more.js` holds the extra ones, the worked examples and the generators); replays ask the ones seen longest ago.
+  Review brings finished lessons back after 1, 3, 7, then 21 days; a miss brings the lesson back the next day.
 - **Job:** 12 quests, copy-ready French scripts, salon tracker, official links.
 
 Content lives in `www/content.js`; each exam question quotes the lesson line that teaches it, and the test fails if that line disappears. Test: `npm test` (needs Playwright installed globally: `NODE_PATH=$(npm root -g)`).
