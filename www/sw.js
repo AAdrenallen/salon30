@@ -1,8 +1,9 @@
-const CACHE_NAME = 'salon30-v5';
+const CACHE_NAME = 'salon30-v6';
 const ASSETS = [
   './',
   './index.html',
   './content.js',
+  './exam.js',
   './app.js',
   './manifest.json',
   './icons/icon-192.png',

@@ -7,14 +7,22 @@ const dayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const STATUSES=["to_contact","messaged","visited","trial","offer"];
 
-function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false}}
+const HOUR=36e5, WAIT_H=[4,20]; // wait after the first failed exam attempt, then after each later one
+function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false,exam:{},seen:{}}}
 function clean(p){
   const d=blank(); if(!p||typeof p!=="object")return d;
   const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
   const str=(v,n)=>typeof v==="string"?v.slice(0,n):"";
   d.lang=p.lang==="fr"?"fr":"en"; d.sound=p.sound!==false;
-  d.ready=p.ready===true; d.name=str(p.name,60); d.link=str(p.link,220); d.xp=Math.max(0,p.xp|0);
+  d.name=str(p.name,60); d.link=str(p.link,220); d.xp=Math.max(0,p.xp|0);
   for(const k of ["stars","boss","quests","missions"])d[k]=obj(p[k]);
+  d.ready=p.ready===true&&d.boss.pamt===true;
+  for(const w of WORLDS){
+    const e=obj(p.exam)[w.id];if(!e||typeof e!=="object")continue;
+    // the cap keeps a changed phone clock from locking her out for years
+    d.exam[w.id]={n:Math.max(0,e.n|0),until:Math.min(Math.max(0,+e.until||0),Date.now()+WAIT_H[1]*HOUR),redo:w.lessons.map(l=>l.id).filter(id=>Array.isArray(e.redo)&&e.redo.includes(id))};
+  }
+  for(const [k,v] of Object.entries(obj(p.seen)))if(+v>0)d.seen[k]=+v;
   for(const k in d.stars)d.stars[k]=Math.min(3,Math.max(0,d.stars[k]|0));
   d.weak=Array.isArray(p.weak)?p.weak.filter(x=>typeof x==="string").slice(-60):[];
   d.days=Array.isArray(p.days)?[...new Set(p.days.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)))].sort():[];
@@ -53,7 +61,14 @@ const ALL=WORLDS.flatMap((w,wi)=>w.lessons.map(l=>({wi,id:l.id,l})));
 const done=id=>S.stars[id]>0;
 const worldDone=wi=>WORLDS[wi].lessons.every(l=>done(l.id));
 // Everything is open so she can skip what she knows. Only the PAMT exam needs every briefing lesson read.
-const bossOpen=wi=>wi>0||worldDone(0);
+const examState=wi=>S.exam[WORLDS[wi].id]||{n:0,until:0,redo:[]};
+// lessons to do before the next attempt: missed topics, or the unread briefing
+const toStudy=wi=>wi===0&&!worldDone(0)?WORLDS[0].lessons.filter(l=>!done(l.id)).map(l=>l.id):examState(wi).redo;
+const waitMs=wi=>Math.max(0,examState(wi).until-Date.now());
+const examOpen=wi=>!S.boss[WORLDS[wi].id]&&!toStudy(wi).length&&!waitMs(wi);
+const needed=(wi,n)=>Math.ceil(n*(wi?.8:.9));
+const hm=ms=>{const m=Math.ceil(ms/6e4);return `${m/60|0} h ${pad(m%60)}`};
+const title=id=>t(ALL.find(x=>x.id===id).l.t);
 const RANKS=[[0,"Shampoo Rookie","Recrue du shampoing"],[300,"Blowout Apprentice","Apprentie brushing"],[900,"Shear Talent","Talent des ciseaux"],[1800,"Colour Alchemist","Alchimiste couleur"],[3000,"Salon Queen","Reine du salon"]];
 const rank=()=>RANKS.filter(r=>S.xp>=r[0]).pop();
 
@@ -97,11 +112,14 @@ function render(){
 function learnView(){
   const next=ALL.find(x=>!done(x.id));
   const hi=esc(S.name);
-  const cta=!S.ready&&worldDone(0)?`<button class="btn" data-a="${S.boss.pamt?"pledge":"boss"}" data-v="0">📝 ${S.boss.pamt?T("Confirm you’re ready","Confirme que tu es prête"):T("PAMT exam","Examen PAMT")}</button>`
+  const redo=examState(0).redo;
+  const cta=!S.ready&&redo.length?`<button class="btn" data-a="lesson" data-v="${redo[0]}">🔁 ${title(redo[0])}</button>`
+    :!S.ready&&S.boss.pamt?`<button class="btn" data-a="pledge">📝 ${T("Confirm you’re ready","Confirme que tu es prête")}</button>`
+    :!S.ready&&examOpen(0)?`<button class="btn" data-a="boss" data-v="0">📝 ${T("PAMT exam","Examen PAMT")}</button>`
     :next?`<button class="btn" data-a="lesson" data-v="${next.id}">▶ ${t(next.l.t)}</button>`:`<p>🏆 ${T("All lessons done. Keep sharp in Practice.","Toutes les leçons sont faites. Garde la main.")}</p>`;
   let h=`<div class="hero">${mascot(S.days.includes(dayKey())?"happy":"wow",80)}<div><h1>${S.name?T("Ready, ","Prête, ")+hi:T("Ready","Prête")}${S.lang==="fr"?" ?":"?"}</h1>${cta}</div></div>
   <div class="card ready ${S.ready?"ok":""}"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong>
-  <small>${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam 100%","Examen 100 %")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>(ok?"●":"○")+" "+n).join(" → ")}</small></div>`;
+  <small>${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>(ok?"●":"○")+" "+n).join(" → ")}</small>${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>`;
   WORLDS.forEach((w,wi)=>{
     const n=w.lessons.filter(l=>done(l.id)).length;
     h+=`<section style="--w:${w.color}"><header class="world"><span>${w.icon}</span><h2>${t(w.t)}</h2><em>${n}/${w.lessons.length}</em></header><div class="path">`;
@@ -109,7 +127,8 @@ function learnView(){
       const st=S.stars[l.id]||0;
       h+=`<button class="node ${st?"done":next&&next.id===l.id?"open now":"open"}" style="--o:${Math.round(Math.sin(li*1.25)*76)}px" data-a="lesson" data-v="${l.id}"><span class="dot">${l.icon}</span><span class="lbl">${t(l.t)}</span>${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:""}</button>`;
     });
-    h+=`<button class="node boss ${S.boss[w.id]?"done":bossOpen(wi)?"open":"locked"}" data-a="boss" data-v="${wi}" ${bossOpen(wi)?"":"disabled"}><span class="dot">${S.boss[w.id]?"🏅":bossOpen(wi)?"👾":"🔒"}</span><span class="lbl">${wi?T("Test out","Passer le test"):T("PAMT exam","Examen PAMT")}</span></button></div></section>`;
+    const won=S.boss[w.id],open=examOpen(wi),left=toStudy(wi).length,note=won||open?"":left?`🔁 ${left}`:`⏳ ${hm(waitMs(wi))}`;
+    h+=`<button class="node boss ${won?"done":open?"open":"locked"}" data-a="boss" data-v="${wi}"><span class="dot">${won?"🏅":open?"👾":"🔒"}</span><span class="lbl">${wi?T("Test out","Passer le test"):T("PAMT exam","Examen PAMT")}</span>${note?`<span class="st">${note}</span>`:""}</button></div></section>`;
   });
   return h;
 }
@@ -119,6 +138,7 @@ function practiceView(){
   <button class="card big" data-a="weak" ${n?"":"disabled"}>🧠 ${T("Fix my mistakes","Revoir mes erreurs")}<em>${n}</em></button>
   <button class="card big" data-a="mix" ${any?"":"disabled"}>🎲 ${T("Random 10","10 au hasard")}</button>
   <h3>${T("Labs","Labos")}</h3>
+  <button class="card big" data-a="lab" data-v="offer">🕵️ ${T("Offer inspector","Inspecteur d’offres")}</button>
   <button class="card big" data-a="lab" data-v="pay">💵 ${T("Pay check","Calcul de paie")}</button>
   <button class="card big" data-a="lab" data-v="elev">📐 ${T("Cutting angles","Angles de coupe")}</button>
   <button class="card big" data-a="lab" data-v="wheel">🎡 ${T("Tone fixer","Correction de reflet")}</button>
@@ -136,7 +156,7 @@ function jobView(){
   <a class="btn ghost" href="tel:4505628533">📞 Services Québec Lachute 450 562-8533</a>
   <h3>${T("My salons","Mes salons")}</h3>
   <form id="addSalon" class="card"><input name="n" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" maxlength="180" placeholder="${T("Phone or note","Téléphone ou note")}" aria-label="${T("Phone or note","Téléphone ou note")}"><button class="btn small">+ ${T("Add","Ajouter")}</button></form>
-  ${S.salons.map(s=>{const ph=s.note.match(/\d{3}[\s.-]?\d{3}[\s.-]?\d{4}/);return `<div class="card salon"><div><strong>${esc(s.name)}</strong><small>${esc(s.note)}</small></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<select data-sid="${s.id}" aria-label="Status">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>`}).join("")}
+  ${S.salons.map(s=>{const ph=s.note.match(/\d{3}[\s.-]?\d{3}[\s.-]?\d{4}/);return `<div class="card salon"><div><strong>${esc(s.name)}</strong><small>${esc(s.note)}</small></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<select data-sid="${s.id}" aria-label="${T("Status","Statut")}">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>`}).join("")}
   <h3>${T("Official links","Liens officiels")}</h3>${LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join("")}`;
 }
 function meView(){
@@ -149,33 +169,72 @@ function meView(){
   ${missions.length?missions.map(x=>`<button class="card quest ${S.missions[x.id]?"ok":""}" data-a="mission" data-v="${x.id}" aria-pressed="${!!S.missions[x.id]}"><b>${S.missions[x.id]?"✅":x.l.icon}</b>${t(x.l.mission)}</button>`).join(""):`<p class="muted">${T("Finish a lesson to unlock one.","Termine une leçon pour en débloquer.")}</p>`}
   <h3>${T("Profile","Profil")}</h3>
   <form id="profile" class="card"><input name="n" maxlength="60" value="${esc(S.name)}" placeholder="${T("First name","Prénom")}" aria-label="${T("First name","Prénom")}"><input name="l" maxlength="220" value="${esc(S.link)}" placeholder="${T("Portfolio link","Lien portfolio")}" aria-label="${T("Portfolio link","Lien portfolio")}"><button class="btn small">${T("Save","Enregistrer")}</button></form>
-  <h3>${T("Backup","Sauvegarde")}</h3><div class="card"><textarea id="bk" rows="3" aria-label="Backup" placeholder="${T("Paste a backup here to restore","Colle une sauvegarde ici")}"></textarea><button class="btn small" data-a="export">${T("Copy my backup","Copier ma sauvegarde")}</button> <button class="btn small ghost" data-a="import">${T("Restore","Restaurer")}</button></div>`;
+  <h3>${T("Backup","Sauvegarde")}</h3><div class="card"><textarea id="bk" rows="3" aria-label="${T("Backup","Sauvegarde")}" placeholder="${T("Paste a backup here to restore","Colle une sauvegarde ici")}"></textarea><button class="btn small" data-a="export">${T("Copy my backup","Copier ma sauvegarde")}</button> <button class="btn small ghost" data-a="import">${T("Restore","Restaurer")}</button></div>`;
 }
 
 /* ---------- lesson player ---------- */
 const gameId=(x,i)=>x.id+":"+i;
 function findGame(id){const [lesson,i]=id.split(":");return ALL.find(x=>x.id===lesson)?.l.games[i]}
 const quizzable=list=>list.flatMap(x=>x.l.games.map((g,i)=>({g,id:gameId(x,i)})));
-// two questions from every briefing lesson
-const examSteps=()=>shuffle(ALL.filter(x=>x.wi===0).flatMap(x=>shuffle(quizzable([x]).filter(q=>q.g.type!=="lab")).slice(0,2)));
+// One question per concept, always the variant she has not seen, or saw longest ago.
+const drawExam=wi=>shuffle(WORLDS[wi].lessons.flatMap(l=>EXAM[l.id].map((vs,c)=>shuffle(vs.map((x,v)=>({x,id:`${l.id}:${c}:${v}`,lesson:l.id}))).sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0))[0])));
 function start(kind,steps,extra={}){
   run={kind,steps,i:0,mistakes:0,combo:0,xp:0,total:steps.length,...extra};
-  history.pushState({run:1},"");
-  $("#play").hidden=false;document.body.classList.add("playing");step();
+  if($("#play").hidden){history.pushState({run:1},"");play(true)}
+  step();
+}
+function play(on){
+  $("#play").hidden=!on;document.body.classList.toggle("playing",on);
+  for(const id of ["top","view","nav"])$("#"+id).inert=on;
 }
 function startLesson(id){
   const x=ALL.find(a=>a.id===id);if(!x)return;
   start("lesson",[...x.l.cards.map(c=>({card:c})),...x.l.games.map((g,i)=>({g,id:gameId(x,i)}))],{x});
 }
-function quit(){run=null;$("#play").hidden=true;document.body.classList.remove("playing");render()}
+function quit(){run=null;play(false);render()}
+function openExam(wi){start("lobby",[{lobby:wi}])}
+// The attempt is recorded as failed up front, so closing the app or going back can never reroll the questions.
+// shortcut: local data and the phone clock can be edited to skip the wait, use a server if that ever matters.
+function startExam(wi){
+  if(!examOpen(wi))return openExam(wi);
+  const steps=drawExam(wi),n=examState(wi).n+1;
+  S.exam[WORLDS[wi].id]={n,until:Date.now()+WAIT_H[n>1?1:0]*HOUR,redo:[]};
+  start("boss",steps,{world:wi});markExam();
+}
+// topics with a wrong or unanswered question must be studied again
+function markExam(){
+  const missed=new Set(run.steps.filter(s=>!s.ok).map(s=>s.lesson));
+  S.exam[WORLDS[run.world].id].redo=[...missed];save();
+}
 function step(){
   const s=run.steps[run.i];if(!s)return finish();
   const pct=run.i/run.steps.length*100;
-  $("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:${pct}%"></i></div><span>${run.combo>1?"⚡"+run.combo:""}</span></div><div id="stage"></div><div id="foot" aria-live="polite"></div>`;
+  $("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:${pct}%"></i></div><span>${run.kind==="boss"?`${run.i+1}/${run.total}`:run.combo>1?"⚡"+run.combo:""}</span></div><div id="stage" tabindex="-1"></div><div id="foot" aria-live="polite"></div>`;
   $("#play").scrollTop=0;
-  if(s.card)showCard(s.card);else if(s.pledge)showPledge();else GAMES[s.g.type](s.g);
+  if(s.card)showCard(s.card);else if(s.pledge)showPledge();else if(s.lobby!==undefined)showLobby(s.lobby);else if(s.x)showExam(s);else GAMES[s.g.type](s.g);
+  $("#stage").focus({preventScroll:true});
 }
 function next(){run.i++;step()}
+const studyList=ids=>ids.map(id=>`<button class="card quest" data-a="lesson" data-v="${id}"><b>🔁</b>${title(id)}</button>`).join("");
+function showLobby(wi){
+  const won=S.boss[WORLDS[wi].id],n=WORLDS[wi].lessons.reduce((a,l)=>a+EXAM[l.id].length,0),ids=toStudy(wi),wait=waitMs(wi);
+  $("#stage").innerHTML=`<div class="lcard"><div class="icon">${won?"🏅":"👾"}</div><h2>${wi?t(WORLDS[wi].t):T("PAMT exam","Examen PAMT")}</h2>${won?`<p>${T("Passed!","Réussi !")}</p>`:`<ul class="rules">
+    <li>📝 ${n} questions, ${needed(wi,n)} ${T("to pass","pour réussir")}</li><li>🤐 ${T("Unseen questions first, no answers shown","Questions inédites d’abord, aucune réponse montrée")}</li>
+    <li>🚪 ${T("Leaving counts as a fail","Quitter = échec")}</li><li>⏳ ${T("Fail: redo missed topics, wait","Échec : revoir les sujets manqués, attendre")} ${WAIT_H[examState(wi).n?1:0]} h</li></ul>`}</div>
+    ${ids.length?`<h3>${T("Study first","À revoir d’abord")}</h3>${studyList(ids)}`:""}${!won&&wait?`<p class="muted">⏳ ${T("Next try in","Prochain essai dans")} ${hm(wait)}</p>`:""}`;
+  footer(won?`<button class="btn wide" data-a="quit">${T("Continue","Continuer")}</button>`:`<button class="btn wide" id="go" ${examOpen(wi)?"":"disabled"}>${T("Start","Commencer")}</button>`);
+  if(!won)$("#go").onclick=()=>startExam(wi);
+}
+// no right/wrong feedback here: a retake must test what she learned, not what she was shown
+function showExam(s){
+  S.seen[s.id]=Date.now();save();
+  const list=opts(s.x.a);let pick=null;
+  $("#stage").innerHTML=`<h2 class="q">${t(s.x.q)}</h2><div class="opts">${list.map((o,i)=>`<button class="opt" data-i="${i}" aria-pressed="false">${o.label}</button>`).join("")}</div>`;
+  footer(`<button class="btn wide" id="go" disabled>${T("Next","Suivant")}</button>`);
+  const all=[...$("#stage").querySelectorAll(".opt")];
+  all.forEach(b=>b.onclick=()=>{pick=+b.dataset.i;all.forEach(x=>{x.classList.toggle("sel",x===b);x.setAttribute("aria-pressed",x===b)});$("#go").disabled=false;beep("tap")});
+  $("#go").onclick=()=>{s.ok=list[pick].ok;markExam();next()};
+}
 function footer(html){$("#foot").innerHTML=html}
 function showCard(card){
   let n=1;
@@ -193,7 +252,7 @@ function answer(ok,why){
     if(s.id&&run.kind==="weak")S.weak=S.weak.filter(x=>x!==s.id);
   }else{run.combo=0;run.mistakes++;beep("bad");
     if(s.id&&!S.weak.includes(s.id))S.weak.push(s.id);
-    if(run.kind!=="boss"&&!s.retry)run.steps.push({...s,retry:true});
+    if(!s.retry)run.steps.push({...s,retry:true});
   }
   save();
   $("#stage").classList.add("answered");
@@ -277,14 +336,26 @@ const headSvg=deg=>{
   <g transform="translate(130 25)"><circle cx="60" cy="60" r="32" fill="#f3c7a6"/><g stroke="#c084fc" stroke-width="4" stroke-linecap="round">${strands}</g><text x="60" y="150" text-anchor="middle" fill="currentColor" font-size="20">${deg}°</text></g></svg>`;
 };
 const MIN_WAGE=16.6; // Quebec general rate since 2026-05-01; update each May
+// [fine versions, red flags, the rule]
+const OFFER=[
+  [[["28 h a week","28 h par semaine"],["35 h a week","35 h par semaine"],["24 h a week","24 h par semaine"]],[["12 h a week","12 h par semaine"],["16 h a week","16 h par semaine"]],["Under 21 h of PAMT tasks: no tax credit.","Sous 21 h de tâches PAMT : pas de crédit d’impôt."]],
+  [[["$16.60/h","16,60 $/h"],["$17.25/h","17,25 $/h"],["$18/h","18 $/h"]],[["$14/h plus tips","14 $/h plus pourboires"],["Commission only, no minimum","Commission seulement, sans minimum"],["First two weeks unpaid","Deux premières semaines non payées"]],["Every hour pays at least minimum wage, before tips.","Chaque heure paie au moins le minimum, avant pourboires."]],
+  [[["Mentor: 9 years’ experience","Compagne : 9 ans d’expérience"],["Mentor: 5 years and a DEP","Compagne : 5 ans et un DEP"],["Mentor: has the CQP","Compagne : a le CQP"]],[["Mentor: 4 years, no diploma","Compagne : 4 ans, sans diplôme"],["Mentor already has 2 apprentices","La compagne a déjà 2 apprenties"]],["Mentor: 8 years, or 5 + DEP, or CQP; 2 apprentices at most.","Compagne : 8 ans, ou 5 + DEP, ou CQP ; 2 apprenties au plus."]],
+  [[["Employee, on payroll","Salariée, avec relevé de paie"]],[["Chair rental, $100 a week","Location de chaise, 100 $ par semaine"],["Self-employed, you invoice us","Travailleuse autonome, tu nous factures"]],["PAMT needs a real job, not self-employment.","Le PAMT exige un vrai emploi, pas le travail autonome."]],
+  [[["You keep your tips","Tu gardes tes pourboires"]],[["The owner divides the tips","La patronne partage les pourboires"],["Tips pay for products","Les pourboires paient les produits"]],["Tips are yours.","Les pourboires sont à toi."]],
+  [[["The salon supplies the tools","Le salon fournit les outils"]],[["Tools come off your pay, nothing in writing","Outils retenus sur la paie, rien d’écrit"]],["Pay deductions need your written OK.","Une retenue exige ton accord écrit."]]];
 const LABS={
+  offer(){
+    const bad=shuffle(OFFER).slice(0,1+(Math.random()*3|0)),why=l=>bad.map(o=>o[2][l]).join(" ");
+    GAMES.spot({q:["New offer! Tap every red flag.","Nouvelle offre ! Touche chaque drapeau rouge."],items:OFFER.map(o=>[pick(o[bad.includes(o)?1:0]),bad.includes(o)]),why:[why(0),why(1)]});
+  },
   pay(){
     const hours=pick([24,32,38,42,45]),rate=pick([MIN_WAGE,17,18]);
     const gross=Math.min(hours,40)*rate+Math.max(0,hours-40)*rate*1.5;
     const wrong=hours>40?[hours*rate,40*rate]:[gross*1.5,gross-rate*4];
     const money=n=>S.lang==="fr"?n.toFixed(2).replace(".",",")+" $":"$"+n.toFixed(2);
     choices(`<h2 class="q">${T(`Your week: ${hours} h at ${money(rate)}. Gross pay before tips?`,`Ta semaine : ${hours} h à ${money(rate)}. Paie brute avant pourboires ?`)}</h2>`,
-      shuffle([gross,...wrong].map((n,i)=>({label:money(n),ok:i===0}))),[hours>40?`40 h regular + ${hours-40} h at 1.5×.`:`${hours} × ${rate}.`,hours>40?`40 h normales + ${hours-40} h à 1,5×.`:`${hours} × ${rate}.`]);
+      shuffle([gross,...wrong].map((n,i)=>({label:money(n),ok:i===0}))),[hours>40?`40 h regular + ${hours-40} h at 1.5×.`:`${hours} × ${money(rate)}.`,hours>40?`40 h normales + ${hours-40} h à 1,5×.`:`${hours} × ${money(rate)}.`]);
   },
   elev(){
     const degs=[0,45,90,180],target=pick(degs);let cur=target===0?90:0;
@@ -320,27 +391,35 @@ const LABS={
 };
 
 function finish(){
-  const {kind,x,mistakes,xp,total}=run;let title,extra="",win=true,cta="";
+  const {kind,x,mistakes,total}=run;let head,extra="",win=true,cta="";
   if(kind==="lesson"){
     const stars=mistakes===0?3:mistakes<=2?2:1;S.stars[x.id]=Math.max(stars,S.stars[x.id]||0);
-    title=T("Lesson complete!","Leçon réussie !");
+    head=T("Lesson complete!","Leçon réussie !");
+    // a missed exam topic is cleared by doing its lesson properly, not by clicking through
+    for(const e of Object.values(S.exam))if(e.redo.includes(x.id)){
+      if(mistakes<=1)e.redo=e.redo.filter(id=>id!==x.id);
+      else cta=`<p class="card">🔁 ${T("Exam topic: redo it with 1 mistake at most.","Sujet d’examen : refais-la avec 1 erreur au plus.")}</p>`;
+    }
     extra=`<div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><div class="card mission"><strong>🖐️ ${T("Hands-on mission","Mission pratique")}</strong><p>${t(x.l.mission)}</p><small>${T("Tick it off in “Me” when done.","Coche-la dans « Moi » une fois faite.")}</small></div>`;
   }else if(kind==="boss"){
-    const w=WORLDS[run.world],need=run.world===0?100:80,score=Math.floor((total-mistakes)/total*100);win=score>=need;
+    const w=WORLDS[run.world],e=S.exam[w.id],right=run.steps.filter(s=>s.ok).length,need=needed(run.world,total);win=right>=need;
+    const missed=w.lessons.filter(l=>e.redo.includes(l.id));
     if(win){
-      S.boss[w.id]=true;for(const l of w.lessons)S.stars[l.id]=S.stars[l.id]||1;
-      title=run.world===0?T("Exam passed!","Examen réussi !"):T("World cleared!","Monde réussi !");
-      if(run.world===0&&!S.ready)cta=`<button class="btn wide" data-a="pledge">${T("One last step","Dernière étape")}</button>`;
-    }else title=T("Not yet","Pas encore");
-    extra=`<p>${score}% · ${need}% ${T("to pass","pour réussir")}</p>`;
-  }else title=T("Practice done!","Pratique terminée !");
-  if(run.i>0)touchDay();save();
+      S.boss[w.id]=true;e.until=0;run.xp=right*10;S.xp+=run.xp;
+      for(const l of w.lessons)S.stars[l.id]=S.stars[l.id]||1;
+      if(run.world)e.redo=[]; // for PAMT she still studies what she missed before confirming
+      else cta=missed.length?"":`<button class="btn wide" data-a="pledge">${T("One last step","Dernière étape")}</button>`;
+    }
+    head=win?run.world?T("World cleared!","Monde réussi !"):T("Exam passed!","Examen réussi !"):T("Not yet","Pas encore");
+    extra=`<p>${right}/${total} · ${need} ${T("to pass","pour réussir")}</p><div class="topics">${w.lessons.map(l=>`<span>${missed.includes(l)?"🔁":"✅"} ${t(l.t)}</span>`).join("")}</div>${win?"":`<p class="muted">⏳ ${T("Next try in","Prochain essai dans")} ${hm(waitMs(run.world))}</p>`}${missed.length&&(!win||!run.world)?`<h3>${win?T("Study before the last step","À revoir avant la dernière étape"):T("Study first","À revoir d’abord")}</h3>${studyList(missed.map(l=>l.id))}`:""}`;
+  }else head=T("Practice done!","Pratique terminée !");
+  run.over=true;touchDay();
   if(win){beep("win");confetti()}
-  $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",140)}<h1>${title}</h1><p>+${xp} XP · 🔥 ${streak()}</p>${extra}${cta}<button class="btn wide ${cta?"ghost":""}" data-a="quit">${T("Continue","Continuer")}</button></div>`;
+  $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",140)}<h1>${head}</h1><p>${run.xp?`+${run.xp} XP · `:""}🔥 ${streak()}</p>${extra}${cta}<button class="btn wide ${cta?"ghost":""}" data-a="quit">${T("Continue","Continuer")}</button></div>`;
 }
 function pledge(){
-  if(!S.boss.pamt)return;
-  if(!run)start("pledge",[{pledge:true}]);else{run.steps=[{pledge:true}];run.i=0;step()}
+  if(!S.boss.pamt||examState(0).redo.length)return openExam(0);
+  start("pledge",[{pledge:true}]);
 }
 function showPledge(){
   const ok=new Set();
@@ -361,7 +440,7 @@ const ACT={
   lang:()=>{S.lang=S.lang==="fr"?"en":"fr";save()},
   sound:()=>{S.sound=!S.sound;save()},
   lesson:startLesson,
-  boss:v=>{const wi=+v;if(bossOpen(wi))start("boss",wi?shuffle(quizzable(ALL.filter(x=>x.wi===wi))).slice(0,12):examSteps(),{world:wi})},
+  boss:v=>openExam(+v),
   pledge,
   weak:()=>start("weak",shuffle(S.weak.filter(findGame)).slice(0,10).map(id=>({id,g:findGame(id)}))),
   mix:()=>start("mix",shuffle(quizzable(ALL.filter(x=>done(x.id)))).slice(0,10)),
@@ -375,7 +454,13 @@ const ACT={
   import:()=>{
     let p;try{p=JSON.parse($("#bk").value)}catch(e){}
     if(!p||!p.stars||typeof p!=="object"){toast(T("That isn’t a Salon30 backup","Ce n’est pas une sauvegarde Salon30"));return}
-    if(confirm(T("Replace current progress with this backup?","Remplacer la progression par cette sauvegarde ?"))){S=clean(p);save();touchDay()}
+    if(confirm(T("Replace current progress with this backup?","Remplacer la progression par cette sauvegarde ?"))){
+      const old=S;S=clean(p);
+      // an older backup must not wipe failed attempts, waits or the memory of questions already seen
+      for(const k in old.exam)if(old.exam[k].n>=(S.exam[k]?.n||0))S.exam[k]=old.exam[k];
+      for(const k in old.seen)S.seen[k]=Math.max(old.seen[k],S.seen[k]||0);
+      save();touchDay();
+    }
   }
 };
 document.addEventListener("click",e=>{
@@ -395,7 +480,16 @@ document.addEventListener("submit",e=>{
   render();
 });
 // Android back button closes the lesson instead of the app.
-addEventListener("popstate",()=>{if(run)quit()});
+addEventListener("popstate",()=>{
+  if(!run)return;
+  if(run.kind==="boss"&&!run.over){
+    if(!confirm(T("Leave the exam? It counts as a failed attempt.","Quitter l’examen ? Ça compte comme un échec."))){history.pushState({run:1},"");return}
+    tab="learn";
+  }
+  quit();
+});
+// refresh the exam countdown when she comes back to the app
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!run&&tab==="learn")render()});
 render();
 syncWidget();
 if("serviceWorker" in navigator&&!window.Capacitor)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));

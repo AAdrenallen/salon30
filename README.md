@@ -2,12 +2,15 @@
 
 Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. English / French, works offline.
 
-- **Learn:** 6 worlds starting with a PAMT briefing, mini-games, 4 interactive labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
-- **PAMT gate:** briefing, 100% exam and a consent checklist unlock the sign-up quests.
+- **Learn:** 50 lessons in 6 worlds starting with a PAMT briefing, mini-games, 5 interactive labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
+- **PAMT gate:** briefing, exam and a consent checklist unlock the sign-up quests.
+- **Exams** (`www/exam.js`): their own question bank, never used in lessons or practice. One question per concept, unseen variants first, shuffled, no answers shown.
+  PAMT needs 18/20, other test-outs 80%. A fail means redoing the missed lessons (1 mistake at most each) and waiting 4 h, then 20 h after later fails. Leaving counts as a fail. Missed PAMT topics must be redone even after a pass.
+  Known limit: progress is stored on the phone, so editing it or changing the clock can skip the wait.
 - **Practice:** replays missed questions.
 - **Job:** 12 quests, copy-ready French scripts, salon tracker, official links.
 
-Content lives in `www/content.js`. Test: `npm test` (needs Playwright installed globally: `NODE_PATH=$(npm root -g)`).
+Content lives in `www/content.js`; each exam question quotes the lesson line that teaches it, and the test fails if that line disappears. Test: `npm test` (needs Playwright installed globally: `NODE_PATH=$(npm root -g)`).
 
 `signing/debug.keystore` is a public sideloading key so updates install over the old app. Never use it for a store release.
 
