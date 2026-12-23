@@ -1,16 +1,22 @@
-# Salon30 — 30-Day Quebec Hairstylist Plan (APK + Shareable PWA)
+# Salon30
 
-A calm, Govori-inspired mobile app with one simple daily step (or batched micro-tasks) over 30 days to take a self-taught stylist in Lachute / Quebec from zero certificates to pro wholesale accounts, PAMT salon apprenticeship outreach, and top-tier swivel shears.
+Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. English / French, works offline.
 
-## Option A: Get the Compiled Android `.apk` in ~3 Minutes (No Android Studio Needed)
-1. Create a new GitHub repository (public or private) and upload all files from this ZIP (keeping `.github/workflows/build-apk.yml` in place).
-2. Open the **Actions** tab on GitHub — the **Build Salon30 Android APK** workflow runs automatically.
-3. Click the finished workflow run and download **`Salon30-Android-APK`** (`app-debug.apk`).
-4. Send `app-debug.apk` directly to her phone (WhatsApp, Telegram, Quick Share, or Google Drive) and tap to install!
+- **Learn:** 30 short lessons in 5 worlds, mini-games, 3 interactive labs, boss battles.
+- **Practice:** replays missed questions.
+- **Job:** 12 quests, copy-ready French scripts, salon tracker, official links.
+
+Content lives in `www/content.js`. Test: `npm test` (needs Playwright installed globally: `NODE_PATH=$(npm root -g)`).
+
+`signing/debug.keystore` is a public sideloading key so updates install over the old app. Never use it for a store release.
+
+## Get it on her phone
+Push to `main`: GitHub Actions publishes `Salon30.apk` under Releases → `latest-apk`.
+**First update from v3 only:** uninstall the old app first (it was signed with a different key).
 
 ## Option B: Zero-Install Shareable Link (Works on Android + iPhone)
 1. In the same GitHub repo, go to **Settings → Pages**.
-2. Set Source to **Deploy from a branch** → select `main` and folder `/www` (or upload the `www/` folder to Netlify Drop at https://app.netlify.com/drop).
+2. Set Source to **Deploy from a branch** → select `main` and use the included workflow (or upload the `www/` folder to Netlify Drop at https://app.netlify.com/drop).
 3. Text her the link! She opens it in Chrome or Safari and taps **Add to Home Screen** — it launches full-screen offline just like a native app.
 
 ## Local Build (Optional via Claude Code / Antigravity)

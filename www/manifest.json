@@ -3,7 +3,7 @@
   "scope": "./",
   "name": "Salon30 \u2014 Quebec Stylist Path",
   "short_name": "Salon30",
-  "description": "30-day bilingual Quebec hairstyling launchpad \u2014 purple dark mode with Hello Kitty cheerleader & streak widget.",
+  "description": "Learn hairdressing in 30 bite-size bilingual lessons and land a paid salon apprenticeship.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#120B21",

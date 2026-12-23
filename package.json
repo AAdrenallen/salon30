@@ -1,15 +1,17 @@
 {
   "name": "salon30-quebec-plan",
-  "version": "2.0.0",
-  "description": "Salon30 Purple Dark Mode Kawaii Edition — 30-day Quebec hairstylist launch plan (PWA + Android APK via Capacitor 6)",
+  "version": "4.0.0",
+  "description": "Salon30: learn hairdressing and land a paid salon apprenticeship in Quebec (Android APK via Capacitor 6 + PWA)",
   "scripts": {
-    "sync": "npx cap sync android"
+    "sync": "npx cap sync android",
+    "test": "node tools/check.js"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/browser": "^6.0.3",
     "@capacitor/core": "^6.2.0",
-    "@capacitor/share": "^6.0.3"
+    "@capacitor/share": "^6.0.3",
+    "@capacitor/preferences": "^6.0.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.2.0"

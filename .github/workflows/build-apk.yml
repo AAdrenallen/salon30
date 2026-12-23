@@ -15,10 +15,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare Web Preview
-        run: |
-          if [ -f www/index.txt ]; then cp www/index.txt www/index.html; fi
-          if [ -f www/sw.txt ]; then cp www/sw.txt www/sw.js; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -38,8 +34,6 @@ jobs:
           java-version: '17'
       - name: Prepare Web & Capacitor Android
         run: |
-          if [ -f www/index.txt ]; then cp www/index.txt www/index.html; fi
-          if [ -f www/sw.txt ]; then cp www/sw.txt www/sw.js; fi
           npm install
           if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
@@ -69,9 +63,9 @@ jobs:
           cat << 'EOF' > android/app/src/main/res/layout/widget_streak.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:orientation="vertical" android:gravity="center_vertical" android:padding="14dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎀 Salon30 Streak" android:textColor="#F9A8D4" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Salon30 streak" android:textColor="#F9A8D4" android:textSize="12sp" android:textStyle="bold" />
             <TextView android:id="@+id/widget_streak_num" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="0 days" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
-            <TextView android:id="@+id/widget_checkin_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="#A855F7" android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:text="+ Check in" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/widget_checkin_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="#A855F7" android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:text="▶ Do a lesson" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
           </LinearLayout>
           EOF
           cat << 'EOF' > android/app/src/main/res/xml/salon30_widget_info.xml
@@ -81,12 +75,13 @@ jobs:
           python3 - << 'PY'
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
-          r = '<receiver android:name=".Salon30StreakWidget" android:exported="true" android:label="Salon30 Streak"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /><action android:name="ca.lachute.salon30.ACTION_WIDGET_CHECKIN" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/salon30_widget_info" /></receiver>'
+          r = '<receiver android:name=".Salon30StreakWidget" android:exported="true" android:label="Salon30 Streak"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/salon30_widget_info" /></receiver>'
           if "Salon30StreakWidget" not in s:
               open(p, "w").write(s.replace("</application>", r + "\n</application>"))
           PY
       - name: Build Debug APK
         run: |
+          mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -100,4 +95,4 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk Salon30.apk
           gh release delete latest-apk --yes --cleanup-tag || true
-          gh release create latest-apk Salon30.apk --title "Salon30 v3 — Direct Android APK" --notes "Tap Salon30.apk to download and install directly on Android." --latest
+          gh release create latest-apk Salon30.apk --title "Salon30 v4 — Direct Android APK" --notes "Tap Salon30.apk to download and install directly on Android." --latest
