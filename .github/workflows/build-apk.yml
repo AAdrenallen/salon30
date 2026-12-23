@@ -36,7 +36,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Prepare Web & Capacitor Android
         run: |
           if [ -f www/index.txt ]; then cp www/index.txt www/index.html; fi
