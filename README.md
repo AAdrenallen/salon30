@@ -2,7 +2,8 @@
 
 Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. English / French, works offline.
 
-- **Learn:** 30 short lessons in 5 worlds, mini-games, 3 interactive labs, boss battles.
+- **Learn:** 6 worlds starting with a PAMT briefing, mini-games, 4 interactive labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
+- **PAMT gate:** briefing, 100% exam and a consent checklist unlock the sign-up quests.
 - **Practice:** replays missed questions.
 - **Job:** 12 quests, copy-ready French scripts, salon tracker, official links.
 

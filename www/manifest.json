@@ -3,7 +3,7 @@
   "scope": "./",
   "name": "Salon30 \u2014 Quebec Stylist Path",
   "short_name": "Salon30",
-  "description": "Learn hairdressing in 30 bite-size bilingual lessons and land a paid salon apprenticeship.",
+  "description": "Learn hairdressing in bite-size bilingual lessons and land a paid salon apprenticeship.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#120B21",

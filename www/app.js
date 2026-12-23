@@ -7,13 +7,13 @@ const dayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const STATUSES=["to_contact","messaged","visited","trial","offer"];
 
-function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[]}}
+function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false}}
 function clean(p){
   const d=blank(); if(!p||typeof p!=="object")return d;
   const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
   const str=(v,n)=>typeof v==="string"?v.slice(0,n):"";
   d.lang=p.lang==="fr"?"fr":"en"; d.sound=p.sound!==false;
-  d.name=str(p.name,60); d.link=str(p.link,220); d.xp=Math.max(0,p.xp|0);
+  d.ready=p.ready===true; d.name=str(p.name,60); d.link=str(p.link,220); d.xp=Math.max(0,p.xp|0);
   for(const k of ["stars","boss","quests","missions"])d[k]=obj(p[k]);
   for(const k in d.stars)d.stars[k]=Math.min(3,Math.max(0,d.stars[k]|0));
   d.weak=Array.isArray(p.weak)?p.weak.filter(x=>typeof x==="string").slice(-60):[];
@@ -49,14 +49,11 @@ function touchDay(){
 }
 
 /* ---------- progress ---------- */
-const lid=(w,l)=>w+"-"+l;
-const ALL=WORLDS.flatMap((w,wi)=>w.lessons.map((l,li)=>({wi,li,id:lid(wi,li),l})));
+const ALL=WORLDS.flatMap((w,wi)=>w.lessons.map(l=>({wi,id:l.id,l})));
 const done=id=>S.stars[id]>0;
-const worldDone=wi=>WORLDS[wi].lessons.every((_,li)=>done(lid(wi,li)));
-function unlocked(wi,li){
-  if(wi>0&&!S.boss[wi-1])return false;
-  return li===0||done(lid(wi,li-1));
-}
+const worldDone=wi=>WORLDS[wi].lessons.every(l=>done(l.id));
+// Everything is open so she can skip what she knows. Only the PAMT exam needs every briefing lesson read.
+const bossOpen=wi=>wi>0||worldDone(0);
 const RANKS=[[0,"Shampoo Rookie","Recrue du shampoing"],[300,"Blowout Apprentice","Apprentie brushing"],[900,"Shear Talent","Talent des ciseaux"],[1800,"Colour Alchemist","Alchimiste couleur"],[3000,"Salon Queen","Reine du salon"]];
 const rank=()=>RANKS.filter(r=>S.xp>=r[0]).pop();
 
@@ -98,20 +95,21 @@ function render(){
   $("#view").innerHTML={learn:learnView,practice:practiceView,job:jobView,me:meView}[tab]();
 }
 function learnView(){
-  const next=ALL.find(x=>!done(x.id)&&unlocked(x.wi,x.li));
-  const bossNext=WORLDS.findIndex((_,i)=>worldDone(i)&&!S.boss[i]);
-  const today=S.days.includes(dayKey());
-  const hi=S.name?esc(S.name):T("you","toi");
-  let h=`<div class="hero">${mascot(today?"happy":"wow",80)}<div><h1>${today?T("Nice work today, ","Bravo pour aujourd’hui, ")+hi+"!":T("Ready, ","Prête, ")+hi+" ?"}</h1>
-    ${bossNext>=0?`<button class="btn" data-a="boss" data-v="${bossNext}">👾 ${T("Boss battle","Combat de boss")}</button>`:next?`<button class="btn" data-a="lesson" data-v="${next.id}">▶ ${t(next.l.t)}</button>`:`<p>🏆 ${T("All 30 done. Keep sharp in Practice.","Les 30 sont faites. Garde la main dans Pratique.")}</p>`}</div></div>`;
+  const next=ALL.find(x=>!done(x.id));
+  const hi=esc(S.name);
+  const cta=!S.ready&&worldDone(0)?`<button class="btn" data-a="${S.boss.pamt?"pledge":"boss"}" data-v="0">📝 ${S.boss.pamt?T("Confirm you’re ready","Confirme que tu es prête"):T("PAMT exam","Examen PAMT")}</button>`
+    :next?`<button class="btn" data-a="lesson" data-v="${next.id}">▶ ${t(next.l.t)}</button>`:`<p>🏆 ${T("All lessons done. Keep sharp in Practice.","Toutes les leçons sont faites. Garde la main.")}</p>`;
+  let h=`<div class="hero">${mascot(S.days.includes(dayKey())?"happy":"wow",80)}<div><h1>${S.name?T("Ready, ","Prête, ")+hi:T("Ready","Prête")}${S.lang==="fr"?" ?":"?"}</h1>${cta}</div></div>
+  <div class="card ready ${S.ready?"ok":""}"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong>
+  <small>${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam 100%","Examen 100 %")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>(ok?"●":"○")+" "+n).join(" → ")}</small></div>`;
   WORLDS.forEach((w,wi)=>{
-    const n=w.lessons.filter((_,li)=>done(lid(wi,li))).length;
+    const n=w.lessons.filter(l=>done(l.id)).length;
     h+=`<section style="--w:${w.color}"><header class="world"><span>${w.icon}</span><h2>${t(w.t)}</h2><em>${n}/${w.lessons.length}</em></header><div class="path">`;
     w.lessons.forEach((l,li)=>{
-      const id=lid(wi,li),open=unlocked(wi,li),st=S.stars[id]||0;
-      h+=`<button class="node ${st?"done":open?(next&&next.id===id?"open now":"open"):"locked"}" style="--o:${Math.round(Math.sin(li*1.25)*76)}px" data-a="lesson" data-v="${id}" ${open?"":"disabled"}><span class="dot">${open?l.icon:"🔒"}</span><span class="lbl">${t(l.t)}</span>${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:""}</button>`;
+      const st=S.stars[l.id]||0;
+      h+=`<button class="node ${st?"done":next&&next.id===l.id?"open now":"open"}" style="--o:${Math.round(Math.sin(li*1.25)*76)}px" data-a="lesson" data-v="${l.id}"><span class="dot">${l.icon}</span><span class="lbl">${t(l.t)}</span>${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:""}</button>`;
     });
-    h+=`<button class="node boss ${S.boss[wi]?"done":worldDone(wi)?"open now":"locked"}" data-a="boss" data-v="${wi}" ${worldDone(wi)?"":"disabled"}><span class="dot">${S.boss[wi]?"🏅":"👾"}</span><span class="lbl">${T("Boss battle","Combat de boss")}</span></button></div></section>`;
+    h+=`<button class="node boss ${S.boss[w.id]?"done":bossOpen(wi)?"open":"locked"}" data-a="boss" data-v="${wi}" ${bossOpen(wi)?"":"disabled"}><span class="dot">${S.boss[w.id]?"🏅":bossOpen(wi)?"👾":"🔒"}</span><span class="lbl">${wi?T("Test out","Passer le test"):T("PAMT exam","Examen PAMT")}</span></button></div></section>`;
   });
   return h;
 }
@@ -121,15 +119,18 @@ function practiceView(){
   <button class="card big" data-a="weak" ${n?"":"disabled"}>🧠 ${T("Fix my mistakes","Revoir mes erreurs")}<em>${n}</em></button>
   <button class="card big" data-a="mix" ${any?"":"disabled"}>🎲 ${T("Random 10","10 au hasard")}</button>
   <h3>${T("Labs","Labos")}</h3>
+  <button class="card big" data-a="lab" data-v="pay">💵 ${T("Pay check","Calcul de paie")}</button>
   <button class="card big" data-a="lab" data-v="elev">📐 ${T("Cutting angles","Angles de coupe")}</button>
   <button class="card big" data-a="lab" data-v="wheel">🎡 ${T("Tone fixer","Correction de reflet")}</button>
   <button class="card big" data-a="lab" data-v="lift">🧪 ${T("Developer mixer","Choix du révélateur")}</button>`;
 }
+const NEEDS_READY=[5,10,11]; // call about PAMT, check the offer, sign
 function jobView(){
   const n=QUESTS.filter((_,i)=>S.quests[i]).length;
   const sts={to_contact:T("To contact","À contacter"),messaged:T("Messaged","Écrit"),visited:T("Visited","Visité"),trial:T("Trial","Essai"),offer:T("Offer! 🎉","Offre ! 🎉")};
   return `<h1>${T("Job quests","Quêtes d’emploi")} <em>${n}/${QUESTS.length}</em></h1><div class="bar"><i style="width:${n/QUESTS.length*100}%"></i></div>
-  ${QUESTS.map(([i,q],k)=>`<button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}"><b>${S.quests[k]?"✅":i}</b>${t(q)}</button>`).join("")}
+  ${S.ready?"":`<p class="muted">🔒 ${T("Calling, offers and signing unlock after the PAMT briefing and exam.","Appel, offre et signature : après le survol et l’examen PAMT.")}</p>`}
+  ${QUESTS.map(([i,q],k)=>{const lock=!S.ready&&NEEDS_READY.includes(k);return `<button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}" ${lock?"disabled":""}><b>${lock?"🔒":S.quests[k]?"✅":i}</b>${t(q)}</button>`}).join("")}
   <h3>${T("Scripts (tap to copy)","Scripts (touche pour copier)")}</h3>
   ${SCRIPTS.map(([h,b],i)=>`<details class="card"><summary>${t(h)}</summary><p id="sc${i}">${esc(b[0].replace("{name}",S.name||"[prénom]").replace("{link}",S.link||"[lien]"))}</p><button class="btn small" data-a="copy" data-v="sc${i}">📋 ${T("Copy","Copier")}</button></details>`).join("")}
   <a class="btn ghost" href="tel:4505628533">📞 Services Québec Lachute 450 562-8533</a>
@@ -140,9 +141,9 @@ function jobView(){
 }
 function meView(){
   const n=ALL.filter(x=>done(x.id)).length, stars=Object.values(S.stars).reduce((a,b)=>a+b,0);
-  const badges=[...WORLDS.map((w,i)=>[w.icon,t(w.t),!!S.boss[i]]),["🔥",T("7-day streak","7 jours de suite"),streak()>=7],["⭐",T("30 stars","30 étoiles"),stars>=30],["💌",T("Reached out","Premier contact"),!!S.quests[7]],["🎉",T("Hired!","Embauchée !"),!!S.quests[11]]];
+  const badges=[...WORLDS.map(w=>[w.icon,t(w.t),!!S.boss[w.id]]),["🔥",T("7-day streak","7 jours de suite"),streak()>=7],["⭐",T("30 stars","30 étoiles"),stars>=30],["💌",T("Reached out","Premier contact"),!!S.quests[7]],["🎉",T("Hired!","Embauchée !"),!!S.quests[11]]];
   const missions=ALL.filter(x=>done(x.id));
-  return `<div class="hero">${mascot("happy",88)}<div><h1>${t([rank()[1],rank()[2]])}</h1><p>${n}/30 ${T("lessons","leçons")} · ${stars} ⭐</p></div></div>
+  return `<div class="hero">${mascot("happy",88)}<div><h1>${t([rank()[1],rank()[2]])}</h1><p>${n}/${ALL.length} ${T("lessons","leçons")} · ${stars} ⭐</p></div></div>
   <div class="badges">${badges.map(([i,l,ok])=>`<div class="${ok?"ok":""}"><b>${i}</b>${l}</div>`).join("")}</div>
   <h3>${T("Hands-on missions","Missions pratiques")}</h3>
   ${missions.length?missions.map(x=>`<button class="card quest ${S.missions[x.id]?"ok":""}" data-a="mission" data-v="${x.id}" aria-pressed="${!!S.missions[x.id]}"><b>${S.missions[x.id]?"✅":x.l.icon}</b>${t(x.l.mission)}</button>`).join(""):`<p class="muted">${T("Finish a lesson to unlock one.","Termine une leçon pour en débloquer.")}</p>`}
@@ -155,13 +156,15 @@ function meView(){
 const gameId=(x,i)=>x.id+":"+i;
 function findGame(id){const [lesson,i]=id.split(":");return ALL.find(x=>x.id===lesson)?.l.games[i]}
 const quizzable=list=>list.flatMap(x=>x.l.games.map((g,i)=>({g,id:gameId(x,i)})));
+// two questions from every briefing lesson
+const examSteps=()=>shuffle(ALL.filter(x=>x.wi===0).flatMap(x=>shuffle(quizzable([x]).filter(q=>q.g.type!=="lab")).slice(0,2)));
 function start(kind,steps,extra={}){
   run={kind,steps,i:0,mistakes:0,combo:0,xp:0,total:steps.length,...extra};
   history.pushState({run:1},"");
   $("#play").hidden=false;document.body.classList.add("playing");step();
 }
 function startLesson(id){
-  const x=ALL.find(a=>a.id===id);if(!x||!unlocked(x.wi,x.li))return;
+  const x=ALL.find(a=>a.id===id);if(!x)return;
   start("lesson",[...x.l.cards.map(c=>({card:c})),...x.l.games.map((g,i)=>({g,id:gameId(x,i)}))],{x});
 }
 function quit(){run=null;$("#play").hidden=true;document.body.classList.remove("playing");render()}
@@ -170,7 +173,7 @@ function step(){
   const pct=run.i/run.steps.length*100;
   $("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:${pct}%"></i></div><span>${run.combo>1?"⚡"+run.combo:""}</span></div><div id="stage"></div><div id="foot" aria-live="polite"></div>`;
   $("#play").scrollTop=0;
-  if(s.card)showCard(s.card);else GAMES[s.g.type](s.g);
+  if(s.card)showCard(s.card);else if(s.pledge)showPledge();else GAMES[s.g.type](s.g);
 }
 function next(){run.i++;step()}
 function footer(html){$("#foot").innerHTML=html}
@@ -232,6 +235,32 @@ const GAMES={
       sel=null;
     });
   },
+  // tap an item, then the bin it belongs in
+  sort:g=>{
+    let sel=null,left=g.items.length,slip=false;
+    $("#stage").innerHTML=`<h2 class="q">${t(g.q)}</h2><p class="muted">${T("Tap a card, then its box","Touche une carte, puis sa boîte")}</p><div class="opts">${shuffle(g.items.map((_,i)=>i)).map(i=>`<button class="opt" data-i="${i}">${t(g.items[i][0])}</button>`).join("")}</div><div class="bins">${g.bins.map((n,i)=>`<button class="bin" data-b="${i}"><b>${t(n)}</b></button>`).join("")}</div>`;
+    $("#stage").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{sel?.classList.remove("sel");sel=b;b.classList.add("sel");beep("tap")});
+    $("#stage").querySelectorAll(".bin").forEach(bin=>bin.onclick=()=>{
+      if(!sel)return;
+      const item=g.items[sel.dataset.i];
+      if(item[1]!==+bin.dataset.b){slip=true;beep("bad");const el=sel;el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),400);return}
+      bin.insertAdjacentHTML("beforeend",`<span>${t(item[0])}</span>`);sel.remove();sel=null;beep("good");
+      if(--left===0)answer(!slip,null);
+    });
+  },
+  // select every item that applies, then check
+  spot:g=>{
+    const order=shuffle(g.items.map((_,i)=>i));
+    $("#stage").innerHTML=`<h2 class="q">${t(g.q)}</h2><div class="opts">${order.map(i=>`<button class="opt" data-i="${i}" aria-pressed="false">${t(g.items[i][0])}</button>`).join("")}</div>`;
+    const all=[...$("#stage").querySelectorAll(".opt")];
+    all.forEach(b=>b.onclick=()=>{b.setAttribute("aria-pressed",b.classList.toggle("sel"));beep("tap")});
+    footer(`<button class="btn wide" id="go">${T("Check","Vérifier")}</button>`);
+    $("#go").onclick=()=>{
+      let ok=true;
+      all.forEach(b=>{const want=g.items[b.dataset.i][1],got=b.classList.contains("sel");b.disabled=true;b.classList.remove("sel");if(want)b.classList.add("right");else if(got)b.classList.add("wrong");if(want!==got)ok=false});
+      answer(ok,g.why);
+    };
+  },
   lab:g=>LABS[g.lab]()
 };
 
@@ -247,7 +276,16 @@ const headSvg=deg=>{
   return `<svg viewBox="0 0 320 180" class="head" role="img" aria-label="${deg}°"><path d="${shape}" fill="#7c3aed"/><ellipse cx="90" cy="70" rx="26" ry="32" fill="#f3c7a6"/><circle cx="81" cy="66" r="3"/><circle cx="99" cy="66" r="3"/><path d="M82 84q8 6 16 0" stroke="#000" fill="none" stroke-width="2"/>
   <g transform="translate(130 25)"><circle cx="60" cy="60" r="32" fill="#f3c7a6"/><g stroke="#c084fc" stroke-width="4" stroke-linecap="round">${strands}</g><text x="60" y="150" text-anchor="middle" fill="currentColor" font-size="20">${deg}°</text></g></svg>`;
 };
+const MIN_WAGE=16.6; // Quebec general rate since 2026-05-01; update each May
 const LABS={
+  pay(){
+    const hours=pick([24,32,38,42,45]),rate=pick([MIN_WAGE,17,18]);
+    const gross=Math.min(hours,40)*rate+Math.max(0,hours-40)*rate*1.5;
+    const wrong=hours>40?[hours*rate,40*rate]:[gross*1.5,gross-rate*4];
+    const money=n=>S.lang==="fr"?n.toFixed(2).replace(".",",")+" $":"$"+n.toFixed(2);
+    choices(`<h2 class="q">${T(`Your week: ${hours} h at ${money(rate)}. Gross pay before tips?`,`Ta semaine : ${hours} h à ${money(rate)}. Paie brute avant pourboires ?`)}</h2>`,
+      shuffle([gross,...wrong].map((n,i)=>({label:money(n),ok:i===0}))),[hours>40?`40 h regular + ${hours-40} h at 1.5×.`:`${hours} × ${rate}.`,hours>40?`40 h normales + ${hours-40} h à 1,5×.`:`${hours} × ${rate}.`]);
+  },
   elev(){
     const degs=[0,45,90,180],target=pick(degs);let cur=target===0?90:0;
     $("#stage").innerHTML=`<h2 class="q">${T("Client wants:","La cliente veut :")} ${t(CUTS[target])}</h2><div id="viz"></div><input type="range" id="rng" min="0" max="3" step="1" value="${degs.indexOf(cur)}" aria-label="${T("Elevation","Élévation")}"><p id="cap" class="muted"></p>`;
@@ -282,19 +320,37 @@ const LABS={
 };
 
 function finish(){
-  const {kind,x,mistakes,xp,total}=run;let title,extra="",win=true;
+  const {kind,x,mistakes,xp,total}=run;let title,extra="",win=true,cta="";
   if(kind==="lesson"){
     const stars=mistakes===0?3:mistakes<=2?2:1;S.stars[x.id]=Math.max(stars,S.stars[x.id]||0);
     title=T("Lesson complete!","Leçon réussie !");
     extra=`<div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><div class="card mission"><strong>🖐️ ${T("Hands-on mission","Mission pratique")}</strong><p>${t(x.l.mission)}</p><small>${T("Tick it off in “Me” when done.","Coche-la dans « Moi » une fois faite.")}</small></div>`;
   }else if(kind==="boss"){
-    const score=Math.round((total-mistakes)/total*100);win=score>=80;
-    if(win){S.boss[run.world]=true;title=T("Boss defeated!","Boss vaincu !")}else title=T("The boss survived…","Le boss a survécu…");
-    extra=`<p>${score}% · ${T("80% to win","80 % pour gagner")}</p>`;
+    const w=WORLDS[run.world],need=run.world===0?100:80,score=Math.floor((total-mistakes)/total*100);win=score>=need;
+    if(win){
+      S.boss[w.id]=true;for(const l of w.lessons)S.stars[l.id]=S.stars[l.id]||1;
+      title=run.world===0?T("Exam passed!","Examen réussi !"):T("World cleared!","Monde réussi !");
+      if(run.world===0&&!S.ready)cta=`<button class="btn wide" data-a="pledge">${T("One last step","Dernière étape")}</button>`;
+    }else title=T("Not yet","Pas encore");
+    extra=`<p>${score}% · ${need}% ${T("to pass","pour réussir")}</p>`;
   }else title=T("Practice done!","Pratique terminée !");
   if(run.i>0)touchDay();save();
   if(win){beep("win");confetti()}
-  $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",140)}<h1>${title}</h1><p>+${xp} XP · 🔥 ${streak()}</p>${extra}<button class="btn wide" data-a="quit">${T("Continue","Continuer")}</button></div>`;
+  $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",140)}<h1>${title}</h1><p>+${xp} XP · 🔥 ${streak()}</p>${extra}${cta}<button class="btn wide ${cta?"ghost":""}" data-a="quit">${T("Continue","Continuer")}</button></div>`;
+}
+function pledge(){
+  if(!S.boss.pamt)return;
+  if(!run)start("pledge",[{pledge:true}]);else{run.steps=[{pledge:true}];run.i=0;step()}
+}
+function showPledge(){
+  const ok=new Set();
+  $("#stage").innerHTML=`<h2 class="q">${T("Tap each one you understand and accept.","Touche chaque point compris et accepté.")}</h2><div class="opts">${PLEDGES.map((p,i)=>`<button class="opt" data-i="${i}" aria-pressed="false">${t(p)}</button>`).join("")}</div>`;
+  footer(`<button class="btn wide" id="go" disabled>${T("I’m ready for PAMT","Je suis prête pour le PAMT")}</button>`);
+  $("#stage").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const on=!ok.has(b.dataset.i);on?ok.add(b.dataset.i):ok.delete(b.dataset.i);
+    b.classList.toggle("right",on);b.setAttribute("aria-pressed",on);beep("tap");$("#go").disabled=ok.size<PLEDGES.length;
+  });
+  $("#go").onclick=()=>{S.ready=true;touchDay();beep("win");confetti(80);tab="job";history.back()};
 }
 
 /* ---------- events ---------- */
@@ -305,19 +361,20 @@ const ACT={
   lang:()=>{S.lang=S.lang==="fr"?"en":"fr";save()},
   sound:()=>{S.sound=!S.sound;save()},
   lesson:startLesson,
-  boss:v=>{const wi=+v;if(worldDone(wi))start("boss",shuffle(quizzable(ALL.filter(x=>x.wi===wi))).slice(0,10),{world:wi})},
+  boss:v=>{const wi=+v;if(bossOpen(wi))start("boss",wi?shuffle(quizzable(ALL.filter(x=>x.wi===wi))).slice(0,12):examSteps(),{world:wi})},
+  pledge,
   weak:()=>start("weak",shuffle(S.weak.filter(findGame)).slice(0,10).map(id=>({id,g:findGame(id)}))),
   mix:()=>start("mix",shuffle(quizzable(ALL.filter(x=>done(x.id)))).slice(0,10)),
   lab:v=>start("mix",[1,2,3,4,5].map(()=>({g:{type:"lab",lab:v}}))),
   quit:()=>history.back(),
-  quest:v=>{S.quests[v]=!S.quests[v];if(S.quests[v]){beep("win");confetti(20);touchDay()}save()},
+  quest:v=>{if(!S.ready&&NEEDS_READY.includes(+v))return;S.quests[v]=!S.quests[v];if(S.quests[v]){beep("win");confetti(20);touchDay()}save()},
   mission:v=>{S.missions[v]=!S.missions[v];if(S.missions[v]){beep("win");confetti(20);touchDay()}save()},
   del:v=>{if(confirm(T("Remove this salon?","Retirer ce salon ?"))){S.salons=S.salons.filter(s=>s.id!==+v);save()}},
   copy:v=>copy($("#"+v).textContent),
   export:()=>{$("#bk").value=JSON.stringify(S);copy($("#bk").value)},
   import:()=>{
     let p;try{p=JSON.parse($("#bk").value)}catch(e){}
-    if(!p||!p.stars){toast(T("That isn’t a Salon30 backup","Ce n’est pas une sauvegarde Salon30"));return}
+    if(!p||!p.stars||typeof p!=="object"){toast(T("That isn’t a Salon30 backup","Ce n’est pas une sauvegarde Salon30"));return}
     if(confirm(T("Replace current progress with this backup?","Remplacer la progression par cette sauvegarde ?"))){S=clean(p);save();touchDay()}
   }
 };
@@ -325,7 +382,7 @@ document.addEventListener("click",e=>{
   const ext=e.target.closest("[data-ext]");if(ext){e.preventDefault();openExt(ext.href);return}
   const el=e.target.closest("[data-a]");if(!el||el.disabled)return;
   ACT[el.dataset.a](el.dataset.v);
-  if(!run&&!["copy","export","quit"].includes(el.dataset.a))render();
+  if(!run&&!["copy","export","quit","pledge"].includes(el.dataset.a))render();
 });
 document.addEventListener("change",e=>{
   const s=S.salons.find(x=>x.id===+e.target.dataset.sid);
