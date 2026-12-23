@@ -77,8 +77,7 @@ public class Salon30StreakWidget extends AppWidgetProvider {
         int best = prefs.getInt(KEY_BEST, 0);
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_streak);
-        views.setTextViewText(R.id.widget_streak_num, streak + (streak == 1 ? " day" : " days"));
-        views.setTextViewText(R.id.widget_best_txt, "Best: " + best + "d · Salon30");
+        views.setTextViewText(R.id.widget_streak_num, "🔥 " + streak + (streak == 1 ? " day" : " days") + " · Best " + best + "d");
         views.setTextViewText(R.id.widget_checkin_btn, checkedToday ? "Checked in ✓" : "+ Check in 🎀");
 
         Intent launchIntent = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
