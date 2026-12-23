@@ -1,9 +1,30 @@
-name: Build Salon30 Android APK
+name: Build Salon30 APK & Preview
 on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Web Preview
+        run: |
+          if [ -f www/index.txt ]; then cp www/index.txt www/index.html; fi
+          if [ -f www/sw.txt ]; then cp www/sw.txt www/sw.js; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: deployment
+        uses: actions/deploy-pages@v4
   build-apk:
     runs-on: ubuntu-latest
     steps:
