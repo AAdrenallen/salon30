@@ -1,0 +1,24 @@
+{
+  "name": "Salon30 — Quebec Stylist 30-Day Plan",
+  "short_name": "Salon30",
+  "description": "Purple dark-mode 30-day Quebec hairstylist launch app with PAMT 2026, NEQ, Pro Portals & Shears.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#120B21",
+  "theme_color": "#1E1436",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
