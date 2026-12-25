@@ -22,6 +22,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
   build-apk:
+    if: github.ref == 'refs/heads/main' # other branches publish the web preview only
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
