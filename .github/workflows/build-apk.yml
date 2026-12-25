@@ -83,7 +83,8 @@ jobs:
           PY
       - name: Build Debug APK
         run: |
-          mkdir -p ~/.android && cp signing/debug.keystore ~/.android/debug.keystore
+          # name the keystore outright: runners don't all look in ~/.android
+          echo 'android.signingConfigs.debug.storeFile = file("../../signing/debug.keystore")' >> android/app/build.gradle
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
