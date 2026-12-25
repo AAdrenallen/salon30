@@ -9,14 +9,18 @@ const STATUSES=["to_contact","messaged","visited","trial","offer"];
 
 const HOUR=36e5, WAIT_H=[4,20]; // wait after the first failed exam attempt, then after each later one
 const REVIEW_DAYS=[1,3,7,21]; // a finished lesson comes back after these gaps while she gets it right
-function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false,exam:{},seen:{},review:{}}}
+function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false,exam:{},seen:{},review:{},hi:false,salon:{cash:0,days:0,best:0,items:[]},log:{}}}
 function clean(p){
   const d=blank(); if(!p||typeof p!=="object")return d;
   const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
   const str=(v,n)=>typeof v==="string"?v.slice(0,n):"";
   d.lang=p.lang==="fr"?"fr":"en"; d.sound=p.sound!==false;
+  const sa=obj(p.salon),lo=obj(p.log);
+  d.salon={cash:Math.max(0,sa.cash|0),days:Math.max(0,sa.days|0),best:Math.max(0,sa.best|0),items:DECOR.map((_,i)=>i).filter(i=>Array.isArray(sa.items)&&sa.items.includes(i))};
+  d.log={d:str(lo.d,10),lesson:!!lo.lesson,client:!!lo.client,review:!!lo.review};
   d.name=str(p.name,60); d.link=str(p.link,220); d.xp=Math.max(0,p.xp|0);
   for(const k of ["stars","boss","quests","missions"])d[k]=obj(p[k]);
+  d.hi=p.hi===true||Object.keys(d.stars).length>0||!!d.name;
   d.ready=p.ready===true&&d.boss.pamt===true;
   for(const w of WORLDS){
     const e=obj(p.exam)[w.id];if(!e||typeof e!=="object")continue;
@@ -53,10 +57,15 @@ function streak(){
   return n;
 }
 const syncWidget=()=>window.Capacitor?.Plugins?.Preferences?.set({key:"streakDates",value:S.days.slice(-400).join(",")}).catch(()=>{});
-function touchDay(){
+// what she has done today: lesson, client, review
+const today=()=>S.log.d===dayKey()?S.log:(S.log={d:dayKey()});
+function touchDay(part){
+  if(part)today()[part]=true;
   if(!S.days.includes(dayKey()))S.days.push(dayKey());
   save();syncWidget();
 }
+
+for(const k in ART){const [id,i]=k.split(":");WORLDS.flatMap(w=>w.lessons).find(l=>l.id===id).cards[i].art=ART[k]}
 
 /* ---------- progress ---------- */
 const ALL=WORLDS.flatMap((w,wi)=>w.lessons.map(l=>({wi,id:l.id,l})));
@@ -83,7 +92,7 @@ let ac;
 function beep(kind){
   if(!S.sound)return;
   try{ac=ac||new AudioContext();ac.resume();const n=ac.currentTime;
-    const f={good:[660,880],bad:[220,180],win:[523,659,784,1047],tap:[520]}[kind];
+    const f={good:[660,880].map(f=>f*(1+Math.min(run?.combo||0,8)*.06)),bad:[220,180],win:[523,659,784,1047],tap:[520]}[kind];
     f.forEach((hz,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz;o.type=kind==="bad"?"triangle":"sine";
       g.gain.setValueAtTime(.09,n+i*.08);g.gain.exponentialRampToValueAtTime(.001,n+i*.08+.2);o.connect(g).connect(ac.destination);o.start(n+i*.08);o.stop(n+i*.08+.21)});
   }catch(e){}
@@ -110,48 +119,74 @@ function mascot(mood="happy",size=96){
 /* ---------- screens ---------- */
 function render(){
   document.documentElement.lang=S.lang;
-  $("#top").innerHTML=`<span class="pill">🔥 ${streak()}</span><span class="pill">✨ ${S.xp} XP</span><button class="pill" data-a="lang">${S.lang==="fr"?"EN":"FR"}</button><button class="pill" data-a="sound" aria-label="${T("Sound","Son")}">${S.sound?"🔊":"🔇"}</button>`;
-  const tabs=[["learn","🗺️",T("Learn","Apprendre")],["practice","🎯",T("Practice","Pratique")],["job","💼",T("Job","Emploi")],["me","👑",T("Me","Moi")]];
+  $("#top").innerHTML=`<span class="pill">🔥 ${streak()}</span><span class="pill">✨ ${S.xp} XP</span><button class="pill" data-a="lang">${S.lang==="fr"?"EN":"FR"}</button><button class="pill" data-a="sound" aria-label="${T("Sound","Son")}" aria-pressed="${S.sound}">${S.sound?"🔊":"🔇"}</button><button class="pill" data-a="tab" data-v="book" aria-label="${T("Handbook","Aide-mémoire")}">🔎</button>`;
+  const tabs=[["learn","🗺️",T("Learn","Apprendre")],["practice","💇",T("Salon","Salon")],["job","💼",T("Job","Emploi")],["me","👑",T("Me","Moi")]];
   $("#nav").innerHTML=tabs.map(([k,i,n])=>`<button data-a="tab" data-v="${k}" class="${tab===k?"on":""}" ${tab===k?'aria-current="page"':""}><b>${i}</b>${n}</button>`).join("");
-  $("#view").innerHTML={learn:learnView,practice:practiceView,job:jobView,me:meView}[tab]();
+  $("#view").innerHTML={learn:learnView,practice:practiceView,job:jobView,me:meView,book:bookView}[tab]();
+  if(tab==="book")search();
 }
+// The one lesson, exam or confirmation that moves her forward now.
+function nextUp(){
+  const redo=examState(0).redo,l=ALL.find(x=>!done(x.id));
+  if(!S.ready){
+    if(redo.length)return["lesson",redo[0],"🔁 "+title(redo[0])];
+    if(S.boss.pamt)return["pledge","","📝 "+T("Confirm you’re ready","Confirme que tu es prête")];
+    if(examOpen(0))return["boss",0,"📝 "+T("PAMT exam","Examen PAMT")];
+  }
+  return l?["lesson",l.id,l.l.icon+" "+t(l.l.t)]:null;
+}
+// Today = review what is due, one step forward, one client.
+function plan(){
+  const n=dueReviews().length,log=today(),up=nextUp();
+  return[n||log.review?["review","","🧠 "+T("Quick review","Révision rapide"),!n]:null,up?[...up,!!log.lesson]:null,["client","","💇 "+T("One client","Une cliente"),!!log.client]].filter(Boolean);
+}
+const todo=()=>plan().find(x=>!x[3]);
+let openW=null; // worlds unfolded on the map; null = just the current one
 function learnView(){
-  const next=ALL.find(x=>!done(x.id));
-  const hi=esc(S.name);
-  const redo=examState(0).redo;
-  const cta=!S.ready&&redo.length?`<button class="btn" data-a="lesson" data-v="${redo[0]}">🔁 ${title(redo[0])}</button>`
-    :!S.ready&&S.boss.pamt?`<button class="btn" data-a="pledge">📝 ${T("Confirm you’re ready","Confirme que tu es prête")}</button>`
-    :!S.ready&&examOpen(0)?`<button class="btn" data-a="boss" data-v="0">📝 ${T("PAMT exam","Examen PAMT")}</button>`
-    :next?`<button class="btn" data-a="lesson" data-v="${next.id}">▶ ${t(next.l.t)}</button>`:`<p>🏆 ${T("All lessons done. Keep sharp in Practice.","Toutes les leçons sont faites. Garde la main.")}</p>`;
-  let h=`<div class="hero">${mascot(S.days.includes(dayKey())?"happy":"wow",80)}<div><h1>${S.name?T("Ready, ","Prête, ")+hi:T("Ready","Prête")}${S.lang==="fr"?" ?":"?"}</h1>${cta}${dueReviews().length?`<button class="btn small ghost" data-a="review">🧠 ${T("Review","Révision")} (${dueReviews().length})</button>`:""}</div></div>
+  const next=ALL.find(x=>!done(x.id)),steps=plan(),now=todo();
+  const at=next?next.wi:-1,open=openW||new Set([at,S.ready?-1:0].filter(i=>i>=0&&(i===at||at<0)));
+  let h=`<div class="hero today">${person({skin:SKINS[1],hair:"#a855f7",root:"#7c3aed",curly:true,style:"even",cape:"#db2777"},now?"happy":"wow",104)}<div><h1>${now?T("Today","Aujourd’hui"):T("Done for today!","C’est fait pour aujourd’hui !")}${S.name?", "+esc(S.name):""}</h1>
+  ${steps.map(x=>`<button class="todo ${x[3]?"ok":x===now?"now":""}" data-a="${x[0]}" data-v="${x[1]}"><i>${x[3]?"✓":""}</i>${x[2]}</button>`).join("")}</div></div>
+  ${now?`<button class="btn wide" data-a="${now[0]}" data-v="${now[1]}">▶ ${S.log.lesson||S.log.review||S.log.client?T("Continue","Continuer"):T("Start","Commencer")}</button>`:`<button class="btn wide ghost" data-a="salon">💇 ${T("Play a full salon day","Jouer une journée au salon")}</button>`}
   <div class="card ready ${S.ready?"ok":""}"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong>
-  <small>${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>(ok?"●":"○")+" "+n).join(" → ")}</small>${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>`;
+  <div class="trail">${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>`<span class="${ok?"ok":""}">${n}</span>`).join("")}</div>${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>`;
   WORLDS.forEach((w,wi)=>{
     const n=w.lessons.filter(l=>done(l.id)).length;
-    h+=`<section style="--w:${w.color}"><header class="world"><span>${w.icon}</span><h2>${t(w.t)}</h2><em>${n}/${w.lessons.length}</em></header><div class="path">`;
+    h+=`<section style="--w:${w.color}"><h2><button class="world" data-a="world" data-v="${wi}" aria-expanded="${open.has(wi)}"><span>${S.boss[w.id]?"🏅":w.icon}</span><b>${t(w.t)}<i class="mini"><i style="width:${n/w.lessons.length*100}%"></i></i></b><em>${n}/${w.lessons.length}</em></button></h2>`;
+    if(!open.has(wi)){h+="</section>";return}
+    h+=`<div class="path">`;
     w.lessons.forEach((l,li)=>{
       const st=S.stars[l.id]||0;
       h+=`<button class="node ${st?"done":next&&next.id===l.id?"open now":"open"}" style="--o:${Math.round(Math.sin(li*1.25)*76)}px" data-a="lesson" data-v="${l.id}"><span class="dot">${l.icon}</span><span class="lbl">${t(l.t)}</span>${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:""}</button>`;
     });
-    const won=S.boss[w.id],open=examOpen(wi),left=toStudy(wi).length,note=won||open?"":left?`🔁 ${left}`:`⏳ ${hm(waitMs(wi))}`;
-    h+=`<button class="node boss ${won?"done":open?"open":"locked"}" data-a="boss" data-v="${wi}"><span class="dot">${won?"🏅":open?"👾":"🔒"}</span><span class="lbl">${wi?T("Test out","Passer le test"):T("PAMT exam","Examen PAMT")}</span>${note?`<span class="st">${note}</span>`:""}</button></div></section>`;
+    const won=S.boss[w.id],can=examOpen(wi),left=toStudy(wi).length,note=won||can?"":left?`🔁 ${left}`:`⏳ ${hm(waitMs(wi))}`;
+    h+=`<button class="node boss ${won?"done":can?"open":"locked"}" data-a="boss" data-v="${wi}"><span class="dot">${won?"🏅":can?"👾":"🔒"}</span><span class="lbl">${wi?T("Test out","Passer le test"):T("PAMT exam","Examen PAMT")}</span>${note?`<span class="st">${note}</span>`:""}</button></div></section>`;
   });
   return h;
 }
+const LAB_TILES=[["foils","🥈","Foils","Papiers"],["elev","📐","Angles","Angles"],["zones","🖌️","Where it goes","Où ça va"],["wheel","🎡","Tone fixer","Reflets"],["lift","🧪","Developer","Révélateur"],["reset","🧼","Station reset","Poste propre"],["rods","➰","Rods","Bigoudis"],["grain","🪒","Shave","Rasage"],["offer","🕵️","Job offers","Offres d’emploi"],["pay","💵","Pay check","Paie"]];
 function practiceView(){
-  const n=S.weak.filter(findGame).length, any=ALL.some(x=>done(x.id));
-  return `<div class="hero">${mascot("happy",72)}<div><h1>${T("Practice","Pratique")}</h1></div></div>
-  <button class="card big" data-a="review" ${dueReviews().length?"":"disabled"}>🧠 ${T("Today’s review","Révision du jour")}<em>${dueReviews().length}</em></button>
-  <button class="card big" data-a="weak" ${n?"":"disabled"}>🩹 ${T("Fix my mistakes","Revoir mes erreurs")}<em>${n}</em></button>
-  <button class="card big" data-a="mix" ${any?"":"disabled"}>🎲 ${T("Random 10","10 au hasard")}</button>
-  <h3>${T("Labs","Labos")}</h3>
-  <button class="card big" data-a="numbers">🧮 ${T("Numbers drill","Défi des chiffres")}</button>
-  <button class="card big" data-a="lab" data-v="offer">🕵️ ${T("Offer inspector","Inspecteur d’offres")}</button>
-  <button class="card big" data-a="lab" data-v="pay">💵 ${T("Pay check","Calcul de paie")}</button>
-  <button class="card big" data-a="lab" data-v="elev">📐 ${T("Cutting angles","Angles de coupe")}</button>
-  <button class="card big" data-a="lab" data-v="wheel">🎡 ${T("Tone fixer","Correction de reflet")}</button>
-  <button class="card big" data-a="lab" data-v="lift">🧪 ${T("Developer mixer","Choix du révélateur")}</button>`;
+  const n=S.weak.filter(findGame).length, any=ALL.some(x=>done(x.id)), due=dueReviews().length;
+  return `${roomView()}
+  <div class="till"><strong>💵 ${S.salon.cash}</strong><span>${T("Days","Journées")} ${S.salon.days}</span><span>${T("Best","Record")} ${S.salon.best}</span></div>
+  <button class="btn wide" data-a="salon">💇 ${T("Open the salon","Ouvrir le salon")}</button>${shopView()}
+  <h3>${T("Hands-on","Avec les mains")}</h3><div class="tiles">${LAB_TILES.map(([v,i,a,b])=>`<button data-a="lab" data-v="${v}"><b>${i}</b>${T(a,b)}</button>`).join("")}</div>
+  <h3>${T("Questions","Questions")}</h3><div class="tiles">
+  <button data-a="numbers"><b>🧮</b>${T("Numbers","Chiffres")}</button>${any?`<button data-a="mix"><b>🎲</b>${T("Random 10","10 au hasard")}</button>`:""}${due?`<button data-a="review"><b>🧠</b>${T("Review","Révision")} (${due})</button>`:""}${n?`<button data-a="weak"><b>🩹</b>${T("My mistakes","Mes erreurs")} (${n})</button>`:""}</div>`;
 }
+/* Handbook: every card of the lessons she has done, searchable. */
+const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f’']/g,"").toLowerCase();
+function bookView(){
+  return `<h1>🔎 ${T("Handbook","Aide-mémoire")}</h1><input id="find" type="search" autocomplete="off" placeholder="${T("bleach, notice, grey…","décolorant, préavis, blancs…")}" aria-label="${T("Search what you learned","Chercher dans ce que tu as appris")}"><div id="res" aria-live="polite"></div>`;
+}
+function search(){
+  const words=plain($("#find").value.trim()).split(/\s+/).filter(Boolean),hit=s=>words.every(w=>plain(s).includes(w));
+  const cards=ALL.filter(x=>done(x.id)).flatMap(x=>x.l.cards.filter(c=>hit([title(x.id),t(c.h),...c.b.map(t)].join(" "))).map(c=>[x,c]));
+  const more=words.length?ALL.filter(x=>!done(x.id)&&hit([title(x.id),...x.l.cards.flatMap(c=>[t(c.h),...c.b.map(t)])].join(" "))).slice(0,4):[];
+  $("#res").innerHTML=(cards.slice(0,40).map(([x,c])=>`<div class="card"><small>${x.l.icon} ${title(x.id)}</small><strong>${c.icon} ${t(c.h)}</strong>${c.b.map(b=>`<p>${t(b)}</p>`).join("")}</div>`).join("")||`<p class="muted">${words.length?T("Nothing learned on that yet.","Rien d’appris là-dessus encore."):T("Finish a lesson and its key points land here.","Termine une leçon : ses points clés arrivent ici.")}</p>`)
+    +(more.length?`<h3>${T("In lessons to come","Dans les leçons à venir")}</h3>${more.map(x=>`<button class="card quest" data-a="lesson" data-v="${x.id}"><b>${x.l.icon}</b>${title(x.id)}</button>`).join("")}`:"");
+}
+document.addEventListener("input",e=>{if(e.target.id==="find")search()});
 const NEEDS_READY=[5,10,11]; // call about PAMT, check the offer, sign
 function jobView(){
   const n=QUESTS.filter((_,i)=>S.quests[i]).length;
@@ -167,12 +202,22 @@ function jobView(){
   ${S.salons.map(s=>{const ph=s.note.match(/\d{3}[\s.-]?\d{3}[\s.-]?\d{4}/);return `<div class="card salon"><div><strong>${esc(s.name)}</strong><small>${esc(s.note)}</small></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<select data-sid="${s.id}" aria-label="${T("Status","Statut")}">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>`}).join("")}
   <h3>${T("Official links","Liens officiels")}</h3>${LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join("")}`;
 }
+// the 10 competencies of the professional standard, in its order; COVERS links each to its lessons
+const SKILLS=[["🤝",["Work with people","Interagir au travail"]],["💬",["Advise clients","Conseiller la clientèle"]],["🧴",["Shampoo & treatments","Shampoing et soins"]],["✂️",["Cut","Couper"]],["💨",["Style","Coiffer"]],["➰",["Change texture","Modifier la texture"]],["🎨",["Change colour","Modifier la couleur"]],["📒",["Admin tasks","Tâches administratives"]],["🧔",["Beard & shave","Barbe et rasage"]],["📊",["Management","Gestion"]]];
+// done = 40%, then 20% more for each review she passes in a row
+const mastery=id=>done(id)?40+20*(S.review[id]?.step||0):0;
+function skill(n){
+  const ids=[...new Set(Object.keys(COVERS).filter(k=>k.startsWith(n+".")).flatMap(k=>COVERS[k].split(" ")))];
+  return[Math.round(ids.reduce((a,id)=>a+mastery(id),0)/ids.length),ids.reduce((m,id)=>mastery(id)<mastery(m)?id:m)];
+}
 function meView(){
   const skips=Object.values(S.exam).reduce((a,e)=>a+(e.skips||0),0), n=ALL.filter(x=>done(x.id)).length, stars=Object.values(S.stars).reduce((a,b)=>a+b,0);
   const badges=[...WORLDS.map(w=>[w.icon,t(w.t),!!S.boss[w.id]]),["🔥",T("7-day streak","7 jours de suite"),streak()>=7],["⭐",T("30 stars","30 étoiles"),stars>=30],["💌",T("Reached out","Premier contact"),!!S.quests[7]],["🎉",T("Hired!","Embauchée !"),!!S.quests[11]]];
   const missions=ALL.filter(x=>done(x.id));
-  return `<div class="hero">${mascot("happy",88)}<div><h1>${t([rank()[1],rank()[2]])}</h1><p>${n}/${ALL.length} ${T("lessons","leçons")} · ${stars} ⭐</p>${skips?`<small class="muted">🔓 ${T("Exam lock skipped","Blocage d’examen levé")} : ${skips}</small>`:""}</div></div>
+  return `<div class="hero">${mascot("happy",72)}<div><h1>${t([rank()[1],rank()[2]])}</h1><p>${n}/${ALL.length} ${T("lessons","leçons")} · ${stars} ⭐</p>${skips?`<small class="muted">🔓 ${T("Exam lock skipped","Blocage d’examen levé")} : ${skips}</small>`:""}</div></div>
   <div class="badges">${badges.map(([i,l,ok])=>`<div class="${ok?"ok":""}"><b>${i}</b>${l}</div>`).join("")}</div>
+  <h3>${T("PAMT skills","Compétences du PAMT")}</h3><p class="muted">${T("Bars fill up when you still know it at review time.","Les barres montent quand tu t’en souviens en révision.")}</p>
+  ${SKILLS.map((k,i)=>{const [pct,low]=skill(i+1);return `<button class="card skill" data-a="lesson" data-v="${low}" aria-label="${t(k[1])}, ${pct} %"><b>${k[0]}</b><span>${t(k[1])}${i>7?` <small>${T("optional","facultative")}</small>`:""}<i class="mini"><i style="width:${pct}%"></i></i></span><em>${pct}%</em></button>`}).join("")}
   <h3>${T("Hands-on missions","Missions pratiques")}</h3>
   ${missions.length?missions.map(x=>`<button class="card quest ${S.missions[x.id]?"ok":""}" data-a="mission" data-v="${x.id}" aria-pressed="${!!S.missions[x.id]}"><b>${S.missions[x.id]?"✅":x.l.icon}</b>${t(x.l.mission)}</button>`).join(""):`<p class="muted">${T("Finish a lesson to unlock one.","Termine une leçon pour en débloquer.")}</p>`}
   <h3>${T("Profile","Profil")}</h3>
@@ -198,7 +243,7 @@ function play(on){
 }
 function startLesson(id){
   const x=ALL.find(a=>a.id===id);if(!x)return;
-  start("lesson",[...x.l.cards.map(c=>({card:c})),...lastSeen(quizzable([x])).slice(0,x.l.ask)],{x});
+  start("lesson",[...x.l.cards.map(c=>({card:c})),...lastSeen(quizzable([x])).slice(0,x.l.ask),...handsStep(id)],{x});
 }
 function quit(){run=null;play(false);render()}
 function openExam(wi){start("lobby",[{lobby:wi}])}
@@ -223,9 +268,10 @@ function step(){
   const s=run.steps[run.i];if(!s)return finish();
   if(s.id)S.seen[s.id]=Date.now();
   const pct=run.i/run.steps.length*100;
-  $("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:${pct}%"></i></div><span>${run.kind==="boss"?`${run.i+1}/${run.total}`:run.combo>1?"⚡"+run.combo:""}</span></div><div id="stage" tabindex="-1"></div><div id="foot" aria-live="polite"></div>`;
+  $("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:${pct}%"></i></div><span>${run.kind==="boss"?`${run.i+1}/${run.total}`:run.combo>1?"⚡"+run.combo:""}</span></div><div id="stage" class="${s.card||s.g?.type==="tf"?"mid":""}" tabindex="-1"></div><div id="foot" aria-live="polite"></div>`;
   $("#play").scrollTop=0;
-  if(s.card)showCard(s.card);else if(s.pledge)showPledge();else if(s.lobby!==undefined)showLobby(s.lobby);else if(s.bypass!==undefined)showBypass(s.bypass);else if(s.x)showExam(s);else GAMES[s.g.type](s.g);
+  if(s.after&&!s.after.served)return next();
+  if(s.card)showCard(s.card);else if(s.hello)hello();else if(s.play)s.play();else if(s.after)HANDS.reset({blade:s.after.key==="shave"});else if(s.pledge)showPledge();else if(s.lobby!==undefined)showLobby(s.lobby);else if(s.bypass!==undefined)showBypass(s.bypass);else if(s.x)showExam(s);else GAMES[s.g.type](s.g);
   $("#stage").focus({preventScroll:true});
 }
 function next(){run.i++;step()}
@@ -272,11 +318,12 @@ function footer(html){$("#foot").innerHTML=html}
 function showCard(card){
   let n=1;
   const draw=()=>{
-    $("#stage").innerHTML=`<div class="lcard"><div class="icon">${card.icon}</div><h2>${t(card.h)}</h2>${card.b.slice(0,n).map(b=>`<p>${t(b)}</p>`).join("")}</div>`;
+    $("#stage").innerHTML=`<div class="lcard">${card.art?`<div class="art">${card.art()}</div>`:`<div class="icon">${card.icon}</div>`}<h2>${t(card.h)}</h2>${card.b.slice(0,n).map(b=>`<p>${t(b)}</p>`).join("")}</div>`;
     footer(`<button class="btn wide" id="go">${n<card.b.length?T("Show more","La suite"):T("Got it","Compris")}</button>`);
     $("#go").onclick=()=>{beep("tap");if(n<card.b.length){n++;draw()}else next()};
   };
   draw();
+  $("#stage").onclick=()=>$("#go").click(); // the whole card is the button, not just the bottom bar
 }
 // Every game ends here. A miss is re-queued so she sees it again before finishing.
 function answer(ok,why){
@@ -285,7 +332,8 @@ function answer(ok,why){
     if(s.id&&run.kind==="weak")S.weak=S.weak.filter(x=>x!==s.id);
   }else{run.combo=0;run.mistakes++;beep("bad");run.missed?.add(s.lesson);
     if(s.id&&!S.weak.includes(s.id))S.weak.push(s.id);
-    if(!s.retry)run.steps.push({...s,retry:true});
+    if(s.c&&s.g)s.c.slips++; // salon: craft slips cost stars
+    if(run.kind!=="salon"&&!s.retry)run.steps.push({...s,retry:true});
   }
   save();
   $("#stage").classList.add("answered");
@@ -303,7 +351,7 @@ function choices(prompt,options,why,correct){
 const opts=a=>shuffle(a.map((v,i)=>({label:t(v),ok:i===0})));
 const GAMES={
   mc:g=>choices(`<h2 class="q">${t(g.q)}</h2>`,opts(g.a),g.why),
-  client:g=>choices(`<div class="client"><span>👩🏽‍🦱</span><p>${t(g.q)}</p></div><h3>${T("You say…","Tu réponds…")}</h3>`,opts(g.a),g.why),
+  client:g=>choices(`<div class="client">${extra()}<p>${t(g.q)}</p></div><h3>${T("You say…","Tu réponds…")}</h3>`,opts(g.a),g.why),
   tf:g=>choices(`<div class="lcard"><div class="icon">🤔</div><h2>${t(g.q)}</h2></div>`,[{label:"👍 "+T("True","Vrai"),ok:g.v},{label:"👎 "+T("False","Faux"),ok:!g.v}],g.why),
   order:g=>{
     let pool=shuffle(g.items.map((v,i)=>i));if(pool.every((v,i)=>v===i))pool.reverse();
@@ -353,20 +401,13 @@ const GAMES={
       answer(ok,g.why);
     };
   },
-  lab:g=>GEN[g.lab]?GAMES.mc(GEN[g.lab]()):LABS[g.lab]()
+  lab:g=>GEN[g.lab]?GAMES.mc(GEN[g.lab]()):(HANDS[g.lab]||LABS[g.lab])(g.arg)
 };
 
 /* ---------- labs ---------- */
 const LEVEL_HEX=["#0d0a09","#1b120e","#2d1c13","#43291a","#5c3820","#7a4a26","#9c6631","#bd8a45","#d8ae66","#ecd093","#f7e8bd"];
 // degrees of elevation -> the cut it builds
 const CUTS={0:["One-length bob","Carré longueur égale"],45:["Graduated bob (weight stacked low)","Carré gradué (poids en bas)"],90:["Even layers all over","Dégradé uniforme"],180:["Long layers, length kept","Longues couches, longueur gardée"]};
-const headSvg=deg=>{
-  const rad=(deg-90)*Math.PI/180;
-  const strands=[[82,37],[92,60],[82,83]].map(([x,y])=>`<path d="M${x} ${y}l${(Math.cos(-rad)*55).toFixed(1)} ${(Math.sin(-rad)*55).toFixed(1)}"/>`).join("");
-  const shape={0:"M45 60Q40 20 90 20T135 60V120H112V70H68V120H45Z",45:"M45 60Q40 20 90 20T135 60Q140 100 118 108L108 72H72L62 108Q40 100 45 60Z",90:"M50 60Q45 25 90 22T130 60Q136 82 124 96L108 70H72L56 96Q44 82 50 60Z",180:"M48 60Q44 20 90 20T132 60L146 165L112 140L108 72H72L68 140L34 165Z"}[deg];
-  return `<svg viewBox="0 0 320 180" class="head" role="img" aria-label="${deg}°"><path d="${shape}" fill="#7c3aed"/><ellipse cx="90" cy="70" rx="26" ry="32" fill="#f3c7a6"/><circle cx="81" cy="66" r="3"/><circle cx="99" cy="66" r="3"/><path d="M82 84q8 6 16 0" stroke="#000" fill="none" stroke-width="2"/>
-  <g transform="translate(130 25)"><circle cx="60" cy="60" r="32" fill="#f3c7a6"/><g stroke="#c084fc" stroke-width="4" stroke-linecap="round">${strands}</g><text x="60" y="150" text-anchor="middle" fill="currentColor" font-size="20">${deg}°</text></g></svg>`;
-};
 // [fine versions, red flags, the rule]
 const OFFER=[
   [[["28 h a week","28 h par semaine"],["35 h a week","35 h par semaine"],["24 h a week","24 h par semaine"]],[["12 h a week","12 h par semaine"],["16 h a week","16 h par semaine"]],["Under 21 h of PAMT tasks: no tax credit.","Sous 21 h de tâches PAMT : pas de crédit d’impôt."]],
@@ -388,25 +429,16 @@ const LABS={
     choices(`<h2 class="q">${T(`Your week: ${hours} h at ${money(rate)}. Gross pay before tips?`,`Ta semaine : ${hours} h à ${money(rate)}. Paie brute avant pourboires ?`)}</h2>`,
       shuffle([gross,...wrong].map((n,i)=>({label:money(n),ok:i===0}))),[hours>40?`40 h regular + ${hours-40} h at 1.5×.`:`${hours} × ${money(rate)}.`,hours>40?`40 h normales + ${hours-40} h à 1,5×.`:`${hours} × ${money(rate)}.`]);
   },
-  elev(){
-    const degs=[0,45,90,180],target=any(degs);let cur=target===0?90:0;
-    $("#stage").innerHTML=`<h2 class="q">${T("Client wants:","La cliente veut :")} ${t(CUTS[target])}</h2><div id="viz"></div><input type="range" id="rng" min="0" max="3" step="1" value="${degs.indexOf(cur)}" aria-label="${T("Elevation","Élévation")}"><p id="cap" class="muted"></p>`;
-    // the caption would give the answer away, so it only appears once she commits
-    const paint=()=>{$("#viz").innerHTML=headSvg(cur)};paint();
-    $("#rng").oninput=e=>{cur=degs[e.target.value];paint();beep("tap")};
-    footer(`<button class="btn wide" id="go">${T("Cut!","Coupe !")}</button>`);
-    $("#go").onclick=()=>{$("#cap").textContent=t(CUTS[cur]);$("#rng").disabled=true;answer(cur===target,[`${target}° → ${CUTS[target][0]}`,`${target}° → ${CUTS[target][1]}`])};
-  },
-  wheel(){
+  wheel(arg){
     const colors=[["Red","Rouge","#ef4444"],["Orange","Orange","#f97316"],["Yellow","Jaune","#facc15"],["Green","Vert","#22c55e"],["Blue","Bleu","#3b82f6"],["Violet","Violet","#8b5cf6"]];
-    const bad=any([0,1,2,3]),good=(bad+3)%6;
+    const bad=arg??any([0,1,2,3]),good=(bad+3)%6;
     const seg=i=>{const a=(i*60-120)*Math.PI/180,b=(i*60-60)*Math.PI/180;return `M0 0L${100*Math.cos(a)} ${100*Math.sin(a)}A100 100 0 0 1 ${100*Math.cos(b)} ${100*Math.sin(b)}Z`};
     $("#stage").innerHTML=`<h2 class="q">${T("Her hair pulls too","Ses cheveux tirent trop vers le")} <span style="color:${colors[bad][2]}">${t(colors[bad]).toLowerCase()}</span>. ${T("Which tone cancels it?","Quel reflet l’annule ?")}</h2>
     <svg class="wheel" viewBox="-105 -105 210 210">${colors.map((c,i)=>{const a=(i*60-90)*Math.PI/180;return `<g data-i="${i}" role="button" tabindex="0" aria-label="${t(c)}"><path d="${seg(i)}" fill="${c[2]}"/><text x="${66*Math.cos(a)}" y="${66*Math.sin(a)+4}" text-anchor="middle">${t(c)}</text></g>`}).join("")}</svg>`;
     let over=false;
     $("#stage").querySelectorAll("g[data-i]").forEach(el=>el.onclick=el.onkeydown=e=>{
       if(over||(e.type==="keydown"&&e.key!=="Enter"&&e.key!==" "))return;over=true;
-      answer(+el.dataset.i===good,[`${colors[good][0]} cancels ${colors[bad][0].toLowerCase()} (opposites).`,`Le ${colors[good][1].toLowerCase()} annule le ${colors[bad][1].toLowerCase()} (opposés).`]);
+      el.classList.add(+el.dataset.i===good?"yes":"no");answer(+el.dataset.i===good,[`${colors[good][0]} cancels ${colors[bad][0].toLowerCase()} (opposites).`,`Le ${colors[good][1].toLowerCase()} annule le ${colors[bad][1].toLowerCase()} (opposés).`]);
     });
   },
   lift(){
@@ -427,6 +459,7 @@ function finish(){
     const stars=mistakes===0?3:mistakes<=2?2:1;S.stars[x.id]=Math.max(stars,S.stars[x.id]||0);
     head=T("Lesson complete!","Leçon réussie !");
     if(!S.review[x.id])planReview(x.id,0);
+    touchDay("lesson");
     // a missed exam topic is cleared by doing its lesson properly, not by clicking through
     for(const e of Object.values(S.exam))if(e.redo.includes(x.id)){
       if(mistakes<=1)e.redo=e.redo.filter(id=>id!==x.id);
@@ -447,12 +480,31 @@ function finish(){
   }else if(kind==="review"){
     // right: a longer gap; wrong: back tomorrow
     for(const id of run.ids)run.missed.has(id)?planReview(id,0):planReview(id,Math.min(3,S.review[id].step+1));
+    touchDay("review");
     head=T("Review done!","Révision terminée !");
     extra=run.missed.size?`<h3>${T("Worth another look","À revoir")}</h3>${studyList([...run.missed])}`:"";
+  }else if(kind==="salon"){
+    const cash=run.cs.reduce((a,c)=>a+c.pay,0),off=run.cs.filter(c=>c.stars<3);win=run.cs.some(c=>c.stars>1);
+    S.salon.cash+=cash;if(run.cs.length>1){S.salon.days++;S.salon.best=Math.max(S.salon.best,cash)}
+    touchDay("client");
+    head=run.cs.length>1?T("Closing time!","On ferme !"):T("Client done!","Cliente terminée !");
+    const learn=[...new Set(off.flatMap(c=>c.s.teach.slice(0,2)))].slice(0,3);
+    extra=`<p class="cash">💵 +${cash}</p>${run.cs.map(c=>`<div class="card salon"><span>${c.s.icon}</span><div><strong>${c.name}</strong><small>${t(c.risk?c.risk.why:c.s.name)}</small></div><b class="st">${"★".repeat(c.stars)}${"☆".repeat(3-c.stars)}</b></div>`).join("")}${learn.length?`<h3>${T("Worth another look","À revoir")}</h3>${studyList(learn)}`:""}`;
   }else head=T("Practice done!","Pratique terminée !");
-  run.over=true;touchDay();
+  run.over=true;touchDay(run.kind==="boss"&&"lesson");
+  const now=todo(); // carry straight on with today's plan
+  if(!cta&&now&&["lesson","review"].includes(kind)||!cta&&kind==="salon"&&run.cs.length===1&&now)cta=`<button class="btn wide" data-a="${now[0]}" data-v="${now[1]}">${T("Next:","Ensuite :")} ${now[2]}</button>`;
   if(win){beep("win");confetti()}
-  $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",140)}<h1>${head}</h1><p>${run.xp?`+${run.xp} XP · `:""}🔥 ${streak()}</p>${extra}${cta}<button class="btn wide ${cta?"ghost":""}" data-a="quit">${T("Continue","Continuer")}</button></div>`;
+  $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",140)}<h1>${head}</h1><p>${run.xp?`+${run.xp} XP · `:""}🔥 ${streak()}</p>${extra}${cta}<button class="btn wide ${cta?"ghost":""}" data-a="quit">${cta?T("Home","Accueil"):T("Continue","Continuer")}</button></div>`;
+}
+// first launch: language, name, go
+function hello(){
+  $("#stage").innerHTML=`<div class="after">${person({skin:SKINS[1],hair:"#a855f7",root:"#7c3aed",curly:true,style:"even",cape:"#db2777"},"wow",190)}<h1>Salon30</h1><p class="muted">${T("From zero to hired, a few minutes a day.","De zéro à embauchée, quelques minutes par jour.")}</p>
+  <div class="lang">${[["en","English"],["fr","Français"]].map(([k,n])=>`<button class="opt ${S.lang===k?"sel":""}" data-l="${k}" aria-pressed="${S.lang===k}">${n}</button>`).join("")}</div><input id="who" maxlength="60" autocomplete="given-name" value="${esc(S.name)}" placeholder="${T("Your first name","Ton prénom")}" aria-label="${T("Your first name","Ton prénom")}"></div>`;
+  footer(`<button class="btn wide" id="go">${T("Let’s go","C’est parti")}</button>`);
+  const keep=()=>{S.name=$("#who").value.trim()};
+  $("#stage").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{keep();S.lang=b.dataset.l;document.documentElement.lang=S.lang;hello()});
+  $("#go").onclick=()=>{keep();S.hi=true;save();history.back()};
 }
 function pledge(){
   if(!S.boss.pamt||examState(0).redo.length)return openExam(0);
@@ -474,6 +526,10 @@ function openExt(u){const b=window.Capacitor?.Plugins?.Browser;if(b)b.open({url:
 async function copy(text){try{await navigator.clipboard.writeText(text);toast(T("Copied!","Copié !"))}catch(e){toast(T("Select the text and copy it","Sélectionne le texte et copie-le"))}}
 const ACT={
   tab:v=>{tab=v;scrollTo(0,0)},
+  world:v=>{openW=openW||new Set([...document.querySelectorAll(".world[aria-expanded=true]")].map(b=>+b.dataset.v));openW.has(+v)?openW.delete(+v):openW.add(+v)},
+  salon:()=>startSalon(3),
+  client:()=>startSalon(1),
+  buy:v=>{const d=DECOR[v];if(S.salon.items.includes(+v)||S.salon.cash<d[1])return;S.salon.cash-=d[1];S.salon.items.push(+v);save();beep("win");confetti(30)},
   lang:()=>{S.lang=S.lang==="fr"?"en":"fr";save()},
   sound:()=>{S.sound=!S.sound;save()},
   lesson:startLesson,
@@ -529,10 +585,19 @@ addEventListener("popstate",()=>{
     if(!confirm(T("Leave the exam? It counts as a failed attempt.","Quitter l’examen ? Ça compte comme un échec."))){history.pushState({run:1},"");return}
     tab="learn";
   }
+  if(!S.hi){S.hi=true;save()}
   quit();
+  if(stale)location.reload();
 });
 // refresh the exam countdown when she comes back to the app
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!run&&tab==="learn")render()});
 render();
 syncWidget();
-if("serviceWorker" in navigator&&!window.Capacitor)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+if(!S.hi)start("hello",[{hello:true}]);
+// A new version installs in the background, then shows at the next quiet moment, never in the middle of a lesson.
+let stale=false;
+if("serviceWorker" in navigator&&!window.Capacitor&&location.protocol!=="file:"){
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had)return;if(run)stale=true;else location.reload()});
+  addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{}));
+}

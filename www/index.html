@@ -36,7 +36,7 @@ em{font-style:normal;color:var(--mute);font-weight:700}
 .open .dot{background:var(--card);border:4px solid var(--w)}
 .now .dot{animation:pulse 1.4s infinite}
 @keyframes pulse{50%{transform:scale(1.12)}}
-.locked{opacity:.45}.lbl{font-weight:800;font-size:13px}.st{color:#fbbf24;letter-spacing:2px}
+.locked{opacity:.45}.lbl{position:relative;z-index:1;margin-top:6px;font-weight:800;font-size:13px}.st{color:#fbbf24;letter-spacing:2px}
 .boss .dot{border-radius:20px}
 .card{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin:8px 0;color:inherit;text-decoration:none}
 .big{font-weight:900;font-size:17px}.big em{float:right}.card:disabled{opacity:.45}
@@ -74,7 +74,7 @@ form input,textarea{width:100%;margin-bottom:8px}
 .shake{animation:shake .35s;border-color:var(--no)}@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 .match{display:grid;grid-template-columns:1fr 1fr;gap:10px}.match div{display:flex;flex-direction:column;gap:10px}.match .opt{flex:1;font-size:14px}
 #seq{padding-left:24px}#seq li{background:#14453c;border-radius:12px;padding:9px 12px;margin-bottom:6px;animation:in .2s}
-.client{display:flex;gap:10px;align-items:flex-start}.client span{font-size:52px}.client p{background:#fff;color:#1f1235;border-radius:4px 20px 20px;padding:14px;margin:6px 0;font-weight:700}
+.client{display:flex;gap:10px;align-items:flex-start}.client .person{flex:none}.client p{background:#fff;color:#1f1235;border-radius:4px 20px 20px;padding:14px;margin:6px 0;font-weight:700}
 .fb{display:flex;gap:10px;align-items:center;border-radius:16px;padding:10px 12px;margin-bottom:12px}.fb strong,.fb span{display:block}
 .fb.good{background:#14453c}.fb.bad{background:#4c1d34}
 .head{width:100%;max-height:220px}
@@ -87,6 +87,32 @@ input[type=range]{width:100%;margin:0;accent-color:var(--pink);height:40px;paddi
 .cf{position:fixed;top:-10px;width:9px;height:14px;z-index:40;pointer-events:none;animation:fall 1.7s ease-in forwards}
 @keyframes fall{to{transform:translate(var(--x),105vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.hero.today{align-items:flex-end;margin-bottom:12px}.today .person{flex:none;margin-bottom:-8px}.today>div{flex:1;min-width:0}
+.todo{display:flex;gap:9px;align-items:center;width:100%;background:none;border:0;text-align:left;padding:7px 0;font-weight:700;color:var(--mute)}.todo i{flex:none;width:22px;height:22px;border:2px solid var(--line);border-radius:50%;font:900 13px/19px system-ui;text-align:center}
+.todo.now{color:#fff}.todo.now i{border-color:var(--pink)}.todo.ok i{background:var(--ok);border-color:var(--ok);color:#052e23}
+.trail{display:flex;gap:6px;margin-top:8px}.trail span{flex:1;border-top:5px solid var(--line);padding-top:4px;font-size:12px;font-weight:700;color:var(--mute)}.trail .ok{border-color:var(--ok);color:var(--ink)}
+button.world{width:100%;text-align:left;margin:12px 0 0;font-size:17px}.world b{flex:1}.mini{display:block;height:7px;border-radius:9px;background:#0006;overflow:hidden;margin-top:7px}.mini i{display:block;height:100%;background:var(--w,var(--ok));border-radius:9px}
+.person{display:block;overflow:visible}.eyes{animation:blink 4.2s infinite;transform-origin:100px 97px}@keyframes blink{0%,95%,100%{transform:none}97%{transform:scaleY(.1)}}
+#stage.mid{display:flex;flex-direction:column;justify-content:center}#stage>.lcard+.opts{margin-top:14px}
+.art{display:grid;place-items:center;margin-bottom:14px}.arts{display:flex;align-items:center;justify-content:center;gap:10px;width:100%}.arts .head{width:62%}
+.strip{display:flex;width:100%;border-radius:14px;overflow:hidden;margin:8px 0}.strip i{flex:1;height:64px;font:900 13px/108px system-ui;text-align:center;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000}
+#viz{touch-action:none;cursor:grab}#cap{text-align:center;font-weight:800;min-height:24px}.head{max-height:270px;display:block;margin:auto}
+.zones g[role]{cursor:pointer}.zones text{fill:#fff;font-size:13px;font-weight:900;paint-order:stroke;stroke:#000a;stroke-width:4px;pointer-events:none}.zones path{transition:fill .25s}.zones .dim{opacity:.55}.zones .yes path{stroke:var(--ok);stroke-width:4}
+.wheel .yes path{stroke:#fff;stroke-width:6}.wheel .no{opacity:.45}
+.foils{display:flex;gap:8px;margin:14px 0}.foil{flex:1;min-width:0;border:2px solid #94a3b8;border-radius:14px;background:linear-gradient(120deg,#e2e8f0,#94a3b8 50%,#e2e8f0);color:#160d29;padding:8px 4px;display:grid;gap:6px;justify-items:center;font-size:20px}.foil i{width:100%;height:150px;border-radius:8px;transition:background .5s}.foil b{font-size:18px}.foil.ok{border-color:var(--ok)}.foil.bad{border-color:var(--no)}.foil:disabled{opacity:.7}
+.kit,.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tool,.tiles button,.checks button,.shop button{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 6px;font-size:13px;font-weight:800;text-align:center}.tool b,.tiles b,.shop b{display:block;font-size:34px}.tool svg{position:absolute;inset:6px 18px 24px;pointer-events:none}.tool u{position:absolute;top:4px;right:8px;text-decoration:none}.tool small{font-size:12px}.tool.gone{opacity:.25;transform:scale(.85);transition:.25s}#steps{margin-top:8px}
+.tiles button:active,.checks button:active{transform:scale(.96)}
+.picrow{display:flex;align-items:center;gap:14px}
+.seat{display:flex;align-items:flex-end;gap:4px}.seat .person{flex:none}.bubble{background:#fff;color:#1f1235;border-radius:20px 20px 20px 4px;padding:12px 14px;margin-bottom:34px;font-weight:700;animation:in .3s}.bubble p{margin:2px 0}.bubble small{color:#6b4bb0}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.checks b{display:block;font-size:24px}.checks [aria-pressed=true]{border-color:var(--vio);background:#38246b}#finds p{margin:8px 0 0;padding:9px 12px;background:var(--card);border-radius:12px;animation:in .2s}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px}.plans .opt{font-size:14px;padding:12px}.plans b{font-size:20px}
+.after{display:grid;justify-items:center;text-align:center;gap:10px}.after .bubble{margin:0;border-radius:20px}.after input{text-align:center}.ba{display:flex;align-items:center;gap:6px;font-size:28px}.cash{font-size:26px;font-weight:900;color:var(--ok);margin:0}
+.lang{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.lang .opt{text-align:center}#who,#find{width:100%;font-size:18px;padding:13px}
+.room{position:relative;height:210px;border-radius:24px;overflow:hidden;background:linear-gradient(#4c2a7a 72%,#2a1748 72%);border:2px solid var(--line)}.room svg{position:absolute;height:176px;left:50%;bottom:14px;transform:translateX(-50%)}.room>b{position:absolute;left:14px;top:10px}.room span{position:absolute;font-size:40px;animation:pop .4s}@keyframes pop{from{transform:scale(0)}}
+.d0{left:6%;bottom:18px}.d1{right:8%;top:26px}.d2{left:12%;top:40px}.d3{right:4%;bottom:12px;font-size:58px!important}.d4{left:24%;bottom:14px}.d5{right:30%;top:8px;font-size:26px!important}.d6{right:24%;bottom:6px;font-size:32px!important}.d7{left:27%;top:92px;font-size:30px!important}
+.till{display:flex;justify-content:space-between;align-items:center;padding:10px 6px;color:var(--mute);font-weight:700}.till strong{color:var(--ok);font-size:22px}.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.shop button:disabled{opacity:.5}
+.skill{display:flex;align-items:center;gap:12px}.skill>b{font-size:22px}.skill span{flex:1;font-weight:700}.skill small{color:var(--mute);font-weight:400}#res .card strong{display:block}#res .card p{margin:4px 0 0}#res .card small{color:var(--mute)}
+.phead button,.pill{min-height:44px}.pill{display:grid;place-items:center}.art .head{max-height:200px}#stage>.head+.opts{margin-top:16px}#view>.btn.wide{margin:0 0 16px}
 </style>
 </head>
 <body>
@@ -98,6 +124,7 @@ input[type=range]{width:100%;margin:0;accent-color:var(--pink);height:40px;paddi
 <script src="./content.js"></script>
 <script src="./more.js"></script>
 <script src="./exam.js"></script>
+<script src="./salon.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

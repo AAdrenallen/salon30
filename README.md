@@ -2,7 +2,11 @@
 
 Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. English / French, works offline.
 
-- **Learn:** 50 lessons in 6 worlds starting with a PAMT briefing, mini-games, 5 interactive labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
+- **Learn:** 50 lessons in 6 worlds starting with a PAMT briefing, mini-games, 10 hands-on labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
+- **Today:** the home card lines up review, the next lesson or exam, and one client, behind one button.
+- **Salon** (`www/salon.js`): clients arrive, she checks skin, strand and history, then starts, tests first, refuses or refers, does the hands-on part and lives with the result. Every risk comes from a lesson. The money is play money and buys decor.
+- **Handbook** (magnifier): searches the key points of finished lessons.
+- **PAMT skills** (Me): progress on each of the standard's 10 competencies; reviews fill the bars.
 - **PAMT gate:** briefing, exam and a consent checklist unlock the sign-up quests.
 - **Exams** (`www/exam.js`): their own bank of 272 questions, never used in lessons or practice, plus 9 number generators shared with practice. One question per concept, unseen variants first, shuffled, no answers shown.
   PAMT needs 18/20, other test-outs 80%. A fail means redoing the missed lessons (1 mistake at most each) and waiting 4 h, then 20 h after later fails. Leaving counts as a fail. Missed PAMT topics must be redone even after a pass.
@@ -12,7 +16,7 @@ Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. Englis
   Review brings finished lessons back after 1, 3, 7, then 21 days; a miss brings the lesson back the next day.
 - **Job:** 12 quests, copy-ready French scripts, salon tracker, official links.
 
-Content lives in `www/content.js`; each exam question quotes the lesson line that teaches it, and the test fails if that line disappears. Test: `npm test` (needs Playwright installed globally: `NODE_PATH=$(npm root -g)`).
+Content lives in `www/content.js`; each exam question quotes the lesson line that teaches it, and the test fails if that line disappears. **After any change in `www/`, run `node tools/check.js --stamp`**: it tests everything and writes a new version into `sw.js`, which is how installed copies learn there is an update. Test only: `npm test` (needs Playwright installed globally: `NODE_PATH=$(npm root -g)`).
 
 `signing/debug.keystore` is a public sideloading key so updates install over the old app. Never use it for a store release.
 

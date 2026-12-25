@@ -1,41 +1,21 @@
-const CACHE_NAME = 'salon30-v7';
-const ASSETS = [
-  './',
-  './index.html',
-  './content.js',
-  './more.js',
-  './exam.js',
-  './app.js',
-  './manifest.json',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
-];
+// The name carries a hash of the files: tools/check.js --stamp rewrites it, so each release is one whole, matching set.
+const VERSION = '5526db7df6';
+// One origin can host several copies (site and preview): each folder owns only its caches.
+const MINE = `salon30|${new URL(self.registration.scope).pathname}|`;
+const ASSETS = ['./', './index.html', './content.js', './more.js', './exam.js', './salon.js', './app.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
-  );
+  // skip the browser's HTTP cache, or a release could mix old and new files
+  event.waitUntil(caches.open(MINE + VERSION).then(c => c.addAll(ASSETS.map(a => new Request(a, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith(MINE) && k !== MINE + VERSION) || /^salon30-v\d+$/.test(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// Network first so a new release is never half-stale; the cache is the offline fallback.
+// Cache first: opens at once, even offline. New versions arrive through a new service worker.
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-  event.respondWith(
-    fetch(req).then(res => {
-      if (res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then(c => c.put(req, copy));
-      }
-      return res;
-    }).catch(() => caches.match(req).then(r => r || Response.error()))
-  );
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
+  event.respondWith(caches.open(MINE + VERSION).then(c => c.match(req, {ignoreSearch: true})).then(hit => hit || fetch(req)));
 });
