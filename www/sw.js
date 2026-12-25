@@ -1,5 +1,5 @@
 // The name carries a hash of the files: tools/check.js --stamp rewrites it, so each release is one whole, matching set.
-const VERSION = '5526db7df6';
+const VERSION = '2f1abe18a3';
 // One origin can host several copies (site and preview): each folder owns only its caches.
 const MINE = `salon30|${new URL(self.registration.scope).pathname}|`;
 const ASSETS = ['./', './index.html', './content.js', './more.js', './exam.js', './salon.js', './app.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];

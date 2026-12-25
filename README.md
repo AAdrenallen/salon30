@@ -22,6 +22,7 @@ Content lives in `www/content.js`; each exam question quotes the lesson line tha
 
 ## Get it on her phone
 Push to `main`: GitHub Actions publishes `Salon30.apk` under Releases → `latest-apk`.
+Put `[preview only]` in the last commit message to update the web preview without a new APK.
 **First update from v3 only:** uninstall the old app first (it was signed with a different key).
 
 ## Option B: Zero-Install Shareable Link (Works on Android + iPhone)

@@ -188,6 +188,10 @@ function search(){
 }
 document.addEventListener("input",e=>{if(e.target.id==="find")search()});
 const NEEDS_READY=[5,10,11]; // call about PAMT, check the offer, sign
+// long sections stay folded; the set remembers what she opened across re-renders
+const opened=new Set();
+const fold=(id,title,body)=>`<details class="fold" data-fold="${id}" ${opened.has(id)?"open":""}><summary>${title}</summary>${body}</details>`;
+document.addEventListener("toggle",e=>{const k=e.target.dataset?.fold;if(k)e.target.open?opened.add(k):opened.delete(k)},true);
 function jobView(){
   const n=QUESTS.filter((_,i)=>S.quests[i]).length;
   const sts={to_contact:T("To contact","À contacter"),messaged:T("Messaged","Écrit"),visited:T("Visited","Visité"),trial:T("Trial","Essai"),offer:T("Offer! 🎉","Offre ! 🎉")};
@@ -200,7 +204,7 @@ function jobView(){
   <h3>${T("My salons","Mes salons")}</h3>
   <form id="addSalon" class="card"><input name="n" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" maxlength="180" placeholder="${T("Phone or note","Téléphone ou note")}" aria-label="${T("Phone or note","Téléphone ou note")}"><button class="btn small">+ ${T("Add","Ajouter")}</button></form>
   ${S.salons.map(s=>{const ph=s.note.match(/\d{3}[\s.-]?\d{3}[\s.-]?\d{4}/);return `<div class="card salon"><div><strong>${esc(s.name)}</strong><small>${esc(s.note)}</small></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<select data-sid="${s.id}" aria-label="${T("Status","Statut")}">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>`}).join("")}
-  <h3>${T("Official links","Liens officiels")}</h3>${LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join("")}`;
+  ${fold("links",T("Official links","Liens officiels"),LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join(""))}`;
 }
 // the 10 competencies of the professional standard, in its order; COVERS links each to its lessons
 const SKILLS=[["🤝",["Work with people","Interagir au travail"]],["💬",["Advise clients","Conseiller la clientèle"]],["🧴",["Shampoo & treatments","Shampoing et soins"]],["✂️",["Cut","Couper"]],["💨",["Style","Coiffer"]],["➰",["Change texture","Modifier la texture"]],["🎨",["Change colour","Modifier la couleur"]],["📒",["Admin tasks","Tâches administratives"]],["🧔",["Beard & shave","Barbe et rasage"]],["📊",["Management","Gestion"]]];
@@ -216,13 +220,13 @@ function meView(){
   const missions=ALL.filter(x=>done(x.id));
   return `<div class="hero">${mascot("happy",72)}<div><h1>${t([rank()[1],rank()[2]])}</h1><p>${n}/${ALL.length} ${T("lessons","leçons")} · ${stars} ⭐</p>${skips?`<small class="muted">🔓 ${T("Exam lock skipped","Blocage d’examen levé")} : ${skips}</small>`:""}</div></div>
   <div class="badges">${badges.map(([i,l,ok])=>`<div class="${ok?"ok":""}"><b>${i}</b>${l}</div>`).join("")}</div>
-  <h3>${T("PAMT skills","Compétences du PAMT")}</h3><p class="muted">${T("Bars fill up when you still know it at review time.","Les barres montent quand tu t’en souviens en révision.")}</p>
-  ${SKILLS.map((k,i)=>{const [pct,low]=skill(i+1);return `<button class="card skill" data-a="lesson" data-v="${low}" aria-label="${t(k[1])}, ${pct} %"><b>${k[0]}</b><span>${t(k[1])}${i>7?` <small>${T("optional","facultative")}</small>`:""}<i class="mini"><i style="width:${pct}%"></i></i></span><em>${pct}%</em></button>`}).join("")}
-  <h3>${T("Hands-on missions","Missions pratiques")}</h3>
-  ${missions.length?missions.map(x=>`<button class="card quest ${S.missions[x.id]?"ok":""}" data-a="mission" data-v="${x.id}" aria-pressed="${!!S.missions[x.id]}"><b>${S.missions[x.id]?"✅":x.l.icon}</b>${t(x.l.mission)}</button>`).join(""):`<p class="muted">${T("Finish a lesson to unlock one.","Termine une leçon pour en débloquer.")}</p>`}
+  ${fold("skills",T("PAMT skills","Compétences du PAMT"),`<p class="muted">${T("Bars fill up when you still know it at review time.","Les barres montent quand tu t’en souviens en révision.")}</p>
+  ${SKILLS.map((k,i)=>{const [pct,low]=skill(i+1);return `<button class="card skill" data-a="lesson" data-v="${low}" aria-label="${t(k[1])}, ${pct} %"><b>${k[0]}</b><span>${t(k[1])}${i>7?` <small>${T("optional","facultative")}</small>`:""}<i class="mini"><i style="width:${pct}%"></i></i></span><em>${pct}%</em></button>`}).join("")}`)}
+  ${fold("missions",`${T("Hands-on missions","Missions pratiques")} ${missions.filter(x=>S.missions[x.id]).length}/${missions.length}`,
+    missions.length?missions.map(x=>`<button class="card quest ${S.missions[x.id]?"ok":""}" data-a="mission" data-v="${x.id}" aria-pressed="${!!S.missions[x.id]}"><b>${S.missions[x.id]?"✅":x.l.icon}</b>${t(x.l.mission)}</button>`).join(""):`<p class="muted">${T("Finish a lesson to unlock one.","Termine une leçon pour en débloquer.")}</p>`)}
   <h3>${T("Profile","Profil")}</h3>
   <form id="profile" class="card"><input name="n" maxlength="60" value="${esc(S.name)}" placeholder="${T("First name","Prénom")}" aria-label="${T("First name","Prénom")}"><input name="l" maxlength="220" value="${esc(S.link)}" placeholder="${T("Portfolio link","Lien portfolio")}" aria-label="${T("Portfolio link","Lien portfolio")}"><button class="btn small">${T("Save","Enregistrer")}</button></form>
-  <h3>${T("Backup","Sauvegarde")}</h3><div class="card"><textarea id="bk" rows="3" aria-label="${T("Backup","Sauvegarde")}" placeholder="${T("Paste a backup here to restore","Colle une sauvegarde ici")}"></textarea><button class="btn small" data-a="export">${T("Copy my backup","Copier ma sauvegarde")}</button> <button class="btn small ghost" data-a="import">${T("Restore","Restaurer")}</button></div>`;
+  ${fold("backup",T("Backup","Sauvegarde"),`<div class="card"><textarea id="bk" rows="3" aria-label="${T("Backup","Sauvegarde")}" placeholder="${T("Paste a backup here to restore","Colle une sauvegarde ici")}"></textarea><button class="btn small" data-a="export">${T("Copy my backup","Copier ma sauvegarde")}</button> <button class="btn small ghost" data-a="import">${T("Restore","Restaurer")}</button></div>`)}`;
 }
 
 /* ---------- lesson player ---------- */
