@@ -9,7 +9,7 @@ const STATUSES=["to_contact","messaged","visited","trial","offer"];
 
 const HOUR=36e5, WAIT_H=[4,20]; // wait after the first failed exam attempt, then after each later one
 const REVIEW_DAYS=[1,3,7,21]; // a finished lesson comes back after these gaps while she gets it right
-function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false,exam:{},seen:{},review:{},hi:false,salon:{cash:0,days:0,best:0,items:[]},log:{},pamtHours:0}}
+function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false,exam:{},seen:{},review:{},hi:false,salon:{cash:0,days:0,best:0,items:[]},log:{},pamtHours:0,micro:cleanMicro()}}
 function clean(p){
   const d=blank(); if(!p||typeof p!=="object")return d;
   const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
@@ -20,6 +20,7 @@ function clean(p){
   d.log={d:str(lo.d,10),lesson:!!lo.lesson,client:!!lo.client,review:!!lo.review};
   d.name=str(p.name,60); d.link=str(p.link,220); d.xp=Math.max(0,p.xp|0);
   d.pamtHours=Math.min(5000,Math.max(0,Math.round((+p.pamtHours||0)*10)/10));
+  d.micro=cleanMicro(p.micro);
   for(const k of ["stars","boss","quests","missions"])d[k]=obj(p[k]);
   d.hi=p.hi===true||Object.keys(d.stars).length>0||!!d.name;
   d.ready=p.ready===true&&d.boss.pamt===true;
@@ -42,12 +43,13 @@ function migrate(o){
   return clean({lang:o.lang,sound:o.soundOn,name:o.stylistName,link:o.portfolioUrl,days:o.streakDates,
     salons:(Array.isArray(o.salons)?o.salons:[]).filter(s=>s&&!seeded.test(s.name)).map(s=>({id:s.id,name:s.name,note:s.contact,status:{demo:"trial",to_call:"to_contact"}[s.status]||s.status}))});
 }
+let lastSaveBytes=0;
 function load(){
-  try{const v=localStorage.getItem(KEY);if(v)return clean(JSON.parse(v));const o=localStorage.getItem(OLD);if(o)return migrate(JSON.parse(o))}catch(e){}
+  try{const v=localStorage.getItem(KEY);if(v){lastSaveBytes=v.length;return clean(JSON.parse(v))}const o=localStorage.getItem(OLD);if(o)return migrate(JSON.parse(o))}catch(e){}
   return blank();
 }
 let S=load(), tab="learn", run=null;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast(T("Couldn’t save: storage is full","Sauvegarde impossible : mémoire pleine"))}};
+const save=()=>{try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);lastSaveBytes=raw.length}catch(e){toast(T("Couldn’t save: storage is full","Sauvegarde impossible : mémoire pleine"))}};
 const T=(en,fr)=>S.lang==="fr"?fr:en;
 const t=p=>p[S.lang==="fr"?1:0]??p[0];
 
@@ -112,7 +114,7 @@ function confetti(n=50){
 let tt;
 function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2000)}
 
-/* Bouclette, the mascot: a curl with a face. */
+/* Bouclette, the mascot: a curl with a face and a signature pink bow. */
 function mascot(mood="happy",size=96){
   const mouth={happy:'<path d="M42 66q8 9 16 0" fill="none"/>',wow:'<ellipse cx="50" cy="69" rx="6" ry="7" fill="#4c1d95"/>',sad:'<path d="M42 71q8-8 16 0" fill="none"/>'}[mood];
   return `<svg class="mascot" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#4c1d95" stroke-width="3" stroke-linecap="round">
@@ -120,16 +122,19 @@ function mascot(mood="happy",size=96){
   <path d="M50 16C76 16 90 36 88 58C86 82 70 92 50 92S14 82 12 58C10 36 24 16 50 16Z" fill="#c084fc"/>
   <path d="M22 40Q34 22 56 28Q44 30 42 40Q34 32 22 40Z" fill="#e9d5ff" stroke="none"/>
   <circle cx="36" cy="54" r="5" fill="#4c1d95"/><circle cx="64" cy="54" r="5" fill="#4c1d95"/><circle cx="38" cy="52" r="1.5" fill="#fff" stroke="none"/><circle cx="66" cy="52" r="1.5" fill="#fff" stroke="none"/>
-  <ellipse cx="26" cy="65" rx="6" ry="4" fill="#f472b6" stroke="none"/><ellipse cx="74" cy="65" rx="6" ry="4" fill="#f472b6" stroke="none"/>${mouth}</g></svg>`;
+  <ellipse cx="26" cy="65" rx="6" ry="4" fill="#f472b6" stroke="none"/><ellipse cx="74" cy="65" rx="6" ry="4" fill="#f472b6" stroke="none"/>${mouth}
+  <g transform="translate(71 25) rotate(22)"><ellipse cx="-9" cy="0" rx="8.5" ry="6" fill="#ec4899" stroke="#4c1d95" stroke-width="2.2"/><ellipse cx="9" cy="0" rx="8.5" ry="6" fill="#ec4899" stroke="#4c1d95" stroke-width="2.2"/><circle r="4.2" fill="#f472b6" stroke="#4c1d95" stroke-width="2"/></g></g></svg>`;
 }
 
 /* ---------- screens ---------- */
+const $top=$("#top"),$view=$("#view"),$nav=$("#nav"),$play=$("#play");
+const greeting=()=>{const h=new Date().getHours();return h<12?T("Good morning","Bon matin"):h<18?T("Good afternoon","Bon après-midi"):T("Good evening","Bonsoir")};
 function render(){
   document.documentElement.lang=S.lang;
-  $("#top").innerHTML=`<span class="pill">🔥 ${streak()}</span><span class="pill">✨ ${S.xp} XP</span><button class="pill" data-a="lang">${S.lang==="fr"?"EN":"FR"}</button><button class="pill" data-a="sound" aria-label="${T("Sound","Son")}" aria-pressed="${S.sound}">${S.sound?"🔊":"🔇"}</button><button class="pill" data-a="tab" data-v="book" aria-label="${T("Handbook","Aide-mémoire")}">🔎</button>`;
+  $top.innerHTML=`<span class="pill" title="${T("Streak","Série")}">🔥 ${streak()}</span><span class="pill" title="${T("Experience","Expérience")}">✨ ${S.xp} XP</span><button class="pill" data-a="lang" aria-label="${T("Switch language","Changer de langue")}">${S.lang==="fr"?"EN":"FR"}</button><button class="pill" data-a="sound" aria-label="${T("Sound","Son")}" aria-pressed="${S.sound}">${S.sound?"🔊":"🔇"}</button><button class="pill" data-a="tab" data-v="book" aria-label="${T("Handbook","Aide-mémoire")}">🔎</button>`;
   const tabs=[["learn","🗺️",T("Learn","Apprendre")],["practice","💇",T("Salon","Salon")],["job","💼",T("Job","Emploi")],["me","👑",T("Me","Moi")]];
-  $("#nav").innerHTML=tabs.map(([k,i,n])=>`<button data-a="tab" data-v="${k}" class="${tab===k?"on":""}" ${tab===k?'aria-current="page"':""}><b>${i}</b>${n}</button>`).join("");
-  $("#view").innerHTML={learn:learnView,practice:practiceView,job:jobView,me:meView,book:bookView}[tab]();
+  $nav.innerHTML=tabs.map(([k,i,n])=>`<button data-a="tab" data-v="${k}" class="${tab===k?"on":""}" ${tab===k?'aria-current="page"':""}><b>${i}</b>${n}</button>`).join("");
+  $view.innerHTML={learn:learnView,practice:practiceView,job:jobView,me:meView,book:bookView,micro:microView}[tab]();
   if(tab==="book")search();
 }
 // The one lesson, exam or confirmation that moves her forward now.
@@ -152,14 +157,16 @@ let openW=null; // worlds unfolded on the map; null = just the current one
 function learnView(){
   const next=ALL.find(x=>!done(x.id)),steps=plan(),now=todo(),totalDone=ALL.filter(x=>done(x.id)).length;
   const at=next?next.wi:-1,open=openW||new Set([at,S.ready?-1:0].filter(i=>i>=0&&(i===at||at<0)));
-  let h=`<div class="hero today">${person({skin:SKINS[1],hair:"#a855f7",root:"#7c3aed",curly:true,style:"even",cape:"#db2777"},now?"happy":"wow",104)}<div><h1>${now?T("Today","Aujourd’hui"):T("Done for today!","C’est fait pour aujourd’hui !")}${S.name?", "+esc(S.name):""}</h1>
+  const ms=microSummary();
+  let h=`<div class="hero today">${person({skin:SKINS[1],hair:"#a855f7",root:"#7c3aed",curly:true,style:"even",cape:"#db2777"},now?"happy":"wow",104)}<div><small class="greet">${now?greeting():"🎉 "+T("All done!","Tout est fait !")}${S.name?", "+esc(S.name):""}</small><h1>${now?T("Today","Aujourd’hui"):T("Done for today!","C’est fait pour aujourd’hui !")}</h1>
   ${steps.map(x=>`<button class="todo ${x[3]?"ok":x===now?"now":""}" data-a="${x[0]}" data-v="${x[1]}"><i>${x[3]?"✓":""}</i>${x[2]}</button>`).join("")}${weekDots()}</div></div>
   ${now?`<button class="btn wide" data-a="${now[0]}" data-v="${now[1]}">▶ ${S.log.lesson||S.log.review||S.log.client?T("Continue","Continuer"):T("Start","Commencer")}</button>`:`<button class="btn wide ghost" data-a="salon">💇 ${T("Play a full salon day","Jouer une journée au salon")}</button>`}
   <div class="card ready ${S.ready?"ok":""}"><div class="row-sb"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong><em>${totalDone}/${ALL.length}</em></div>
-  <div class="trail">${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>`<span class="${ok?"ok":""}">${n}</span>`).join("")}</div><i class="mini"><i style="width:${totalDone/ALL.length*100}%"></i></i>${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>`;
+  <div class="trail">${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>`<span class="${ok?"ok":""}">${n}</span>`).join("")}</div><i class="mini"><i style="width:${totalDone/ALL.length*100}%"></i></i>${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>
+  <button class="card side-track" data-a="tab" data-v="micro"><b>💉</b><span><strong>${T("Microneedling QC","Micro-aiguillage QC")}</strong><small>${T("Side track · License checker & depth guide","Module à côté · Permis et profondeur")}</small></span><em class="micro-badge ${ms.tone}">${ms.checked}/${ms.total}</em></button>`;
   WORLDS.forEach((w,wi)=>{
-    const n=w.lessons.filter(l=>done(l.id)).length;
-    h+=`<section style="--w:${w.color}"><h2><button class="world" data-a="world" data-v="${wi}" aria-expanded="${open.has(wi)}"><span>${S.boss[w.id]?"🏅":w.icon}</span><b>${t(w.t)}<i class="mini"><i style="width:${n/w.lessons.length*100}%"></i></i></b><em>${n}/${w.lessons.length}</em></button></h2>`;
+    const n=w.lessons.filter(l=>done(l.id)).length,wStars=w.lessons.reduce((a,l)=>a+(S.stars[l.id]||0),0);
+    h+=`<section style="--w:${w.color}"><h2><button class="world" data-a="world" data-v="${wi}" aria-expanded="${open.has(wi)}"><span>${S.boss[w.id]?"🏅":w.icon}</span><b>${t(w.t)}<i class="mini"><i style="width:${n/w.lessons.length*100}%"></i></i></b><em>${n}/${w.lessons.length}${wStars?` · ⭐${wStars}`:""}</em></button></h2>`;
     if(!open.has(wi)){h+="</section>";return}
     h+=`<div class="path">`;
     w.lessons.forEach((l,li)=>{
@@ -174,73 +181,111 @@ function learnView(){
 const LAB_TILES=[["foils","🥈","Foils","Papiers"],["elev","📐","Angles","Angles"],["zones","🖌️","Where it goes","Où ça va"],["wheel","🎡","Tone fixer","Reflets"],["lift","🧪","Developer","Révélateur"],["reset","🧼","Station reset","Poste propre"],["rods","➰","Rods","Bigoudis"],["grain","🪒","Shave","Rasage"],["offer","🕵️","Job offers","Offres d’emploi"],["pay","💵","Pay check","Paie"]];
 function practiceView(){
   const n=S.weak.filter(findGame).length, any=ALL.some(x=>done(x.id)), due=dueReviews().length;
+  const nudge=due?`<button class="card ready" data-a="review"><div class="row-sb"><strong>🧠 ${due} ${T("review due","à réviser")}</strong><em>→</em></div></button>`:n?`<button class="card ready" data-a="weak"><div class="row-sb"><strong>🩹 ${n} ${T("to sharpen","à revoir")}</strong><em>→</em></div></button>`:"";
   return `${roomView()}
   <div class="till"><strong>💵 ${S.salon.cash}</strong><span>${T("Days","Journées")} ${S.salon.days}</span><span>${T("Best","Record")} ${S.salon.best}</span></div>
-  <button class="btn wide" data-a="salon">💇 ${T("Open the salon","Ouvrir le salon")}</button>${shopView()}
-  <h3>${T("Hands-on","Avec les mains")}</h3><div class="tiles">${LAB_TILES.map(([v,i,a,b])=>`<button data-a="lab" data-v="${v}"><b>${i}</b>${T(a,b)}</button>`).join("")}</div>
+  <button class="btn wide" data-a="salon">💇 ${T("Open the salon","Ouvrir le salon")}</button>${nudge}${shopView()}
+  <h3>${T("Hands-on","Avec les mains")}</h3><div class="tiles">${LAB_TILES.map(([v,i,a,b])=>`<button data-a="lab" data-v="${v}"><b>${i}</b>${T(a,b)}</button>`).join("")}<button data-a="tab" data-v="micro"><b>💉</b>${T("Needling QC","Aiguillage QC")}</button></div>
   <h3>${T("Questions","Questions")}</h3><div class="tiles">
   <button data-a="numbers"><b>🧮</b>${T("Numbers","Chiffres")}</button>${any?`<button data-a="mix"><b>🎲</b>${T("Random 10","10 au hasard")}</button>`:""}${due?`<button data-a="review"><b>🧠</b>${T("Review","Révision")} (${due})</button>`:""}${n?`<button data-a="weak"><b>🩹</b>${T("My mistakes","Mes erreurs")} (${n})</button>`:""}</div>`;
 }
-/* Handbook: every card of the lessons she has done, searchable. */
+/* Handbook: pre-indexed accent-insensitive instant search across learned PAMT + Microneedling cards. */
 const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f’']/g,"").toLowerCase();
+const SEARCH_INDEX=ALL.map(x=>({x,hay:[plain([x.l.t[0],...x.l.cards.flatMap(c=>[c.h[0],...c.b.map(b=>b[0])])].join(" ")),plain([x.l.t[1],...x.l.cards.flatMap(c=>[c.h[1],...c.b.map(b=>b[1])])].join(" "))],cards:x.l.cards.map(c=>({c,hay:[plain([x.l.t[0],c.h[0],...c.b.map(b=>b[0])].join(" ")),plain([x.l.t[1],c.h[1],...c.b.map(b=>b[1])].join(" "))]}))}));
+let bFilter="all";
 function bookView(){
-  return `<h1>🔎 ${T("Handbook","Aide-mémoire")}</h1><input id="find" type="search" autocomplete="off" placeholder="${T("bleach, notice, grey…","décolorant, préavis, blancs…")}" aria-label="${T("Search what you learned","Chercher dans ce que tu as appris")}"><div id="res" aria-live="polite"></div>`;
+  const tips=S.lang==="fr"?["décolorant","préavis","blancs","45°","MDALL"]:["bleach","notice","grey","45°","MDALL"];
+  return `<div class="row-sb"><h1>🔎 ${T("Handbook","Aide-mémoire")}</h1><button class="pill" data-a="tab" data-v="learn">←</button></div>
+  <input id="find" type="search" autocomplete="off" placeholder="${T("bleach, notice, grey…","décolorant, préavis, blancs…")}" aria-label="${T("Search what you learned","Chercher dans ce que tu as appris")}">
+  <div class="filters">${[["all",T("All","Tout")],...WORLDS.map((w,i)=>[String(i),w.icon]),["micro","💉"]].map(([k,l])=>`<button class="pill ${bFilter===k?"on":""}" data-a="bfilter" data-v="${k}">${l}</button>`).join("")}</div>
+  <div class="chips" style="margin:6px 0 10px">${tips.map(w=>`<button class="chip" data-a="bfill" data-v="${w}">${w}</button>`).join("")}</div>
+  <div id="res" aria-live="polite"></div>`;
 }
 function search(){
-  const words=plain($("#find").value.trim()).split(/\s+/).filter(Boolean),hit=s=>words.every(w=>plain(s).includes(w));
-  const cards=ALL.filter(x=>done(x.id)).flatMap(x=>x.l.cards.filter(c=>hit([title(x.id),t(c.h),...c.b.map(t)].join(" "))).map(c=>[x,c]));
-  const more=words.length?ALL.filter(x=>!done(x.id)&&hit([title(x.id),...x.l.cards.flatMap(c=>[t(c.h),...c.b.map(t)])].join(" "))).slice(0,4):[];
-  $("#res").innerHTML=(cards.slice(0,40).map(([x,c])=>`<div class="card"><small>${x.l.icon} ${title(x.id)}</small><strong>${c.icon} ${t(c.h)}</strong>${c.b.map(b=>`<p>${t(b)}</p>`).join("")}</div>`).join("")||`<p class="muted">${words.length?T("Nothing learned on that yet.","Rien d’appris là-dessus encore."):T("Finish a lesson and its key points land here.","Termine une leçon : ses points clés arrivent ici.")}</p>`)
-    +(more.length?`<h3>${T("In lessons to come","Dans les leçons à venir")}</h3>${more.map(x=>`<button class="card quest" data-a="lesson" data-v="${x.id}"><b>${x.l.icon}</b>${title(x.id)}</button>`).join("")}`:"");
+  const inp=$("#find");if(!inp)return;
+  const li=S.lang==="fr"?1:0,words=plain(inp.value.trim()).split(/\s+/).filter(Boolean),hit=h=>words.every(w=>h.includes(w));
+  const out=[];
+  if(bFilter!=="micro"){
+    for(const item of SEARCH_INDEX){
+      if(bFilter!=="all"&&String(item.x.wi)!==bFilter)continue;
+      if(!done(item.x.id))continue;
+      for(const cc of item.cards)if(hit(cc.hay[li]))out.push({icon:item.x.l.icon,title:t(item.x.l.t),card:cc.c,id:item.x.id});
+    }
+  }
+  if(bFilter==="all"||bFilter==="micro"){
+    for(const m of microSearchCards()){
+      const mh=plain([m.title,t(m.card.h),...m.card.b.map(t)].join(" "));
+      if(hit(mh))out.push({icon:m.icon,title:m.title,card:m.card,micro:m.id});
+    }
+  }
+  const more=words.length&&bFilter!=="micro"?SEARCH_INDEX.filter(item=>(bFilter==="all"||String(item.x.wi)===bFilter)&&!done(item.x.id)&&hit(item.hay[li])).slice(0,4):[];
+  const count=words.length&&out.length?`<p class="muted" style="margin:4px 0 8px">${out.length} ${T(out.length===1?"result":"results",out.length===1?"résultat":"résultats")}</p>`:"";
+  $("#res").innerHTML=count+(out.slice(0,40).map(r=>`<div class="card"><div class="row-sb"><small>${r.icon} ${r.title}</small>${r.id?`<button class="mini-go" data-a="lesson" data-v="${r.id}">${T("Review","Revoir")}</button>`:`<button class="mini-go" data-a="mlesson" data-v="${r.micro}">${T("Review","Revoir")}</button>`}</div><strong>${r.card.icon} ${t(r.card.h)}</strong>${r.card.b.map(b=>`<p>${t(b)}</p>`).join("")}</div>`).join("")||`<p class="muted">${words.length?T("Nothing learned on that yet.","Rien d’appris là-dessus encore."):T("Finish a lesson and its key points land here.","Termine une leçon : ses points clés arrivent ici.")}</p>`)
+    +(more.length?`<h3>${T("In lessons to come","Dans les leçons à venir")}</h3>${more.map(item=>`<button class="card quest" data-a="lesson" data-v="${item.x.id}"><b>${item.x.l.icon}</b>${t(item.x.l.t)}</button>`).join("")}`:"");
 }
-document.addEventListener("input",e=>{if(e.target.id==="find")search()});
+document.addEventListener("input",e=>{
+  if(e.target.id==="find")search();
+  if(e.target.id==="mdrng"){microState().depth=+e.target.value;save();render()}
+});
 const NEEDS_READY=[5,10,11]; // call about PAMT, check the offer, sign
 // long sections stay folded; the set remembers what she opened across re-renders
 const opened=new Set();
 const fold=(id,title,body)=>`<details class="fold" data-fold="${id}" ${opened.has(id)?"open":""}><summary>${title}</summary>${body}</details>`;
 document.addEventListener("toggle",e=>{const k=e.target.dataset?.fold;if(k)e.target.open?opened.add(k):opened.delete(k)},true);
+const INTERVIEW_QA=[
+  [["“Why should I hire you with no diploma?”","« Pourquoi t’embaucher sans diplôme ? »"],["Show your photos, mention you’re PAMT-eligible (employer tax credit), and commit to sweeping, washing and learning.","Montre tes photos, mentionne ton admissibilité PAMT (crédit d’impôt pour l’employeur), et dis-toi prête à balayer, laver et apprendre."]],
+  [["“How many hours can you work?”","« Combien d’heures peux-tu faire ? »"],["Aim for 21+ h/week of PAMT tasks so the salon qualifies for its tax credit.","Vise 21 h+ par semaine de tâches PAMT pour le crédit d’impôt du salon."]],
+  [["“What questions should you ask back?”","« Quelles questions poser en retour ? »"],["Who will mentor me (8 yrs or 5+DEP or CQP)? Pay & tips? When do I touch clients? Who supplies tools?","Qui sera ma compagne (8 ans, 5+DEP ou CQP) ? Salaire et pourboires ? Quand des clientes ? Qui fournit les outils ?"]],
+  [["“What if they offer chair rental or unpaid trial?”","« Si on offre location de chaise ou essai gratuit ? »"],["Say no kindly: PAMT requires a real paid employee job (at least $16.60/h).","Refuse poliment : le PAMT exige un vrai emploi salarié (au moins 16,60 $/h)."]]
+];
 let sFilter="all";
 function jobView(){
   const n=QUESTS.filter((_,i)=>S.quests[i]).length;
   const sts={to_contact:T("To contact","À contacter"),messaged:T("Messaged","Écrit"),visited:T("Visited","Visité"),trial:T("Trial","Essai"),offer:T("Offer! 🎉","Offre ! 🎉")};
+  const counts=STATUSES.map(k=>[k,S.salons.filter(s=>s.status===k).length]).filter(([,c])=>c>0);
   const filtered=sFilter==="all"?S.salons:S.salons.filter(s=>s.status===sFilter);
-  const filters=S.salons.length>1?`<div class="filters">${[["all",T("All","Tous")],...STATUSES.filter(k=>S.salons.some(s=>s.status===k)).map(k=>[k,sts[k]])].map(([k,l])=>`<button class="pill ${sFilter===k?"on":""}" data-a="sfilter" data-v="${k}">${l}</button>`).join("")}</div>`:"";
+  const filters=S.salons.length>1?`<div class="filters">${[["all",`${T("All","Tous")} (${S.salons.length})`],...counts.map(([k,c])=>[k,`${sts[k]} (${c})`])].map(([k,l])=>`<button class="pill ${sFilter===k?"on":""}" data-a="sfilter" data-v="${k}">${l}</button>`).join("")}</div>`:"";
   return `<h1>${T("Job quests","Quêtes d’emploi")} <em>${n}/${QUESTS.length}</em></h1><div class="bar"><i style="width:${n/QUESTS.length*100}%"></i></div>
   ${S.ready?"":`<p class="muted">🔒 ${T("Calling, offers and signing unlock after the PAMT briefing and exam.","Appel, offre et signature : après le survol et l’examen PAMT.")}</p>`}
   ${QUESTS.map(([i,q],k)=>{const lock=!S.ready&&NEEDS_READY.includes(k);return `<button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}" ${lock?"disabled":""}><b>${lock?"🔒":S.quests[k]?"✅":i}</b>${t(q)}</button>`}).join("")}
   <h3>${T("Scripts (tap to copy)","Scripts (touche pour copier)")}</h3>
   ${SCRIPTS.map(([h,b],i)=>`<details class="card"><summary>${t(h)}</summary><p id="sc${i}">${esc(b[0].replace("{name}",S.name||"[prénom]").replace("{link}",S.link||"[lien]"))}</p><button class="btn small" data-a="copy" data-v="sc${i}">📋 ${T("Copy","Copier")}</button></details>`).join("")}
-  <a class="btn ghost" href="tel:4505628533">📞 Services Québec Lachute 450 562-8533</a>
+  <a class="btn ghost wide" style="text-align:center;margin-top:8px" href="tel:4505628533">📞 Services Québec Lachute 450 562-8533</a>
   <h3>${T("My salons","Mes salons")}</h3>
   <form id="addSalon" class="card"><input name="n" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" maxlength="180" placeholder="${T("Phone or note","Téléphone ou note")}" aria-label="${T("Phone or note","Téléphone ou note")}"><button class="btn small">+ ${T("Add","Ajouter")}</button></form>
   ${filters}
-  ${filtered.map(s=>{const ph=s.note.match(/\d{3}[\s.-]?\d{3}[\s.-]?\d{4}/);return `<div class="card salon"><div><strong>${esc(s.name)}</strong><small>${esc(s.note)}</small></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<select data-sid="${s.id}" aria-label="${T("Status","Statut")}">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>`}).join("")}
-  ${fold("links",T("Official links","Liens officiels"),LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join(""))}`;
+  ${filtered.map(s=>{const ph=s.note.match(/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/);return `<div class="card salon"><div><strong>${esc(s.name)}</strong><small>${esc(s.note)}</small></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<select data-sid="${s.id}" aria-label="${T("Status","Statut")}">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>`}).join("")}
+  ${fold("prep",T("Interview cheat-sheet","Aide-mémoire entrevue"),INTERVIEW_QA.map(([q,a])=>`<div class="card"><strong style="display:block">${t(q)}</strong><p class="muted" style="margin:4px 0 0">${t(a)}</p></div>`).join(""))}
+  ${fold("links",T("Official links","Liens officiels"),LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join(""))}
+  <button class="card side-track" data-a="tab" data-v="micro"><b>💉</b><span><strong>${T("Interested in microneedling?","Intéressée par le micro-aiguillage ?")}</strong><small>${T("Check Quebec licenses anytime","Vérifie les permis au Québec")}</small></span><em>→</em></button>`;
 }
 // the 10 competencies of the professional standard, in its order; COVERS links each to its lessons
 const SKILLS=[["🤝",["Work with people","Interagir au travail"]],["💬",["Advise clients","Conseiller la clientèle"]],["🧴",["Shampoo & treatments","Shampoing et soins"]],["✂️",["Cut","Couper"]],["💨",["Style","Coiffer"]],["➰",["Change texture","Modifier la texture"]],["🎨",["Change colour","Modifier la couleur"]],["📒",["Admin tasks","Tâches administratives"]],["🧔",["Beard & shave","Barbe et rasage"]],["📊",["Management","Gestion"]]];
+const SKILL_IDS=SKILLS.map((_,i)=>[...new Set(Object.keys(COVERS).filter(k=>k.startsWith((i+1)+".")).flatMap(k=>COVERS[k].split(" ")))]);
 // done = 40%, then 20% more for each review she passes in a row
 const mastery=id=>done(id)?40+20*(S.review[id]?.step||0):0;
 function skill(n){
-  const ids=[...new Set(Object.keys(COVERS).filter(k=>k.startsWith(n+".")).flatMap(k=>COVERS[k].split(" ")))];
+  const ids=SKILL_IDS[n-1];
   return[Math.round(ids.reduce((a,id)=>a+mastery(id),0)/ids.length),ids.reduce((m,id)=>mastery(id)<mastery(m)?id:m)];
 }
 const PAMT_GOAL=1500;
 function meView(){
   const skips=Object.values(S.exam).reduce((a,e)=>a+(e.skips||0),0), n=ALL.filter(x=>done(x.id)).length, stars=Object.values(S.stars).reduce((a,b)=>a+b,0);
-  const badges=[...WORLDS.map(w=>[w.icon,t(w.t),!!S.boss[w.id]]),["🔥",T("7-day streak","7 jours de suite"),streak()>=7],["⭐",T("30 stars","30 étoiles"),stars>=30],["💌",T("Reached out","Premier contact"),!!S.quests[7]],["🎉",T("Hired!","Embauchée !"),!!S.quests[11]]];
+  const badges=[...WORLDS.map(w=>[w.icon,t(w.t),!!S.boss[w.id]]),["🔥",T("7-day streak","7 jours de suite"),streak()>=7],["⭐",T("30 stars","30 étoiles"),stars>=30],["💌",T("Reached out","Premier contact"),!!S.quests[7]],["🎉",T("Hired!","Embauchée !"),!!S.quests[11]],["⏱️",T("100+ PAMT h","100+ h PAMT"),(S.pamtHours||0)>=100],["💉",T("Needling ready","Micro-aiguillage"),microSummary().lessons===MICRO_LESSONS.length]];
   const missions=ALL.filter(x=>done(x.id));
-  const hrs=S.pamtHours||0, kb=(JSON.stringify(S).length/1024).toFixed(1);
-  return `<div class="hero">${mascot("happy",72)}<div><h1>${t([rank()[1],rank()[2]])}</h1><p>${n}/${ALL.length} ${T("lessons","leçons")} · ${stars} ⭐</p>${skips?`<small class="muted">🔓 ${T("Exam lock skipped","Blocage d’examen levé")} : ${skips}</small>`:""}</div></div>
+  const curR=rank(),nextR=RANKS.find(r=>r[0]>S.xp);
+  const rankPct=nextR?Math.round((S.xp-curR[0])/(nextR[0]-curR[0])*100):100;
+  const hrs=S.pamtHours||0,wksLeft=hrs<PAMT_GOAL?Math.ceil((PAMT_GOAL-hrs)/25):0,kb=((lastSaveBytes||JSON.stringify(S).length)/1024).toFixed(1);
+  return `<div class="hero">${mascot("happy",76)}<div style="flex:1;min-width:0"><h1>${t([curR[1],curR[2]])}</h1><p>${n}/${ALL.length} ${T("lessons","leçons")} · ${stars} ⭐${skips?` · 🔓 ${T("Exam lock skipped","Blocage d’examen levé")} : ${skips}`:""}</p><i class="mini"><i style="width:${rankPct}%"></i></i>${nextR?`<small class="muted">${nextR[0]-S.xp} XP → ${t([nextR[1],nextR[2]])}</small>`:`<small class="muted">👑 ${T("Max rank!","Rang maximal !")}</small>`}</div></div>
   <div class="badges">${badges.map(([i,l,ok])=>`<div class="${ok?"ok":""}"><b>${i}</b>${l}</div>`).join("")}</div>
-  <div class="card"><div class="row-sb"><strong>⏱️ ${T("PAMT hours","Heures PAMT")}</strong><em>${hrs} / ${PAMT_GOAL} h</em></div><i class="mini"><i style="width:${Math.min(100,hrs/PAMT_GOAL*100)}%"></i></i><div class="hrs-btns"><button class="pill" data-a="addhrs" data-v="4">+4 h</button><button class="pill" data-a="addhrs" data-v="7.5">+7.5 h</button><button class="pill" data-a="addhrs" data-v="8">+8 h</button>${hrs>0?`<button class="pill" data-a="addhrs" data-v="-1">−1 h</button>`:""}</div></div>
+  <div class="card"><div class="row-sb"><strong>⏱️ ${T("PAMT hours","Heures PAMT")}</strong><em>${hrs} / ${PAMT_GOAL} h</em></div><i class="mini"><i style="width:${Math.min(100,hrs/PAMT_GOAL*100)}%"></i></i><small class="muted" style="display:block;margin-top:4px">${hrs>=PAMT_GOAL?"🎉 "+T("Goal reached!","Objectif atteint !"):`~${wksLeft} ${T("wks left at 25 h/wk","sem. restantes à 25 h/sem.")}`}</small><div class="hrs-btns"><button class="pill" data-a="addhrs" data-v="1">+1 h</button><button class="pill" data-a="addhrs" data-v="4">+4 h</button><button class="pill" data-a="addhrs" data-v="7.5">+7.5 h</button><button class="pill" data-a="addhrs" data-v="8">+8 h</button>${hrs>0?`<button class="pill" data-a="addhrs" data-v="-1">−1 h</button>`:""}</div></div>
   ${fold("skills",T("PAMT skills","Compétences du PAMT"),`<p class="muted">${T("Bars fill up when you still know it at review time.","Les barres montent quand tu t’en souviens en révision.")}</p>
   ${SKILLS.map((k,i)=>{const [pct,low]=skill(i+1);return `<button class="card skill" data-a="lesson" data-v="${low}" aria-label="${t(k[1])}, ${pct} %"><b>${k[0]}</b><span>${t(k[1])}${i>7?` <small>${T("optional","facultative")}</small>`:""}<i class="mini"><i style="width:${pct}%"></i></i></span><em>${pct}%</em></button>`}).join("")}`)}
   ${fold("missions",`${T("Hands-on missions","Missions pratiques")} ${missions.filter(x=>S.missions[x.id]).length}/${missions.length}`,
     missions.length?missions.map(x=>`<button class="card quest ${S.missions[x.id]?"ok":""}" data-a="mission" data-v="${x.id}" aria-pressed="${!!S.missions[x.id]}"><b>${S.missions[x.id]?"✅":x.l.icon}</b>${t(x.l.mission)}</button>`).join(""):`<p class="muted">${T("Finish a lesson to unlock one.","Termine une leçon pour en débloquer.")}</p>`)}
   <h3>${T("Profile","Profil")}</h3>
   <form id="profile" class="card"><input name="n" maxlength="60" value="${esc(S.name)}" placeholder="${T("First name","Prénom")}" aria-label="${T("First name","Prénom")}"><input name="l" maxlength="220" value="${esc(S.link)}" placeholder="${T("Portfolio link","Lien portfolio")}" aria-label="${T("Portfolio link","Lien portfolio")}"><button class="btn small">${T("Save","Enregistrer")}</button></form>
-  ${fold("backup",T("Backup","Sauvegarde"),`<div class="card"><p class="muted" style="margin:0 0 8px">💾 ${T("Local storage","Stockage local")} : ${kb} KB</p><textarea id="bk" rows="3" aria-label="${T("Backup","Sauvegarde")}" placeholder="${T("Paste a backup here to restore","Colle une sauvegarde ici")}"></textarea><div class="row-gap"><button class="btn small" data-a="export">${T("Copy","Copier")}</button><button class="btn small ghost" data-a="dlbk">↓ .json</button><button class="btn small ghost" data-a="import">${T("Restore","Restaurer")}</button></div></div>`)}`;
+  ${fold("backup",T("Backup","Sauvegarde"),`<div class="card"><p class="muted" style="margin:0 0 8px">💾 ${T("Local storage","Stockage local")} : ${kb} KB</p><textarea id="bk" rows="3" aria-label="${T("Backup","Sauvegarde")}" placeholder="${T("Paste a backup here to restore","Colle une sauvegarde ici")}"></textarea><div class="row-gap"><button class="btn small" data-a="export">${T("Copy","Copier")}</button><button class="btn small ghost" data-a="dlbk">↓ .json</button><label class="btn small ghost" style="cursor:pointer">↑ .json<input id="bkfile" type="file" accept=".json,application/json" hidden></label><button class="btn small ghost" data-a="import">${T("Restore","Restaurer")}</button><button class="btn small ghost" data-a="share">${T("Share summary","Partager résumé")}</button></div></div>`)}`;
 }
 
 /* ---------- lesson player ---------- */
@@ -286,7 +331,7 @@ function step(){
   const s=run.steps[run.i];if(!s)return finish();
   if(s.id)S.seen[s.id]=Date.now();
   const pct=run.i/run.steps.length*100;
-  $("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:${pct}%"></i></div><span>${run.kind==="boss"?`${run.i+1}/${run.total}`:run.combo>1?"⚡"+run.combo:""}</span></div><div id="stage" class="${s.card||s.g?.type==="tf"?"mid":""}" tabindex="-1"></div><div id="foot" aria-live="polite"></div>`;
+  $("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:${pct}%"></i></div><span>${run.kind==="boss"||run.combo<=1?`${run.i+1}/${run.total}`:"⚡"+run.combo}</span></div><div id="stage" class="${s.card||s.g?.type==="tf"?"mid":""}" tabindex="-1"></div><div id="foot" aria-live="polite"></div>`;
   $("#play").scrollTop=0;
   if(s.after&&!s.after.served)return next();
   if(s.card)showCard(s.card);else if(s.hello)hello();else if(s.play)s.play();else if(s.after)HANDS.reset({blade:s.after.key==="shave"});else if(s.pledge)showPledge();else if(s.lobby!==undefined)showLobby(s.lobby);else if(s.bypass!==undefined)showBypass(s.bypass);else if(s.x)showExam(s);else GAMES[s.g.type](s.g);
@@ -508,6 +553,10 @@ function finish(){
     head=run.cs.length>1?T("Closing time!","On ferme !"):T("Client done!","Cliente terminée !");
     const learn=[...new Set(off.flatMap(c=>c.s.teach.slice(0,2)))].slice(0,3);
     extra=`<p class="cash">💵 +${cash}</p>${run.cs.map(c=>`<div class="card salon"><span>${c.s.icon}</span><div><strong>${c.name}</strong><small>${t(c.risk?c.risk.why:c.s.name)}</small></div><b class="st">${"★".repeat(c.stars)}${"☆".repeat(3-c.stars)}</b></div>`).join("")}${learn.length?`<h3>${T("Worth another look","À revoir")}</h3>${studyList(learn)}`:""}`;
+  }else if(kind==="micro"){
+    microState().done[run.ml.id]=true;save();
+    head=T("Side lesson done!","Leçon bonus réussie !");
+    extra=`<div class="card"><strong>${run.ml.icon} ${t(run.ml.t)}</strong><p class="muted" style="margin:4px 0 0">${T("Added to your Handbook (🔎) and Microneedling tracker.","Ajoutée à ton Aide-mémoire (🔎) et au suivi micro-aiguillage.")}</p></div>`;
   }else head=T("Practice done!","Pratique terminée !");
   run.over=true;touchDay(run.kind==="boss"&&"lesson");
   const now=todo(); // carry straight on with today's plan
@@ -564,6 +613,16 @@ const ACT={
   del:v=>{if(confirm(T("Remove this salon?","Retirer ce salon ?"))){S.salons=S.salons.filter(s=>s.id!==+v);save()}},
   copy:v=>copy($("#"+v).textContent),
   sfilter:v=>{sFilter=v},
+  bfilter:v=>{bFilter=v},
+  bfill:v=>{const i=$("#find");if(i){i.value=v;search()}},
+  mtab:v=>{microTab=v;scrollTo(0,0)},
+  mset:v=>{const [k,val]=v.split(":");microState()[k]=val;save();beep("tap")},
+  mtog:v=>{const m=microState();m[v]=!m[v];save();beep("tap")},
+  mchk:v=>{const m=microState();m.checks[v]=!m.checks[v];save();beep(m.checks[v]?"good":"tap")},
+  mdepth:v=>{microState().depth=+v;save();beep("tap")},
+  mlesson:startMicroLesson,
+  mquiz:startMicroQuiz,
+  share:()=>{const n=ALL.filter(x=>done(x.id)).length,stars=Object.values(S.stars).reduce((a,b)=>a+b,0),ms=microSummary();copy(`Salon30${S.name?" — "+S.name:""}\n${n}/${ALL.length} lessons · ${stars} ⭐ · 🔥 ${streak()} streak\nPAMT: ${S.ready?"Cleared":"In progress"} · ${S.pamtHours||0}/${PAMT_GOAL} h\nMicroneedling QC: ${ms.checked}/${ms.total} checks · ${ms.lessons}/${MICRO_LESSONS.length} lessons`)},
   addhrs:v=>{S.pamtHours=Math.min(5000,Math.max(0,Math.round(((S.pamtHours||0)+Number(v))*10)/10));save();beep("tap");if(S.pamtHours>=PAMT_GOAL&&Number(v)>0)confetti(40)},
   dlbk:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download=`salon30-backup-${dayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(T("Backup downloaded","Sauvegarde téléchargée"))},
   export:()=>{$("#bk").value=JSON.stringify(S);copy($("#bk").value)},
@@ -587,14 +646,19 @@ document.addEventListener("click",e=>{
   const ext=e.target.closest("[data-ext]");if(ext){e.preventDefault();openExt(ext.href);return}
   const el=e.target.closest("[data-a]");if(!el||el.disabled)return;
   ACT[el.dataset.a](el.dataset.v);
-  if(!run&&!["copy","export","dlbk","quit","pledge"].includes(el.dataset.a))render();
+  if(!run&&!["copy","export","dlbk","share","bfill","quit","pledge"].includes(el.dataset.a))render();
 });
 document.addEventListener("keydown",e=>{
   if(!run||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
+  if(e.key==="Escape"&&run.kind!=="boss"){e.preventDefault();history.back();return}
   if(e.key==="Enter"&&$("#go")&&!$("#go").disabled){e.preventDefault();$("#go").click();return}
   const n=+e.key;if(n>=1&&n<=4){const opt=$("#stage")?.querySelectorAll(".opt:not(:disabled)")[n-1];if(opt){e.preventDefault();opt.click()}}
 });
 document.addEventListener("change",e=>{
+  if(e.target.id==="bkfile"){
+    const f=e.target.files?.[0];if(!f)return;
+    const r=new FileReader();r.onload=()=>{const b=$("#bk");if(b){b.value=String(r.result||"");ACT.import();render()}};r.readAsText(f);return;
+  }
   const s=S.salons.find(x=>x.id===+e.target.dataset.sid);
   if(s){s.status=e.target.value;save();if(s.status==="offer"){confetti();beep("win")}}
 });
