@@ -49,7 +49,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
     }
   }
   for(const n of long)assert(n/bank<.5,"the longest option is right too often");
-  const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844}}),errors=[];
+  const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"}),errors=[];
   p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>m.type()==="error"&&errors.push(m.text()));
   p.on("dialog",d=>d.accept());
   const url="file://"+path.join(__dirname,"../www/index.html");

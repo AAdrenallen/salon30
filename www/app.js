@@ -140,28 +140,26 @@ function learnView(){
   const next=ALL.find(x=>!done(x.id)),steps=plan(),now=todo();
   const at=next?next.wi:-1,open=openW||new Set([at,S.ready?-1:0].filter(i=>i>=0&&(i===at||at<0)));
   const ms=microSummary();
-  let h=`<div class="hero today">${heroArt()}${mascot(now?"happy":"wow",142,false,now?"✂️":"💖")}<h1>${now?T("Today","Aujourd’hui"):T("Done for today!","C’est fait pour aujourd’hui !")}${S.name?", "+esc(S.name):""}</h1>
+  let h=`<div class="hero today">${heroArt()}${mascot(now?"happy":"wow",112,false,now?"✂️":"💖")}<h1>${now?T("Today","Aujourd’hui"):T("Done for today!","C’est fait pour aujourd’hui !")}${S.name?", "+esc(S.name):""}</h1>
   ${steps.map(x=>`<button class="todo ${x[3]?"ok":x===now?"now":""}" data-a="${x[0]}" data-v="${x[1]}"><i>${x[3]?"✓":""}</i>${x[2]}</button>`).join("")}
   ${now?`<button class="btn wide" data-a="${now[0]}" data-v="${now[1]}">${S.log.lesson||S.log.review||S.log.client?T("Continue","Continuer"):T("Start","Commencer")}</button>`:`<button class="btn wide" data-a="salon">💇 ${T("Play a full salon day","Jouer une journée au salon")}</button>`}</div>
-  <div class="card ready ${S.ready?"ok":""}"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong>
-  <div class="trail">${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>`<span class="${ok?"ok":""}">${n}</span>`).join("")}</div>${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>
-  <button class="card side-track" data-a="tab" data-v="micro"><b>💉</b><span><strong>${T("Microneedling QC","Micro-aiguillage QC")}</strong><small>${T("Side track · License checker & depth guide","Module à côté · Permis et profondeur")}</small></span><em class="micro-badge ${ms.tone}">${ms.checked}/${ms.total}</em></button>`;
+  <div class="card ready ${S.ready?"ok":""}"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong>${S.ready?"":`<div class="trail">${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>`<span class="${ok?"ok":""}">${n}</span>`).join("")}</div>`}${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>`;
   WORLDS.forEach((w,wi)=>{
     const n=w.lessons.filter(l=>done(l.id)).length;
-    h+=`<section style="--w:${w.color}"><h2><button class="world ${open.has(wi)?"wide":""}" data-a="world" data-v="${wi}" aria-expanded="${open.has(wi)}">${bannerArt(w.id,w.color)}<span class="ico">${S.boss[w.id]?"🏅":w.icon}</span><b>${t(w.t)}<i class="mini"><i style="width:${n/w.lessons.length*100}%"></i></i></b><em>${n}/${w.lessons.length}</em></button></h2>`;
+    h+=`<section style="--w:${w.color}"><h2><button class="world" data-a="world" data-v="${wi}" aria-expanded="${open.has(wi)}">${bannerArt(w.id,w.color)}<span class="ico">${S.boss[w.id]?"🏅":w.icon}</span><b>${t(w.t)}<i class="mini"><i style="width:${n/w.lessons.length*100}%"></i></i></b><em>${n}/${w.lessons.length}</em></button></h2>`;
     if(!open.has(wi)){h+="</section>";return}
     h+=`<div class="path">`;
     w.lessons.forEach((l,li)=>{
       const st=S.stars[l.id]||0;
       const off=n=>Math.round(Math.sin(n*1.25)*76);
       if(li)h+=`<span class="steps" style="--o:${(off(li)+off(li-1))/2}px;--t:${off(li)>off(li-1)?-32:32}deg"></span>`;
-      const pal=li%4===1?`<span class="pal" style="${off(li)>0?"right":"left"}:136px">${li===1?mascot(["happy","wow"][wi%2],92,false,w.icon):`<i class="big">${PROPS[w.id][(li>>2)%2]}</i>`}</span>`:"";
+      const pal=li%4===1?`<span class="pal" style="${off(li)>0?"right":"left"}:150px">${li===1?mascot(["happy","wow"][wi%2],78,false,w.icon):`<i class="big">${PROPS[w.id][(li>>2)%2]}</i>`}</span>`:"";
       h+=`<button class="node ${st?"done":next&&next.id===l.id?"open now":"open"}" style="--o:${off(li)}px" data-a="lesson" data-v="${l.id}">${pal}<span class="dot">${l.icon}</span><span class="lbl">${t(l.t)}</span>${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:""}</button>`;
     });
     const won=S.boss[w.id],can=examOpen(wi),left=toStudy(wi).length,note=won||can?"":left?`🔁 ${left}`:`⏳ ${hm(waitMs(wi))}`;
     h+=`<button class="node boss ${won?"done":can?"open":"locked"}" data-a="boss" data-v="${wi}"><span class="dot">${won?"🏅":can?"🎓":"🔒"}</span><span class="lbl">${wi?T("Test out","Passer le test"):T("PAMT exam","Examen PAMT")}</span>${note?`<span class="st">${note}</span>`:""}</button></div></section>`;
   });
-  return h;
+  return h+`<button class="card side-track" data-a="tab" data-v="micro"><b>💉</b><span><strong>${T("Microneedling QC","Micro-aiguillage QC")}</strong><small>${T("Optional side track","Module facultatif")}</small></span><em class="micro-badge ${ms.tone}">${ms.checked}/${ms.total}</em></button>`;
 }
 const LAB_TILES=[["foils","🌟","Foils","Papiers"],["elev","📐","Angles","Angles"],["zones","🖌️","Where it goes","Où ça va"],["wheel","🌈","Tone fixer","Reflets"],["lift","🧪","Developer","Révélateur"],["reset","🧼","Station reset","Poste propre"],["rods","➰","Rods","Bigoudis"],["grain","🪒","Shave","Rasage"],["offer","🕵️","Job offers","Offres d’emploi"],["pay","💵","Pay check","Paie"]];
 function practiceView(){
@@ -170,7 +168,7 @@ function practiceView(){
   return `${roomView()}
   <div class="till"><strong>💵 ${S.salon.cash}</strong><span>${T("Days","Journées")} ${S.salon.days}</span><span>${T("Best","Record")} ${S.salon.best}</span></div>
   <button class="btn wide" data-a="salon">💇 ${T("Open the salon","Ouvrir le salon")}</button>${nudge}${shopView()}
-  <h3>${T("Hands-on","Avec les mains")}</h3><div class="tiles">${LAB_TILES.map(([v,i,a,b])=>`<button data-a="lab" data-v="${v}"><b>${i}</b>${T(a,b)}</button>`).join("")}<button data-a="tab" data-v="micro"><b>💉</b>${T("Needling QC","Aiguillage QC")}</button></div>
+  <h3>${T("Hands-on","Avec les mains")}</h3><div class="tiles">${LAB_TILES.map(([v,i,a,b])=>`<button data-a="lab" data-v="${v}"><b>${i}</b>${T(a,b)}</button>`).join("")}</div>
   <h3>${T("Questions","Questions")}</h3><div class="tiles">
   <button data-a="numbers"><b>🧮</b>${T("Numbers","Chiffres")}</button>${any?`<button data-a="mix"><b>🎲</b>${T("Random 10","10 au hasard")}</button>`:""}${due?`<button data-a="review"><b>🧠</b>${T("Review","Révision")} (${due})</button>`:""}${n?`<button data-a="weak"><b>🩹</b>${T("My mistakes","Mes erreurs")} (${n})</button>`:""}</div>`;
 }
@@ -179,11 +177,9 @@ const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f’']/g,"").toLowerCase
 const SEARCH_INDEX=ALL.map(x=>({x,hay:[plain([x.l.t[0],...x.l.cards.flatMap(c=>[c.h[0],...c.b.map(b=>b[0])])].join(" ")),plain([x.l.t[1],...x.l.cards.flatMap(c=>[c.h[1],...c.b.map(b=>b[1])])].join(" "))],cards:x.l.cards.map(c=>({c,hay:[plain([x.l.t[0],c.h[0],...c.b.map(b=>b[0])].join(" ")),plain([x.l.t[1],c.h[1],...c.b.map(b=>b[1])].join(" "))]}))}));
 let bFilter="all";
 function bookView(){
-  const tips=S.lang==="fr"?["décolorant","préavis","blancs","45°","MDALL"]:["bleach","notice","grey","45°","MDALL"];
   return `<div class="row-sb"><h1>🔎 ${T("Handbook","Aide-mémoire")}</h1><button class="pill" data-a="tab" data-v="learn">←</button></div>
   <input id="find" type="search" autocomplete="off" placeholder="${T("bleach, notice, grey…","décolorant, préavis, blancs…")}" aria-label="${T("Search what you learned","Chercher dans ce que tu as appris")}">
   <div class="filters">${[["all",T("All","Tout")],...WORLDS.map((w,i)=>[String(i),w.icon]),["micro","💉"]].map(([k,l])=>`<button class="pill ${bFilter===k?"on":""}" data-a="bfilter" data-v="${k}">${l}</button>`).join("")}</div>
-  <div class="filters">${tips.map(w=>`<button class="pill" data-a="bfill" data-v="${w}">${w}</button>`).join("")}</div>
   <div id="res" aria-live="polite"></div>`;
 }
 function search(){
@@ -222,19 +218,21 @@ function jobView(){
   const counts=STATUSES.map(k=>[k,S.salons.filter(s=>s.status===k).length]).filter(([,c])=>c>0);
   const filtered=sFilter==="all"?S.salons:S.salons.filter(s=>s.status===sFilter);
   const filters=S.salons.length>1?`<div class="filters">${[["all",`${T("All","Tous")} (${S.salons.length})`],...counts.map(([k,c])=>[k,`${sts[k]} (${c})`])].map(([k,l])=>`<button class="pill ${sFilter===k?"on":""}" data-a="sfilter" data-v="${k}">${l}</button>`).join("")}</div>`:"";
+  const quest=k=>{const [i,q]=QUESTS[k];const lock=!S.ready&&NEEDS_READY.includes(k);return `<button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}" ${lock?"disabled":""}><b>${lock?"🔒":S.quests[k]?"✅":i}</b>${t(q)}</button>`};
+  const soon=QUESTS.map((_,k)=>k).filter(k=>!S.quests[k]).slice(0,3);
   return `<h1>${T("Job quests","Quêtes d’emploi")} <em>${n}/${QUESTS.length}</em></h1><div class="bar"><i style="width:${n/QUESTS.length*100}%"></i></div>
   ${S.ready?"":`<p class="muted">🔒 ${T("Calling, offers and signing unlock after the PAMT briefing and exam.","Appel, offre et signature : après le survol et l’examen PAMT.")}</p>`}
-  ${QUESTS.map(([i,q],k)=>{const lock=!S.ready&&NEEDS_READY.includes(k);return `<button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}" ${lock?"disabled":""}><b>${lock?"🔒":S.quests[k]?"✅":i}</b>${t(q)}</button>`}).join("")}
+  ${soon.map(quest).join("")}
+  ${fold("quests",T("All steps","Toutes les étapes"),QUESTS.map((_,k)=>k).filter(k=>!soon.includes(k)).map(quest).join(""))}
   <h3>${T("Scripts (tap to copy)","Scripts (touche pour copier)")}</h3>
   ${SCRIPTS.map(([h,b],i)=>`<details class="card"><summary>${t(h)}</summary><p id="sc${i}" data-raw>${esc(b[0].replace("{name}",S.name||"[prénom]").replace("{link}",S.link||"[lien]"))}</p><button class="btn small" data-a="copy" data-v="sc${i}">📋 ${T("Copy","Copier")}</button></details>`).join("")}
-  <a class="btn ghost wide" style="text-align:center;margin-top:8px" href="tel:4505628533">📞 Services Québec Lachute 450 562-8533</a>
+  <a class="btn ghost wide" style="text-align:center;margin-top:8px" href="tel:4505628533">📞 Services Québec 450 562-8533</a>
   <h3>${T("My salons","Mes salons")}</h3>
   <form id="addSalon" class="card"><input name="n" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" maxlength="180" placeholder="${T("Phone or note","Téléphone ou note")}" aria-label="${T("Phone or note","Téléphone ou note")}"><button class="btn small">+ ${T("Add","Ajouter")}</button></form>
   ${filters}
   ${filtered.map(s=>{const ph=s.note.match(/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/);return `<div class="card salon"><div><strong>${esc(s.name)}</strong><small>${esc(s.note)}</small></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<select data-sid="${s.id}" aria-label="${T("Status","Statut")}">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>`}).join("")}
   ${fold("prep",T("Interview cheat-sheet","Aide-mémoire entrevue"),INTERVIEW_QA.map(([q,a])=>`<div class="card"><strong style="display:block">${t(q)}</strong><p class="muted" style="margin:4px 0 0">${t(a)}</p></div>`).join(""))}
-  ${fold("links",T("Official links","Liens officiels"),LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join(""))}
-  <button class="card side-track" data-a="tab" data-v="micro"><b>💉</b><span><strong>${T("Interested in microneedling?","Intéressée par le micro-aiguillage ?")}</strong><small>${T("Check Quebec licenses anytime","Vérifie les permis au Québec")}</small></span><em>→</em></button>`;
+  ${fold("links",T("Official links","Liens officiels"),LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join(""))}`;
 }
 // the 10 competencies of the professional standard, in its order; COVERS links each to its lessons
 const SKILLS=[["🤝",["Work with people","Interagir au travail"]],["💬",["Advise clients","Conseiller la clientèle"]],["🧴",["Shampoo & treatments","Shampoing et soins"]],["✂️",["Cut","Couper"]],["💨",["Style","Coiffer"]],["➰",["Change texture","Modifier la texture"]],["🎨",["Change colour","Modifier la couleur"]],["📒",["Admin tasks","Tâches administratives"]],["🧔",["Beard & shave","Barbe et rasage"]],["📊",["Management","Gestion"]]];
@@ -257,13 +255,12 @@ function meView(){
   return `<div class="hero">${mascot("happy",92,true)}<div style="flex:1;min-width:0"><h1>${t([curR[1],curR[2]])}</h1><p>${n}/${ALL.length} ${T("lessons","leçons")} · ${stars} ⭐${skips?` · 🔓 ${T("Exam lock skipped","Blocage d’examen levé")} : ${skips}`:""}</p><i class="mini"><i style="width:${rankPct}%"></i></i>${nextR?`<small class="muted">${nextR[0]-S.xp} XP → ${t([nextR[1],nextR[2]])}</small>`:`<small class="muted">👑 ${T("Max rank!","Rang maximal !")}</small>`}</div></div>
   ${weekView()}
   <h3>${T("Badges","Badges")}</h3><div class="badges">${badges.map(([i,l,ok])=>`<div class="${ok?"ok":""}"><b>${i}</b>${l}</div>`).join("")}</div>
-  <div class="card"><div class="row-sb"><strong>⏱️ ${T("PAMT hours","Heures PAMT")}</strong><em>${hrs} h</em></div><small class="muted">${T("No set total: signed skills finish it. 21 h a week minimum.","Aucun total fixe : ce sont les compétences signées qui comptent. Minimum 21 h par semaine.")}</small><div class="hrs-btns">${[1,4,8].map(n=>`<button class="pill" data-a="addhrs" data-v="${n}">+${n} h</button>`).join("")}${hrs>0?`<button class="pill" data-a="addhrs" data-v="-1">−1 h</button>`:""}</div></div>
+  ${fold("hours",`${T("PAMT hours","Heures PAMT")} · ${hrs} h`,`<div class="card"><small class="muted">${T("No set total: signed skills finish it. 21 h a week minimum.","Aucun total fixe : ce sont les compétences signées qui comptent. Minimum 21 h par semaine.")}</small><div class="hrs-btns">${[1,4,8].map(n=>`<button class="pill" data-a="addhrs" data-v="${n}">+${n} h</button>`).join("")}${hrs>0?`<button class="pill" data-a="addhrs" data-v="-1">−1 h</button>`:""}</div></div>`)}
   ${fold("skills",T("PAMT skills","Compétences du PAMT"),`<p class="muted">${T("Bars fill up when you still know it at review time.","Les barres montent quand tu t’en souviens en révision.")}</p>
   ${SKILLS.map((k,i)=>{const [pct,low]=skill(i+1);return `<button class="card skill" data-a="lesson" data-v="${low}" aria-label="${t(k[1])}, ${pct} %"><b>${k[0]}</b><span>${t(k[1])}${i>7?` <small>${T("optional","facultative")}</small>`:""}<i class="mini"><i style="width:${pct}%"></i></i></span><em>${pct}%</em></button>`}).join("")}`)}
   ${fold("missions",`${T("Hands-on missions","Missions pratiques")} ${missions.filter(x=>S.missions[x.id]).length}/${missions.length}`,
     missions.length?missions.map(x=>`<button class="card quest ${S.missions[x.id]?"ok":""}" data-a="mission" data-v="${x.id}" aria-pressed="${!!S.missions[x.id]}"><b>${S.missions[x.id]?"✅":x.l.icon}</b>${t(x.l.mission)}</button>`).join(""):`<p class="muted">${T("Finish a lesson to unlock one.","Termine une leçon pour en débloquer.")}</p>`)}
-  <h3>${T("Profile","Profil")}</h3>
-  <form id="profile" class="card"><input name="n" maxlength="60" value="${esc(S.name)}" placeholder="${T("First name","Prénom")}" aria-label="${T("First name","Prénom")}"><input name="l" maxlength="220" value="${esc(S.link)}" placeholder="${T("Portfolio link","Lien portfolio")}" aria-label="${T("Portfolio link","Lien portfolio")}"><button class="btn small">${T("Save","Enregistrer")}</button></form>
+  ${fold("profile",T("Profile","Profil"),`<form id="profile" class="card"><input name="n" maxlength="60" value="${esc(S.name)}" placeholder="${T("First name","Prénom")}" aria-label="${T("First name","Prénom")}"><input name="l" maxlength="220" value="${esc(S.link)}" placeholder="${T("Portfolio link","Lien portfolio")}" aria-label="${T("Portfolio link","Lien portfolio")}"><button class="btn small">${T("Save","Enregistrer")}</button></form>`)}
   <h3>${T("Settings","Réglages")}</h3><div class="set"><button class="btn ghost small" data-a="lang">💬 ${S.lang==="fr"?"English":"Français"}</button><button class="btn ghost small" data-a="sound" aria-pressed="${S.sound}">${S.sound?"🔊":"🔇"} ${T("Sound","Son")}</button></div>
   ${fold("backup",T("Backup","Sauvegarde"),`<div class="card"><p class="muted" style="margin:0 0 8px">💾 ${T("Local storage","Stockage local")} : ${kb} KB</p><textarea id="bk" rows="3" aria-label="${T("Backup","Sauvegarde")}" placeholder="${T("Paste a backup here to restore","Colle une sauvegarde ici")}"></textarea><div class="row-gap"><button class="btn small" data-a="export">${T("Copy","Copier")}</button><button class="btn small ghost" data-a="dlbk">↓ .json</button><label class="btn small ghost" style="cursor:pointer">↑ .json<input id="bkfile" type="file" accept=".json,application/json" hidden></label><button class="btn small ghost" data-a="import">${T("Restore","Restaurer")}</button><button class="btn small ghost" data-a="share">${T("Share summary","Partager résumé")}</button></div></div>`)}`;
 }
@@ -359,15 +356,11 @@ function showExam(s){
 }
 function footer(html){$("#foot").innerHTML=html}
 function showCard(card){
-  let n=1;
-  const draw=()=>{
-    $("#stage").innerHTML=`<div class="lcard learn">${mascot(n<card.b.length?"happy":"wow",84,true)}${card.art?`<div class="art">${card.art()}</div>`:`<div class="icon">${card.icon}</div>`}<h2>${t(card.h)}</h2>${card.b.slice(0,n).map(b=>`<p>${t(b)}</p>`).join("")}</div>`;
-    footer(`<button class="btn wide" id="go">${n<card.b.length?T("Show more","La suite"):T("Got it","Compris")}</button>`);
-    $("#go").onclick=()=>{beep("tap");if(n<card.b.length){n++;draw()}else next()};
-    // she can go straight to the questions, except on the first PAMT briefing: that one must be read
-    if(run.kind==="lesson"&&(run.x.wi||done(run.x.id))&&run.i===0){$("#foot").insertAdjacentHTML("beforeend",`<button class="link" id="quiz">${T("I know this: quiz me","Je connais ça : questions")}</button>`);$("#quiz").onclick=()=>{run.i=run.steps.findIndex(s=>!s.card);step()}}
-  };
-  draw();
+  $("#stage").innerHTML=`<div class="lcard learn">${mascot("happy",72,true)}${card.art?`<div class="art">${card.art()}</div>`:`<div class="icon">${card.icon}</div>`}<h2>${t(card.h)}</h2>${card.b.map(b=>`<p>${t(b)}</p>`).join("")}</div>`;
+  footer(`<button class="btn wide" id="go">${T("Got it","Compris")}</button>`);
+  $("#go").onclick=()=>{beep("tap");next()};
+  // she can go straight to the questions, except on the first PAMT briefing: that one must be read
+  if(run.kind==="lesson"&&(run.x.wi||done(run.x.id))&&run.i===0){$("#foot").insertAdjacentHTML("beforeend",`<button class="link" id="quiz">${T("I know this: quiz me","Je connais ça : questions")}</button>`);$("#quiz").onclick=()=>{run.i=run.steps.findIndex(s=>!s.card);step()}}
   $("#stage").onclick=()=>$("#go").click(); // the whole card is the button, not just the bottom bar
 }
 // Every game ends here. A miss is re-queued so she sees it again before finishing.
@@ -383,7 +376,7 @@ function answer(ok,why){
   save();
   const about=!ok&&ALL.find(x=>x.id===(s.id?.split(":")[0]||(run.kind==="lesson"&&run.x.id))),keys=about?about.l.cards.map(c=>`<strong>${t(c.h)}</strong>${c.b.map(b=>`<p>${t(b)}</p>`).join("")}`).join(""):"";
   $("#stage").classList.add("answered");
-  footer(`<div class="fb ${ok?"good":"bad"}">${mascot(ok?"wow":"sad",66)}<div><strong>${ok?T("Yes!","Oui !"):T("Not quite","Pas tout à fait")}</strong><span>${why?t(why):""}</span></div></div>${keys?`<div class="keys" hidden>${keys}</div>`:""}<button class="btn wide" id="go">${T("Continue","Continuer")}</button>${keys?`<button class="link" id="why">${T("Show me the lesson","Montre-moi la leçon")}</button>`:""}`);
+  footer(`<div class="fb ${ok?"good":"bad"}">${mascot(ok?"wow":"sad",56)}<div><strong>${ok?T("Yes!","Oui !"):T("Not quite","Pas tout à fait")}</strong><span>${why?t(why):""}</span></div></div>${keys?`<div class="keys" hidden>${keys}</div>`:""}<button class="btn wide" id="go">${T("Continue","Continuer")}</button>${keys?`<button class="link" id="why">${T("Show me the lesson","Montre-moi la leçon")}</button>`:""}`);
   $("#go").onclick=next;
   if(keys)$("#why").onclick=e=>{$(".keys").hidden=false;e.currentTarget.remove()};
 }
@@ -546,7 +539,7 @@ function finish(){
   const now=todo(); // carry straight on with today's plan
   if(!cta&&now&&["lesson","review"].includes(kind)||!cta&&kind==="salon"&&run.cs.length===1&&now)cta=`<button class="btn wide" data-a="${now[0]}" data-v="${now[1]}">${T("Next:","Ensuite :")} ${now[2]}</button>`;
   if(win){beep("win");confetti()}
-  $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",190,false,win?"🏆":"")}<h1>${head}</h1><p>${run.xp?`+${run.xp} XP · `:""}🔥 ${streak()}</p>${extra}${cta}<button class="btn wide ${cta?"ghost":""}" data-a="quit">${cta?T("Home","Accueil"):T("Continue","Continuer")}</button></div>`;
+  $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",150,false,win?"🏆":"")}<h1>${head}</h1><p>${run.xp?`+${run.xp} XP · `:""}🔥 ${streak()}</p>${extra}${cta}<button class="btn wide ${cta?"ghost":""}" data-a="quit">${cta?T("Home","Accueil"):T("Continue","Continuer")}</button></div>`;
 }
 // first launch: language, name, go
 function hello(){
@@ -598,7 +591,6 @@ const ACT={
   copy:v=>copy($("#"+v).textContent),
   sfilter:v=>{sFilter=v},
   bfilter:v=>{bFilter=v},
-  bfill:v=>{const i=$("#find");if(i){i.value=v;search()}},
   mtab:v=>{microTab=v;scrollTo(0,0)},
   mset:v=>{const [k,val]=v.split(":");microState()[k]=val;save();beep("tap")},
   mtog:v=>{const m=microState();m[v]=!m[v];save();beep("tap")},
@@ -630,7 +622,7 @@ document.addEventListener("click",e=>{
   const ext=e.target.closest("[data-ext]");if(ext){e.preventDefault();openExt(ext.href);return}
   const el=e.target.closest("[data-a]");if(!el||el.disabled)return;
   ACT[el.dataset.a](el.dataset.v);
-  if(!run&&!["copy","export","dlbk","share","bfill","quit","pledge"].includes(el.dataset.a))render();
+  if(!run&&!["copy","export","dlbk","share","quit","pledge"].includes(el.dataset.a))render();
 });
 document.addEventListener("keydown",e=>{
   if(!run||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
