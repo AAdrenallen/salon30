@@ -6,12 +6,14 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
 (async()=>{
   // the offline cache lists every shipped file and its version matches them
   const sw=fs.readFileSync(www+"/sw.js","utf8"),listed=sw.match(/ASSETS = (\[.*\])/)[1].match(/[\w-]+(\/[\w-]+)*\.\w+/g);
-  const shipped=[...fs.readdirSync(www),...fs.readdirSync(www+"/icons").map(f=>"icons/"+f)].filter(f=>/\.\w+$/.test(f)&&!/(^|\/)\.|^sw\.js/.test(f));
+  const shipped=[...fs.readdirSync(www),...["icons","fonts"].flatMap(d=>fs.readdirSync(www+"/"+d).map(f=>d+"/"+f))].filter(f=>/\.\w+$/.test(f)&&!/(^|\/)\.|^sw\.js/.test(f));
   assert.deepStrictEqual([...listed].sort(),shipped.sort(),"sw.js ASSETS");
   const hash=require("crypto").createHash("sha256");for(const f of listed)hash.update(fs.readFileSync(www+"/"+f));
   const version=hash.digest("hex").slice(0,10);
   if(process.argv.includes("--stamp"))fs.writeFileSync(www+"/sw.js",sw.replace(/VERSION = '\w+'/,`VERSION = '${version}'`));
   else assert(sw.includes(`VERSION = '${version}'`),"files changed: run node tools/check.js --stamp");
+  // every emoji in the app has its drawing
+  const drawn=fs.readFileSync(www+"/emoji.js","utf8");for(const e of require("./emoji.js").used())assert(drawn.includes(`"${e}"`),"no drawing for "+e+": run tools/emoji.js");
   const walk=v=>{if(Array.isArray(v)){if(v.length===2&&typeof v[0]==="string"&&typeof v[1]==="string")assert(v[0]&&v[1],"missing translation: "+v);v.forEach(walk)}else if(v&&typeof v==="object")Object.values(v).forEach(walk)};
   walk(WORLDS);walk(PLEDGES);walk(EXAM);
   const lessons=WORLDS.flatMap(w=>w.lessons),ids=lessons.map(l=>l.id);
@@ -75,7 +77,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
       if(g.lab==="foils"){const i=H.findIndex(Boolean);if(i<0)$("#go").click();else $(`.foil[data-i="${i}"]`).click();continue}
       if(g.lab==="reset"){for(const i of H)$(`.tool[data-i="${i}"]`).click();for(let n=0;$(`[data-n="${n}"]`);n++)$(`[data-n="${n}"]`).click();continue}
       if(g.lab==="zones"){for(const i of H)$(`g[data-i="${i}"]`).onclick();$("#go").click();continue}
-      if(["grain","nozzle","rods","grey"].includes(g.lab)){all(".opt").find(o=>o.textContent.includes(H)).click();continue}
+      if(["grain","nozzle","rods","grey"].includes(g.lab)){all(".opt").find(o=>o.textContent.trim().endsWith(H)).click();continue}
       if(g.lab==="perm"){for(let i=0;i<5;i++)$(`.opt[data-i="${i}"]`).click();continue}
       if(g.type==="mc"||g.type==="client")all(".opt").find(o=>o.textContent===t(g.a[0])).click();
       else if(g.type==="tf")all(".opt")[g.v?0:1].click();
@@ -198,12 +200,12 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   await p.click("#nav [data-v=job]");await p.fill("#addSalon [name=n]","<img src=x onerror=alert(1)>");await p.click("#addSalon button");
   assert.strictEqual(await p.locator(".salon img").count(),0);
   // served from a subpath like GitHub Pages: first launch, one-tap session, offline start, clean update
-  const files=new Map(shipped.concat("sw.js").map(f=>[f,fs.readFileSync(www+"/"+f)])),type={html:"text/html",js:"text/javascript",json:"application/json",png:"image/png"};let outside=[];
+  const files=new Map(shipped.concat("sw.js").map(f=>[f,fs.readFileSync(www+"/"+f)])),type={html:"text/html",js:"text/javascript",json:"application/json",png:"image/png",webp:"image/webp",woff2:"font/woff2"};let outside=[];
   const srv=http.createServer((q,a)=>{const u=q.url.split("?")[0],f=u.startsWith("/salon30/")?u.slice(9)||"index.html":null;if(!files.has(f)){outside.push(u);a.writeHead(404);return a.end()}a.writeHead(200,{"content-type":type[f.split(".").pop()],"cache-control":"max-age=600"});a.end(files.get(f))});
   await new Promise(ok=>srv.listen(0,ok));const site=`http://localhost:${srv.address().port}/salon30/`;
   const cx=await b.newContext({viewport:{width:360,height:640}}),q=await cx.newPage();q.on("pageerror",e=>errors.push(e.message));q.on("console",m=>m.type()==="error"&&errors.push(m.text()));
   await q.goto(site);await q.click('[data-l="fr"]');await q.fill("#who","Zoé");await q.click("#go");await q.waitForSelector("#play",{state:"hidden"});
-  assert.match(await q.textContent(".hero h1"),/Zoé/);await q.click("#view>.btn.wide");assert.strictEqual(await q.evaluate(()=>run.x.id),"pamt_how");
+  assert.match(await q.textContent(".hero h1"),/Zoé/);await q.click(".today .btn.wide");assert.strictEqual(await q.evaluate(()=>run.x.id),"pamt_how");
   await q.evaluate(()=>navigator.serviceWorker.ready);await q.goBack();
   await q.waitForFunction(()=>navigator.serviceWorker.controller);await cx.setOffline(true);await q.reload();assert(await q.locator(".hero").count(),"offline start");
   for(const f of listed)assert(await q.evaluate(f=>fetch("./"+f).then(r=>r.ok),f),"offline: "+f);

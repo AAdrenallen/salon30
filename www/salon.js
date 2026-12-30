@@ -2,25 +2,7 @@
 
 /* ---------- drawings ---------- */
 const UNDER={3:"#3a1410",4:"#5b1d12",5:"#8a2f16",6:"#c4521b",7:"#e07f25",8:"#f0a83a",9:"#f7d560",10:"#fbf0ba",11:"#fff"}; // warmth uncovered while lifting
-const SKINS=["#f6d3b8","#eab98f","#c98d62","#8d5a3b","#7b4d32"];
-let gid=0;
-function person(k={},mood="happy",w=150){
-  const {skin=SKINS[1],hair="#5c3820",root=hair,style="long",curly=false,beard=false,cape="#7c3aed"}=k,id="g"+(++gid);
-  const end={long:196,layers:192,bob:142,stack:134,even:156,short:104}[style];
-  const back={long:"L156 196Q128 206 100 200Q72 206 44 196Z",layers:"L160 180L142 198L128 182L114 200L100 184L86 200L72 182L58 198L40 180Z",bob:"L152 142Q100 154 48 142Z",stack:"L148 118Q132 148 100 138Q68 148 52 118Z",even:"L154 148L138 158L120 146L100 158L80 146L62 158L46 148Z",short:"L142 106H58Z"}[style];
-  let puffs="";
-  if(curly){for(let y=56;y<end;y+=17)puffs+=`<circle cx="${50-(y%3)}" cy="${y}" r="14"/><circle cx="${150+(y%3)}" cy="${y}" r="14"/>`;for(let a=20;a<=160;a+=20)puffs+=`<circle cx="${100-50*Math.cos(a*Math.PI/180)}" cy="${78-44*Math.sin(a*Math.PI/180)}" r="14"/>`}
-  const mouth={happy:'<path d="M88 121q12 12 24 0" fill="none"/>',wow:'<path d="M86 119q14 20 28 0Z" fill="#fff"/>',sad:'<path d="M88 126q12-11 24 0" fill="none"/>',calm:'<path d="M90 122h20" fill="none"/>'}[mood];
-  const brow=mood==="sad"?"M76 84l14-5M124 84l-14-5":"M76 81q7-5 14 0M110 81q7-5 14 0";
-  return `<svg class="person" width="${w}" viewBox="20 14 160 206" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="26" x2="0" y2="200" gradientUnits="userSpaceOnUse"><stop offset=".2" stop-color="${root}"/><stop offset=".32" stop-color="${hair}"/></linearGradient></defs>
-  <g fill="url(#${id})" stroke="#0004" stroke-width="2"><path d="M52 92C46 22 154 22 148 92${back}"/>${puffs}</g>
-  <path d="M86 130h28v26q-14 12-28 0Z" fill="${skin}" style="filter:brightness(.88)"/><path d="M26 220Q30 164 84 156Q100 172 116 156Q170 164 174 220Z" fill="${cape}"/>
-  <ellipse cx="100" cy="98" rx="38" ry="46" fill="${skin}"/>${beard?'<path d="M63 104Q66 146 100 146Q134 146 137 104Q128 118 100 112Q72 118 63 104Z" fill="'+hair+'"/>':""}
-  <path d="M60 96Q58 50 102 50Q142 52 140 96Q130 66 108 64Q78 64 60 96Z" fill="url(#${id})"/>
-  <g stroke="#2a1330" stroke-width="3" stroke-linecap="round"><path d="${brow}" fill="none"/><g class="eyes"><circle cx="84" cy="97" r="3"/><circle cx="116" cy="97" r="3"/><g fill="#fff" stroke="none"><circle cx="85.5" cy="95.5" r="1.5"/><circle cx="117.5" cy="95.5" r="1.5"/></g></g>${mouth}</g>
-  <g fill="#f43f5e" opacity=".25"><circle cx="75" cy="111" r="7"/><circle cx="125" cy="111" r="7"/></g></svg>`;
-}
-const LOOKS=()=>({skin:any(SKINS),cape:any(["#7c3aed","#db2777","#0891b2","#059669"])});
+const LOOKS=()=>({skin:any(SKINS),cape:any(["#f472a8","#9d78f0","#4fc3b0","#5aa9f0"])});
 let faceN=0;
 // a steady face per question, so the same client does not change between taps
 const extra=()=>person({skin:SKINS[++faceN%5],hair:LEVEL_HEX[1+faceN*3%9],style:["long","bob","even","short","layers"][faceN%5],curly:faceN%3===0},"calm",96);
@@ -29,18 +11,20 @@ const extra=()=>person({skin:SKINS[++faceN%5],hair:LEVEL_HEX[1+faceN*3%9],style:
 function profile(deg){
   const a=deg*Math.PI/180,X=194,Y=92,dx=Math.sin(a),dy=Math.cos(a),lines=[-14,-7,0,7,14].map(o=>`<path d="M${X-6+o*.2*dy} ${Y+o}L${(X+dx*96+o*.5*dy).toFixed(1)} ${(Y+dy*96-o*.5*dx).toFixed(1)}"/>`).join("");
   return `<svg viewBox="40 -40 310 260" class="head" role="img" aria-label="${deg}°"><path d="M${X} ${Y+108}A108 108 0 0 0 ${X} ${Y-108}" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 6"/>
-  ${[0,45,90,180].map(d=>{const r=d*Math.PI/180;return `<text x="${X+Math.sin(r)*118+(d===180?20:2)}" y="${Y+Math.cos(r)*112+4}" fill="${d===deg?"#fbbf24":"var(--mute)"}" font-size="13" font-weight="800">${d}°</text>`}).join("")}
-  <path d="M112 190V150Q92 152 90 136L88 122L76 118Q84 104 86 92Q82 34 142 34Q200 36 200 96Q198 128 172 144V190Z" fill="#eab98f"/><circle cx="103" cy="96" r="4" fill="#2a1330"/><path d="M90 130q8 2 14-2" stroke="#2a1330" stroke-width="3" fill="none"/>
-  <path d="M88 82Q84 26 144 26Q208 30 208 98Q206 130 182 144Q170 120 160 112Q150 92 146 72Q118 80 88 82Z" fill="#5b21b6"/>
-  <g stroke="#c084fc" stroke-width="5" stroke-linecap="round" class="strand">${lines}</g><g transform="translate(${X+dx*100} ${Y+dy*100})"><circle r="15" fill="#fff"/><text text-anchor="middle" y="6" font-size="17">✂️</text></g></svg>`;
+  ${[0,45,90,180].map(d=>{const r=d*Math.PI/180;return `<text x="${X+Math.sin(r)*118+(d===180?20:2)}" y="${Y+Math.cos(r)*112+4}" fill="${d===deg?"var(--pink)":"var(--mute)"}" font-size="13" font-weight="800">${d}°</text>`}).join("")}
+  <path d="M116 200V150Q94 153 91 138Q93 134 89 131Q91 126 87 122Q78 122 76 118Q85 104 86 92Q82 34 142 34Q200 36 200 96Q198 128 168 146Q166 176 172 200Z" fill="#f7cba8"/><path d="M116 152Q140 156 168 146Q166 162 168 172Q140 178 116 162Z" fill="#d98d6d" opacity=".5"/><path d="M70 222Q78 188 114 184Q142 196 172 183Q184 190 188 222Z" fill="#f472a8"/><path d="M112 184Q142 200 174 183L178 190Q142 210 108 191Z" fill="#fff" opacity=".8"/><path d="M100 92q-6 0-9-4M99 97q-5 1-8-1" stroke="#3b1c33" stroke-width="2.500" stroke-linecap="round"/><path d="M92 82q7-5 14-2" stroke="#7a4a6b" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="104" cy="98" rx="5" ry="7.5" fill="#3b1c33"/><circle cx="102" cy="95" r="2" fill="#fff"/><path d="M92 128q7 4 13-1" stroke="#9b3350" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="116" cy="114" rx="8" ry="5" fill="#ff5f86" opacity=".3"/>
+  <path d="M88 82Q84 26 144 26Q208 30 208 98Q206 130 182 144Q170 120 160 112Q150 92 146 72Q118 80 88 82Z" fill="#7a4a6b"/><ellipse cx="156" cy="104" rx="8" ry="12" fill="#f7cba8"/><path d="M155 97q6 5 0 13" stroke="#d98d6d" stroke-width="2.500" fill="none" stroke-linecap="round"/><g stroke="#fff" stroke-linecap="round" fill="none"><path d="M108 50q24-16 54-8" stroke-width="7" opacity=".32"/><path d="M178 54q18 16 20 40" stroke-width="3" opacity=".3"/></g><path d="M150 72Q166 60 186 68M158 100Q176 88 200 100M166 118Q180 110 198 118" stroke="#4a2545" stroke-width="2" fill="none" opacity=".35"/>
+  <g stroke="#ff7fae" stroke-width="5.5" stroke-linecap="round" class="strand">${lines}</g><foreignObject x="${X+dx*100-16}" y="${Y+dy*100-16}" width="34" height="34" font-size="24">${icon("✂️")}</foreignObject></svg>`;
 }
 // back of a head in three zones: 0 near the scalp, 1 lengths, 2 ends
 const ZONE_D=["M52 78Q54 24 110 24T168 78Q140 92 110 92T52 78Z","M51 82Q80 96 110 96T169 82L176 148Q146 160 110 160T44 148Z","M44 152Q74 164 110 164T176 152L180 208Q150 220 110 214T40 208Z"];
-const zonesSvg=(fills,labels)=>`<svg viewBox="20 10 180 216" class="head zones"><path d="M92 205h36v20H92Z" fill="#eab98f"/>${ZONE_D.map((d,i)=>`<g data-i="${i}" ${labels?`role="button" tabindex="0" aria-pressed="false" aria-label="${labels[i]}"`:""}><path d="${d}" fill="${fills[i]}"/>${labels?`<text x="110" y="${[66,130,190][i]}" text-anchor="middle">${labels[i]}</text>`:""}</g>`).join("")}</svg>`;
+const zonesSvg=(fills,labels)=>`<svg viewBox="20 10 180 216" class="head zones"><path d="M40 228Q46 200 92 198h36Q174 200 180 228Z" fill="#f472a8"/>${ZONE_D.map((d,i)=>`<g data-i="${i}" ${labels?`role="button" tabindex="0" aria-pressed="false" aria-label="${labels[i]}"`:""}><path d="${d}" fill="${fills[i]}"/>${labels?`<text x="110" y="${[66,130,190][i]}" text-anchor="middle">${labels[i]}</text>`:""}</g>`).join("")}<g class="shine" fill="none" stroke-linecap="round" stroke="#fff"><path d="M72 48Q92 30 122 32" stroke-width="7" opacity=".3"/><path d="M62 92l-7 48M74 98l-6 50M148 98l6 48" stroke-width="3" opacity=".2"/><path d="M58 162l-4 42M162 162l3 40" stroke-width="3" opacity=".2"/></g><g class="shine" fill="none" stroke-linecap="round" stroke="#000" stroke-width="1.800" opacity=".16"><path d="M110 30V92M88 34Q74 60 74 86M132 34Q146 60 146 86M92 100l-4 54M128 100l4 54M110 100v54M86 164l-3 44M134 164l3 44M110 168v42"/></g></svg>`;
 const strip=(list,from)=>`<div class="strip">${list.map((h,i)=>`<i style="background:${h}">${from===undefined?"":i+from}</i>`).join("")}</div>`;
-const ring=(r,fill="#c084fc")=>`<svg viewBox="0 0 80 80" width="72"><circle cx="40" cy="40" r="${r}" fill="none" stroke="${fill}" stroke-width="${r>20?7:6}"/><circle cx="40" cy="40" r="${r-7}" fill="var(--line)"/></svg>`;
+const ring=(r,fill="#ff7fae")=>`<svg viewBox="0 0 80 80" width="72"><circle cx="40" cy="40" r="${r}" fill="none" stroke="${fill}" stroke-width="${r>20?7:6}"/><circle cx="40" cy="40" r="${r-7}" fill="var(--line)"/></svg>`;
 const hairCut=on=>`<svg viewBox="0 0 160 160" width="150"><circle cx="80" cy="80" r="70" fill="${on===0?"#fbbf24":"#6b4bb0"}"/><g stroke="var(--card)" stroke-width="4" fill="none"><path d="M24 48q22 6 34-16M136 48q-22 6-34-16M20 104q22-4 34 16M140 104q-22-4-34 16"/></g><circle cx="80" cy="80" r="52" fill="${on===1?"#fbbf24":"#9d7be0"}"/><circle cx="80" cy="80" r="14" fill="#d9c7ff"/>${on===2?'<path d="M80 2v24M80 134v24M2 80h24M134 80h24" stroke="#22d3ee" stroke-width="6" stroke-linecap="round"/>':""}</svg>`;
 const wheelArt=()=>`<svg viewBox="-105 -105 210 210" width="190">${["#ef4444","#f97316","#facc15","#22c55e","#3b82f6","#8b5cf6"].map((c,i)=>`<path d="M0 0L${100*Math.cos((i*60-120)*Math.PI/180)} ${100*Math.sin((i*60-120)*Math.PI/180)}A100 100 0 0 1 ${100*Math.cos((i*60-60)*Math.PI/180)} ${100*Math.sin((i*60-60)*Math.PI/180)}Z" fill="${c}"/>`).join("")}<g stroke="#fff" stroke-width="5" stroke-dasharray="7 6"><path d="M0 -84V84M-73 -42L73 42M-73 42L73 -42"/></g></svg>`;
+const TOOL_ART={clips:'<path d="M14 40L44 10q7-4 9 3L24 47q-8 3-10-7Z" fill="#a97af2"/><path d="M18 42L48 13" stroke="#fff" stroke-width="3" opacity=".6"/><path d="M12 28L42 44q9 3 8 8-4 5-12 1L9 36q-2-6 3-8Z" fill="#ff7fae"/><circle cx="27" cy="36" r="4.500" fill="#ffd257"/>',spray:'<path d="M20 28h22q6 5 6 14v8q0 6-6 6H20q-6 0-6-6v-8q0-9 6-14Z" fill="#8edcf5"/><path d="M14 42h34v8q0 6-6 6H20q-6 0-6-6Z" fill="#4db7de"/><path d="M24 20h14v9H24Z" fill="#fff" stroke="#e3c3d6"/><path d="M16 8h22q8 0 10 8H34q-2 6-10 6v-6h-8Z" fill="#ee5c93"/><path d="M20 34v14" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M10 8L4 5M10 12H3M10 16l-6 3" stroke="#4db7de" stroke-width="2.500" stroke-linecap="round"/>',brush:'<path d="M37 33L54 50q3 6-2 7-3 1-6-3L30 40Z" fill="#a97af2"/><rect x="2" y="9" width="44" height="28" rx="14" transform="rotate(45 24 23)" fill="#ee5c93"/><rect x="8" y="14" width="32" height="18" rx="9" transform="rotate(45 24 23)" fill="#ffd9e7"/><g fill="#8a3565">'+[[14,14],[20,14],[14,20],[20,20],[26,20],[20,26],[26,26],[32,26],[26,32],[32,32]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.700"/>`).join("")+'</g>'};
+const toolArt=e=>TOOL_ART[e]?`<svg class="gear" viewBox="0 0 60 60" aria-hidden="true">${TOOL_ART[e]}</svg>`:e;
 const row=(...x)=>`<div class="arts">${x.join("")}</div>`;
 // drawings that replace the emoji on a card: "lesson:card number"
 const ART={
@@ -48,7 +32,7 @@ const ART={
   "elev:0":()=>row(profile(0),person({style:"bob"},"happy",92)),"elev:1":()=>row(profile(45),person({style:"stack"},"happy",92)),"elev:2":()=>row(profile(90),person({style:"even"},"happy",80),person({style:"layers"},"happy",80)),
   "levels:0":()=>strip(LEVEL_HEX.slice(1),1),"wheel:0":wheelArt,"wheel:1":()=>strip([4,5,6,7,8,9,10].map(n=>UNDER[n])),
   "map:1":()=>zonesArt(),"set:0":()=>row(ring(14),ring(32)),
-  "bleach:1":()=>zonesSvg(["#fbbf24","#fbf0ba","#fbf0ba"]),"relax:1":()=>zonesSvg(["#fbbf24","#5b21b6","#5b21b6"]),"wash:2":()=>zonesSvg(["#5b21b6","#fbbf24","#fbbf24"])
+  "bleach:1":()=>zonesSvg(["#fbbf24","#fbf0ba","#fbf0ba"]),"relax:1":()=>zonesSvg(["#fbbf24","#7a4a6b","#7a4a6b"]),"wash:2":()=>zonesSvg(["#7a4a6b","#fbbf24","#fbbf24"])
 };
 const zonesArt=()=>`<svg viewBox="0 0 160 170" width="150"><path d="M80 10Q140 12 140 80T80 160T20 80T80 10Z" fill="#6b4bb0"/><g stroke="#fbbf24" stroke-width="5" stroke-dasharray="9 7"><path d="M80 8V162M18 80H142"/></g></svg>`;
 
@@ -106,10 +90,10 @@ const HANDS={
   },
   // used tools: collect, then wash -> soak -> dry
   reset(o={}){
-    const kit=[["🪮","Comb","Peigne"],["✂️","Shears","Ciseaux"],["🖌️","Tint brush","Pinceau"],["📎","Clips","Pinces"],["🧴","Spray bottle","Vaporisateur"],["🪥","Hairbrush","Brosse"]];
+    const kit=[["🪮","Comb","Peigne"],["✂️","Shears","Ciseaux"],["🖌️","Tint brush","Pinceau"],["clips","Clips","Pinces"],["spray","Spray bottle","Vaporisateur"],["brush","Hairbrush","Brosse"]];
     const dirty=new Set(shuffle([0,1,2,3,5]).slice(0,3)),took=new Set(),blade=!!o.blade;let slip=false,stage=0;
     HANDS.want=[...dirty];
-    $("#stage").innerHTML=`<h2 class="q">${T("Next client in 10 minutes. Take every used tool.","Prochaine cliente dans 10 minutes. Prends chaque outil utilisé.")}</h2><div class="kit">${kit.map(([e,a,b],i)=>`<button data-i="${i}" class="tool" aria-pressed="false" aria-label="${T(a,b)}, ${dirty.has(i)?T("hair on it","avec des cheveux"):T("clean","propre")}"><b>${e}</b>${dirty.has(i)?'<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 20q14 14 22 0t22 6M12 44q12-12 20 0t20-8" fill="none" stroke="#a16207" stroke-width="2.5"/></svg>':'<u>✨</u>'}<small>${T(a,b)}</small></button>`).join("")}</div><div id="steps" class="opts"></div>`;
+    $("#stage").innerHTML=`<h2 class="q">${T("Next client in 10 minutes. Take every used tool.","Prochaine cliente dans 10 minutes. Prends chaque outil utilisé.")}</h2><div class="kit">${kit.map(([e,a,b],i)=>`<button data-i="${i}" class="tool" aria-pressed="false" aria-label="${T(a,b)}, ${dirty.has(i)?T("hair on it","avec des cheveux"):T("clean","propre")}"><b>${toolArt(e)}</b>${dirty.has(i)?'<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 20q14 14 22 0t22 6M12 44q12-12 20 0t20-8" fill="none" stroke="#a16207" stroke-width="2.5"/></svg>':'<u>✨</u>'}<small>${T(a,b)}</small></button>`).join("")}</div><div id="steps" class="opts"></div>`;
     $("#stage").querySelectorAll(".tool").forEach(b=>b.onclick=()=>{
       const i=+b.dataset.i;if(!dirty.has(i))return toast(T("Already clean","Déjà propre"));
       took.add(i);b.classList.add("gone");b.disabled=true;beep("tap");if(took.size===dirty.size)wash();
@@ -128,12 +112,12 @@ const HANDS={
   grain(){
     const dirs=[["⬇️","Down","Vers le bas",90],["↙️","Down left","En bas à gauche",135],["↘️","Down right","En bas à droite",45],["➡️","To the right","Vers la droite",0]],i=any([0,1,2,3]),a=dirs[i][3]*Math.PI/180;
     let hairs="";for(let y=0;y<5;y++)for(let x=0;x<7;x++){const X=34+x*22+(y%2)*8,Y=24+y*24;hairs+=`<path d="M${X} ${Y}l${(Math.cos(a)*13).toFixed(1)} ${(Math.sin(a)*13).toFixed(1)}"/><circle cx="${X}" cy="${Y}" r="1.6"/>`}
-    choices(`<h2 class="q">${T("The beard grows this way. First razor pass?","Le poil pousse comme ça. Première passe du rasoir ?")}</h2><svg viewBox="0 0 210 146" class="head" role="img" aria-label="${T("Hair growing: ","Pousse : ")+T(dirs[i][1],dirs[i][2])}"><rect width="210" height="146" rx="26" fill="#eab98f"/><g stroke="#4a2c1a" stroke-width="3" stroke-linecap="round" fill="#4a2c1a">${hairs}</g></svg>`,
+    choices(`<h2 class="q">${T("The beard grows this way. First razor pass?","Le poil pousse comme ça. Première passe du rasoir ?")}</h2><svg viewBox="0 0 210 146" class="head" role="img" aria-label="${T("Hair growing: ","Pousse : ")+T(dirs[i][1],dirs[i][2])}"><rect width="210" height="146" rx="26" fill="#f0c09a"/><g stroke="#4a2c1a" stroke-width="3" stroke-linecap="round" fill="#4a2c1a">${hairs}</g></svg>`,
       dirs.map((d,k)=>({label:`${d[0]} ${T(d[1],d[2])}`,ok:k===i})),["With the grain, skin stretched.","Dans le sens du poil, peau tendue."]);
-    HANDS.want=dirs[i][0];
+    HANDS.want=T(dirs[i][1],dirs[i][2]);
   },
   nozzle(){
-    const pic=(n)=>`<svg viewBox="0 0 90 90" width="74" aria-hidden="true"><path d="M58 6V84" stroke="#c084fc" stroke-width="12" stroke-linecap="round"/><circle cx="58" cy="8" r="7" fill="#eab98f"/><g stroke="#22d3ee" stroke-width="5" fill="none" stroke-linecap="round"><path d="${["M18 16L44 44M44 44l-12-2M44 44l-2-12","M18 74L44 46M44 46l-12 2M44 46l-2 12","M8 45H42M42 45l-9-8M42 45l-9 8"][n]}"/></g></svg>`;
+    const pic=(n)=>`<svg viewBox="0 0 90 90" width="74" aria-hidden="true"><path d="M58 6V84" stroke="#7a4a6b" stroke-width="12" stroke-linecap="round"/><circle cx="58" cy="8" r="7" fill="#f0c09a"/><g stroke="#22d3ee" stroke-width="5" fill="none" stroke-linecap="round"><path d="${["M18 16L44 44M44 44l-12-2M44 44l-2-12","M18 74L44 46M44 46l-12 2M44 46l-2 12","M8 45H42M42 45l-9-8M42 45l-9 8"][n]}"/></g></svg>`;
     choices(`<h2 class="q">${T("She wants shine. Where does the air go?","Elle veut de la brillance. Où va l’air ?")}</h2>`,shuffle([["Root to tip","Racine vers pointe"],["Tip to root","Pointe vers racine"],["Straight at the strand","Droit sur la mèche"]].map((x,n)=>({label:`<span class="picrow">${pic(n)}${t(x)}</span>`,ok:n===0}))),["Following the scales flattens the cuticle: shine.","Suivre les écailles ferme la cuticule : brillance."]);
     HANDS.want=T("Root to tip","Racine vers pointe");
   },
@@ -157,7 +141,7 @@ const PLANS=[["✅","Start now","Commencer"],["🧪","Test first, book again","T
 const CHECKS=[["👀","Skin","Peau"],["〰️","Wet strand","Mèche mouillée"],["💬","History","Historique"]];
 // check that reveals it, what you see, right plan, why, what happens if you start anyway
 const RISKS={
-  patch:{at:2,see:["She has never had a patch test for this colour.","Aucun test d’allergie pour cette couleur."],plan:1,why:["Patch test first: usually 48 h before every colour.","Test d’abord : souvent 48 h avant chaque couleur."],bad:["That night her scalp swells. Even regulars can react.","Le soir, son cuir chevelu enfle. Même une habituée peut réagir."]},
+  patch:{at:2,see:["She has never had a patch test for this colour.","Aucun test d’allergie pour cette couleur."],plan:1,why:["Patch test before every colour, as far ahead as the label says.","Test avant chaque couleur, au délai indiqué sur l’étiquette."],bad:["That night her scalp swells. Even regulars can react.","Le soir, son cuir chevelu enfle. Même une habituée peut réagir."]},
   sore:{at:0,see:["Fresh scratches, raw in two spots.","Égratignures fraîches, à vif à deux endroits."],plan:2,why:["No chemicals on broken or irritated skin.","Aucun produit chimique sur une peau abîmée."],bad:["“It burns!” You rinse in a hurry. No chemicals on broken skin.","« Ça brûle ! » Tu rinces en vitesse. Jamais de chimique sur une peau abîmée."]},
   lice:{at:0,see:["Tiny white ovals near the nape. They don’t slide off.","Petits ovales blancs à la nuque. Ils ne glissent pas."],plan:3,why:["Glued on: probably nits. Send her kindly to a pharmacist.","Collés : sans doute des lentes. Réfère gentiment au pharmacien."],bad:["Those were nits. Now everything they touched must be treated.","C’étaient des lentes. Tout ce qui les a touchées est à traiter."]},
   ring:{at:0,see:["A round scaly patch with broken hairs.","Une plaque ronde squameuse, cheveux cassés."],plan:3,why:["Could be ringworm: contagious. A doctor decides, not you.","Peut-être la teigne : contagieux. Un médecin tranche, pas toi."],bad:["It could be ringworm, which spreads. She should have seen a doctor first.","C’est peut-être la teigne, qui se transmet. Il fallait voir un médecin."]},
@@ -171,9 +155,9 @@ const dark=()=>any([2,3,4,5]),L_=n=>LEVEL_HEX[n];
 const SERVICES={
   roots:{icon:"🎨",name:["Grey cover","Couvrir les blancs"],pay:85,need:[0,1,2],risks:["patch","sore","lice"],teach:["grey","chem","scalp"],say:["My greys are back! Same brown as always, please.","Mes blancs sont revenus ! Le même brun que d’habitude."],past:["Same brown for years. Patch test two days ago: no reaction.","Même brun depuis des années. Test il y a deux jours : rien."],
     look:()=>({hair:L_(4),root:"#cbd5e1",style:any(["long","bob","even"])}),work:()=>[["grey"],["zones",{job:"tint"}]],after:k=>({...k,root:k.hair})},
-  blond:{icon:"🥈",name:["Highlights","Mèches"],pay:140,need:[0,1,2],risks:["henna","gummy","sore","ring"],teach:["bleach","foils","read"],say:["Make me blond, with foils!","Blonde, avec des papiers !"],past:["Never coloured. Patch test two days ago: no reaction.","Jamais coloré. Test il y a deux jours : rien."],
+  blond:{icon:"🌟",name:["Highlights","Mèches"],pay:140,need:[0,1,2],risks:["henna","gummy","sore","ring"],teach:["bleach","foils","read"],say:["Make me blond, with foils!","Blonde, avec des papiers !"],past:["Never coloured. Patch test two days ago: no reaction.","Jamais coloré. Test il y a deux jours : rien."],
     look:()=>({hair:L_(5),style:any(["long","layers"])}),work:()=>[["foils"],["wheel",2]],after:k=>({...k,hair:"#f3dfa6",root:"#a9793f"})},
-  toner:{icon:"🎡",name:["Tone fix","Corriger le reflet"],pay:60,need:[0,1,2],risks:["patch","sore"],teach:["wheel","chem"],say:["Help, my highlights turned orange.","Au secours, mes mèches sont orange."],past:["Highlights last week. Patch test two days ago: no reaction.","Mèches la semaine passée. Test il y a deux jours : rien."],
+  toner:{icon:"🌈",name:["Tone fix","Corriger le reflet"],pay:60,need:[0,1,2],risks:["patch","sore"],teach:["wheel","chem"],say:["Help, my highlights turned orange.","Au secours, mes mèches sont orange."],past:["Highlights last week. Patch test two days ago: no reaction.","Mèches la semaine passée. Test il y a deux jours : rien."],
     look:()=>({hair:"#f08a2c",style:any(["long","bob","layers"])}),work:()=>[["wheel",1]],after:k=>({...k,hair:"#c9a06c"})},
   perm:{icon:"➰",name:["Perm","Permanente"],pay:120,need:[0,1,2],risks:["lye","gummy","sore"],teach:["perm","read"],say:["I dream of curls!","Je rêve de boucles !"],past:["No relaxer, no bleach, no colour.","Aucun défrisant, décolorant ni couleur."],
     look:()=>({hair:L_(dark()),style:any(["long","even"])}),work:()=>[["rods"],["perm"]],after:k=>({...k,curly:true})},
@@ -232,7 +216,7 @@ function leave(c){
 }
 // your salon, decorated with what you earn
 const DECOR=[["🪴",120,"Plant","Plante"],["🖼️",200,"Art","Tableau"],["💡",300,"Lights","Lumières"],["🛋️",450,"Sofa","Divan"],["☕",600,"Coffee bar","Coin café"],["🎶",800,"Music","Musique"],["🐈",1100,"Salon cat","Chat du salon"],["🏆",1500,"Trophy","Trophée"]];
-const roomView=()=>`<div class="room">${DECOR.map((d,i)=>S.salon.items.includes(i)?`<span class="d${i}">${d[0]}</span>`:"").join("")}<svg viewBox="0 0 120 130" aria-hidden="true"><rect x="30" y="4" width="60" height="70" rx="30" fill="#a5f3fc" stroke="#fbbf24" stroke-width="5"/><path d="M42 40L62 16M52 56L78 24" stroke="#fff" stroke-width="4" opacity=".7"/><path d="M36 78h48v22H36Z" fill="#ec4899"/><path d="M28 74h10v24H28ZM82 74h10v24H82Z" fill="#be185d"/><path d="M57 100h6v18h-6ZM42 118h36v7H42Z" fill="#cbd5e1"/></svg><b>${S.name?esc(S.name)+" · ":""}Salon</b></div>`;
+const roomView=()=>`<div class="room">${roomArt(i=>S.salon.items.includes(i))}<b class="sign">${S.name?esc(S.name)+" · ":""}Salon</b></div>`;
 const shopView=()=>{
   const left=DECOR.map((d,i)=>[d,i]).filter(([,i])=>!S.salon.items.includes(i)).slice(0,3);
   return left.length?`<div class="shop">${left.map(([d,i])=>`<button data-a="buy" data-v="${i}" ${S.salon.cash<d[1]?"disabled":""} aria-label="${T(d[2],d[3])}, ${d[1]}"><b>${d[0]}</b>💵 ${d[1]}</button>`).join("")}</div>`:"";

@@ -39,35 +39,44 @@ jobs:
           npm install
           if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
-      - name: Apply Icon, Purple Theme & Streak Widget
+      - name: Apply Icon, Pink Theme & Streak Widget
         run: |
-          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          RES=android/app/src/main/res
           for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-            mkdir -p android/app/src/main/res/$dir
-            cp www/icons/icon-512.png android/app/src/main/res/$dir/ic_launcher.png
-            cp www/icons/icon-512.png android/app/src/main/res/$dir/ic_launcher_round.png
+            cp www/icons/icon-512.png $RES/$dir/ic_launcher.png
+            cp www/icons/icon-512.png $RES/$dir/ic_launcher_round.png
+            rm -f $RES/$dir/ic_launcher_foreground.png
           done
+          # adaptive icon: the kitten on pink; the launch screen shows the same picture
+          mkdir -p $RES/drawable-nodpi
+          cp android-widget/ic_foreground.png $RES/drawable-nodpi/kitten.png
+          for f in ic_launcher ic_launcher_round; do
+            echo '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/kitten_pink"/><foreground android:drawable="@drawable/kitten"/></adaptive-icon>' > $RES/mipmap-anydpi-v26/$f.xml
+          done
+          echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="kitten_pink">#FFB3CE</color></resources>' > $RES/values/kitten.xml
+          rm -f $RES/drawable*/splash.png
+          echo '<?xml version="1.0" encoding="utf-8"?><layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="@color/kitten_pink"/><item android:width="240dp" android:height="240dp" android:gravity="center" android:drawable="@drawable/kitten"/></layer-list>' > $RES/drawable/splash.xml
           if [ -f android/app/src/main/res/values/colors.xml ]; then
-            sed -i 's|<color name="colorPrimaryDark">.*</color>|<color name="colorPrimaryDark">#120B21</color>|g' android/app/src/main/res/values/colors.xml
-            sed -i 's|<color name="colorPrimary">.*</color>|<color name="colorPrimary">#1E1436</color>|g' android/app/src/main/res/values/colors.xml
-            sed -i 's|<color name="colorAccent">.*</color>|<color name="colorAccent">#F472B6</color>|g' android/app/src/main/res/values/colors.xml
+            sed -i 's|<color name="colorPrimaryDark">.*</color>|<color name="colorPrimaryDark">#D92F70</color>|g' android/app/src/main/res/values/colors.xml
+            sed -i 's|<color name="colorPrimary">.*</color>|<color name="colorPrimary">#E94885</color>|g' android/app/src/main/res/values/colors.xml
+            sed -i 's|<color name="colorAccent">.*</color>|<color name="colorAccent">#8355E8</color>|g' android/app/src/main/res/values/colors.xml
           fi
           mkdir -p android/app/src/main/java/ca/lachute/salon30 android/app/src/main/res/layout android/app/src/main/res/drawable android/app/src/main/res/xml
           cp android-widget/Salon30StreakWidget.txt android/app/src/main/java/ca/lachute/salon30/Salon30StreakWidget.java
           cat << 'EOF' > android/app/src/main/res/drawable/widget_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-            <gradient android:angle="135" android:startColor="#1E1038" android:centerColor="#2E1656" android:endColor="#4A1B6D" />
+            <gradient android:angle="135" android:startColor="#F56A9F" android:centerColor="#EE5B95" android:endColor="#A97AF2" />
             <corners android:radius="20dp" />
-            <stroke android:width="1.5dp" android:color="#F472B6" />
+            <stroke android:width="1.5dp" android:color="#FFD0E0" />
           </shape>
           EOF
           cat << 'EOF' > android/app/src/main/res/layout/widget_streak.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_bg" android:orientation="vertical" android:gravity="center_vertical" android:padding="14dp">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Salon30 streak" android:textColor="#F9A8D4" android:textSize="12sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Salon30 streak" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
             <TextView android:id="@+id/widget_streak_num" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="0 days" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
-            <TextView android:id="@+id/widget_checkin_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="#A855F7" android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:text="▶ Do a lesson" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/widget_checkin_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:background="#FFFFFF" android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:text="Do a lesson" android:textColor="#D92F70" android:textSize="11sp" android:textStyle="bold" />
           </LinearLayout>
           EOF
           cat << 'EOF' > android/app/src/main/res/xml/salon30_widget_info.xml

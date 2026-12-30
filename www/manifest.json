@@ -6,8 +6,8 @@
   "description": "Learn hairdressing in bite-size bilingual lessons and land a paid salon apprenticeship.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#160d29",
-  "theme_color": "#160d29",
+  "background_color": "#ffe3ee",
+  "theme_color": "#ffe3ee",
   "orientation": "portrait",
   "icons": [
     {

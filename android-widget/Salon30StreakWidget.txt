@@ -37,7 +37,7 @@ public class Salon30StreakWidget extends AppWidgetProvider {
         for (int id : ids) {
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_streak);
             views.setTextViewText(R.id.widget_streak_num, "🔥 " + streak + (streak == 1 ? " day" : " days"));
-            views.setTextViewText(R.id.widget_checkin_btn, today ? "Done today ✓" : "▶ Do a lesson");
+            views.setTextViewText(R.id.widget_checkin_btn, today ? "Done today ✓" : "Do a lesson");
             Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
             if (launch != null) {
                 views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(
