@@ -34,5 +34,9 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    { "name": "Today's plan", "short_name": "Today", "url": "./index.html" },
+    { "name": "Practice salon", "short_name": "Salon", "url": "./index.html" }
   ]
 }

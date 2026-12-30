@@ -129,6 +129,17 @@ input[type=range]{width:100%;margin:0;accent-color:var(--pink);height:44px;paddi
 .fact{border-top:2px solid #fbe6ef;margin-top:10px;padding-top:10px}.fact strong,#res .card>strong{display:block}.fact p,#res .card p{margin:4px 0 0}#res .card small{color:var(--mute)}
 #view>.btn.wide{margin:0 0 16px}.fold>summary{min-height:32px;margin:24px 0 8px;font-size:17px}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row-sb{display:flex;align-items:center;justify-content:space-between;gap:8px}.row-gap{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hero:not(.today) .mini{background:#fbd9e6}.filters{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:none}.filters .pill{flex:none;white-space:nowrap;display:grid;place-items:center;border:0;box-shadow:var(--sh)}.filters .pill.on{background:var(--vio);color:#fff}
+.hrs-btns{display:flex;gap:8px;margin-top:12px}.hrs-btns .pill{flex:1;display:grid;place-items:center;border:0;background:var(--sel);box-shadow:none}
+.side-track{display:flex;align-items:center;gap:13px;background:linear-gradient(120deg,#fff,#f1e8ff)}.side-track>b{font-size:34px;flex:none}.side-track>span{flex:1;min-width:0}.side-track strong,.side-track small{display:block}.side-track small{color:var(--mute)}
+.micro-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.micro-orb{flex:none;width:68px;height:68px;border-radius:24px;display:grid;place-items:center;font-size:38px;background:#fff;box-shadow:var(--sh)}
+.micro-badge,.badge-pill{border-radius:99px;padding:3px 12px;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:none}.ok.micro-badge,.ok.badge-pill{background:var(--okbg);color:#12694d}.warn.micro-badge,.warn.badge-pill{background:#fff0cf;color:#805000}.stop.micro-badge,.stop.badge-pill{background:var(--nobg);color:#a81d43}
+.subtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0;background:#fff;border-radius:22px;padding:5px;box-shadow:var(--sh)}.subtabs button{min-height:48px;background:none;border:0;border-radius:18px;padding:4px 2px;font-size:14px;color:var(--mute)}.subtabs button .e{display:block;margin:0 auto;font-size:19px}.subtabs .on{background:var(--sel);color:var(--vio)}
+.grp-lbl{font-weight:700;margin:16px 0 8px}.micro-quiz .grp-lbl:first-child{margin-top:0}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{min-height:44px;background:#fff;border:2px solid var(--line);border-radius:99px;padding:6px 14px;font-size:15px;text-align:left}.chip.on{background:var(--sel);border-color:var(--vio)}.wide-chip{width:100%;margin-top:14px;text-align:center}
+.verdict.ok{background:var(--okbg)}.verdict.warn{background:#fff5dd}.verdict.stop{background:var(--nobg)}.verdict p{margin:6px 0 10px}
+.mcheck.ok{background:var(--okbg)}.mcheck-row{display:flex;gap:10px;align-items:flex-start}.mcheck-row details{flex:1;min-width:0}.mcheck small{display:block;margin:6px 0}.chk-btn{flex:none;width:44px;height:44px;margin:-8px 0 -8px -8px;background:none;border:0;padding:8px}.chk-btn i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2.500px solid var(--rose);font-style:normal;font-weight:800;background:#fff}.mcheck.ok .chk-btn i{background:var(--ok);border-color:var(--ok);color:#fff}.m-link{display:inline-block;padding:8px 0;color:var(--pink);font-weight:700}
+.micro-note{font-size:14px}.skin-svg{display:block;width:100%;border-radius:22px;margin:12px 0}.depth-btns{flex-wrap:nowrap;gap:5px;margin-top:10px}.depth-btns .chip{flex:1;min-width:0;text-align:center;padding:4px 0;font-size:13px;white-space:nowrap}.depth-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:14px}.depth-meta b{display:block;color:var(--mute)}.clean-list{margin:10px 0 0;padding-left:20px;display:grid;gap:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -144,6 +155,7 @@ input[type=range]{width:100%;margin:0;accent-color:var(--pink);height:44px;paddi
 <script src="./emoji.js"></script>
 <script src="./art.js"></script>
 <script src="./salon.js"></script>
+<script src="./micro.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>

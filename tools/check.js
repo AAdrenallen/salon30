@@ -192,6 +192,11 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   // handbook: only learned cards, accents ignored
   await p.evaluate(()=>{S.lang="fr";S.stars={bleach:3};render()});await p.click('[data-v="book"]');await p.fill("#find","DECOLORE");assert(await p.locator("#res .card strong").count());
   await p.fill("#find","preavis");assert.strictEqual(await p.locator("#res .card strong").count(),0);assert(await p.locator('#res [data-v="pamt_exit"]').count());await p.evaluate(()=>{S.stars={law:1};render()});
+  // microneedling side module: every page in both languages, every lesson playable, no effect on PAMT progress
+  for(const lang of ["en","fr"])for(const v of ["check","depth","learn","scripts"]){await p.evaluate(([l,v])=>{S.lang=l;tab="micro";microTab=v;render()},[lang,v]);assert(!/undefined|NaN|\[object/.test(await p.evaluate(()=>$("#view").innerText)),"micro "+v)}
+  await p.evaluate(()=>{S.lang="en";render()});
+  for(const id of await p.evaluate(()=>MICRO_LESSONS.map(l=>l.id))){const before=await p.evaluate(()=>JSON.stringify([S.stars,S.boss,S.ready]));await p.evaluate(startMicro=>startMicroLesson(startMicro),id);assert.strictEqual((await solve()).mistakes,0,id);await close();assert(await p.evaluate(([id,b])=>S.micro.done[id]&&JSON.stringify([S.stars,S.boss,S.ready])===b,[id,before]),id)}
+  assert(await p.evaluate(()=>{const o=JSON.stringify(clean(JSON.parse(JSON.stringify(S))));return o===JSON.stringify(S)}),"backup round trip");
   for(const v of ["offer","pay"]){await p.click("#nav [data-v=practice]");await p.click(`[data-a=lab][data-v=${v}]`);assert.strictEqual((await solve()).mistakes,0,v);await close()}
   for(const tab of ["practice","job","me"])await p.click(`#nav [data-v=${tab}]`);
   await p.click("#nav [data-v=practice]");await p.click("[data-a=mix]");await solve();await close();
