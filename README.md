@@ -2,19 +2,20 @@
 
 Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. English / French, works offline.
 
-- **Learn:** 50 lessons in 6 worlds starting with a PAMT briefing, mini-games, 10 hands-on labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
+- **Learn:** 53 lessons in 6 worlds starting with a PAMT briefing, mini-games, 10 hands-on labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
 - **Today:** the home card lines up review, the next lesson or exam, and one client, behind one button.
 - **Salon** (`www/salon.js`): clients arrive, she checks skin, strand and history, then starts, tests first, refuses or refers, does the hands-on part and lives with the result. Every risk comes from a lesson. The money is play money and buys decor.
 - **Handbook** (magnifier): searches the key points of finished lessons.
 - **PAMT skills** (Me): progress on each of the standard's 10 competencies; reviews fill the bars.
 - **PAMT gate:** briefing, exam and a consent checklist unlock the sign-up quests.
-- **Exams** (`www/exam.js`): their own bank of 272 questions, never used in lessons or practice, plus 9 number generators shared with practice. One question per concept, unseen variants first, shuffled, no answers shown.
+- **Exams** (`www/exam.js`): their own bank of 285 questions, never used in lessons or practice, plus 9 number generators shared with practice. One question per concept, unseen variants first, shuffled, no answers shown.
   PAMT needs 18/20, other test-outs 80%. A fail means redoing the missed lessons (1 mistake at most each) and waiting 4 h, then 20 h after later fails. Leaving counts as a fail. Missed PAMT topics must be redone even after a pass.
   After a fail she can lift the lock by accepting a warning that this isn’t the intended use. The pass mark stays, the skip shows in “Me”, and missed topics go to Review.
   Known limit: progress is stored on the phone, so editing it or changing the clock can skip the wait.
-- **Practice:** 359 questions (`www/more.js` holds the extra ones, the worked examples and the generators); replays ask the ones seen longest ago.
+- **Practice:** 382 questions (`www/more.js` holds the extra ones, the worked examples and the generators); replays ask the ones seen longest ago.
   Review brings finished lessons back after 1, 3, 7, then 21 days; a miss brings the lesson back the next day.
-- **Job:** 12 quests, copy-ready French scripts, salon tracker, official links.
+- **Job** (`www/career.js`): 12-step plan, salon tracker with follow-ups and an offer check; French CV, cover letter, PAMT page for owners, photo consent and client file as PDFs; interview practice, look guide, papers guide.
+- **Colour planner** (Salon tab): developer, grey share, warmth and grams for one head, from the lessons’ rules of thumb.
 
 Content lives in `www/content.js`; each exam question quotes the lesson line that teaches it, and the test fails if that line disappears. **After any change in `www/`, run `node tools/check.js --stamp`**: it tests everything and writes a new version into `sw.js`, which is how installed copies learn there is an update. Test only: `npm test` (needs Playwright installed globally: `NODE_PATH=$(npm root -g)`).
 

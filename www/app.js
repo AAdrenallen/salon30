@@ -9,7 +9,7 @@ const STATUSES=["to_contact","messaged","visited","trial","offer"];
 
 const HOUR=36e5, WAIT_H=[4,20]; // wait after the first failed exam attempt, then after each later one
 const REVIEW_DAYS=[1,3,7,21]; // a finished lesson comes back after these gaps while she gets it right
-function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false,exam:{},seen:{},review:{},hi:false,salon:{cash:0,days:0,best:0,items:[]},log:{},pamtHours:0,micro:cleanMicro()}}
+function blank(){return{lang:"en",sound:true,name:"",link:"",xp:0,stars:{},boss:{},quests:{},missions:{},weak:[],days:[],salons:[],ready:false,exam:{},seen:{},review:{},hi:false,salon:{cash:0,days:0,best:0,items:[]},log:{},ticks:{},cv:cleanCv(),pamtHours:0,micro:cleanMicro()}}
 function clean(p){
   const d=blank(); if(!p||typeof p!=="object")return d;
   const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
@@ -20,7 +20,8 @@ function clean(p){
   d.log={d:str(lo.d,10),lesson:!!lo.lesson,client:!!lo.client,review:!!lo.review};
   d.name=str(p.name,60); d.link=str(p.link,220); d.xp=Math.max(0,p.xp|0);
   d.pamtHours=Math.min(5000,Math.max(0,Math.round((+p.pamtHours||0)*10)/10));
-  d.micro=cleanMicro(p.micro);
+  d.micro=cleanMicro(p.micro);d.cv=cleanCv(p.cv);
+  for(const k in obj(p.ticks))if(p.ticks[k]===true)d.ticks[k]=true;
   for(const k of ["stars","boss","quests","missions"])d[k]=obj(p[k]);
   d.hi=p.hi===true||Object.keys(d.stars).length>0||!!d.name;
   d.ready=p.ready===true&&d.boss.pamt===true;
@@ -34,7 +35,7 @@ function clean(p){
   for(const k in d.stars)d.stars[k]=Math.min(3,Math.max(0,d.stars[k]|0));
   d.weak=Array.isArray(p.weak)?p.weak.filter(x=>typeof x==="string").slice(-60):[];
   d.days=Array.isArray(p.days)?[...new Set(p.days.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)))].sort():[];
-  d.salons=(Array.isArray(p.salons)?p.salons:[]).filter(s=>s&&typeof s.name==="string").map((s,i)=>({id:Number(s.id)||i+1,name:str(s.name,120),note:str(s.note,180),status:STATUSES.includes(s.status)?s.status:"to_contact"}));
+  d.salons=(Array.isArray(p.salons)?p.salons:[]).filter(s=>s&&typeof s.name==="string").map((s,i)=>({id:Number(s.id)||i+1,name:str(s.name,120),note:str(s.note,180),status:STATUSES.includes(s.status)?s.status:"to_contact",at:Math.min(Math.max(0,+s.at||0),Date.now()),ok:[...MUSTS,...SIGNS].map(m=>m[0]).filter(k=>Array.isArray(s.ok)&&s.ok.includes(k))}));
   return d;
 }
 // First launch of v4: keep her profile, streak and own salons from the old app (its pre-filled salons are dropped).
@@ -144,6 +145,8 @@ function learnView(){
   ${steps.map(x=>`<button class="todo ${x[3]?"ok":x===now?"now":""}" data-a="${x[0]}" data-v="${x[1]}"><i>${x[3]?"✓":""}</i>${x[2]}</button>`).join("")}
   ${now?`<button class="btn wide" data-a="${now[0]}" data-v="${now[1]}">${S.log.lesson||S.log.review||S.log.client?T("Continue","Continuer"):T("Start","Commencer")}</button>`:`<button class="btn wide" data-a="salon">💇 ${T("Play a full salon day","Jouer une journée au salon")}</button>`}</div>
   <div class="card ready ${S.ready?"ok":""}"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong>${S.ready?"":`<div class="trail">${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>`<span class="${ok?"ok":""}">${n}</span>`).join("")}</div>`}${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>`;
+  const due=S.salons.filter(followDue);
+  if(due.length)h+=`<button class="card quest" data-a="tojob"><b>🔁</b>${T("Follow up:","À relancer :")} ${esc(due[0].name)}${due.length>1?` +${due.length-1}`:""}</button>`;
   WORLDS.forEach((w,wi)=>{
     const n=w.lessons.filter(l=>done(l.id)).length;
     h+=`<section style="--w:${w.color}"><h2><button class="world" data-a="world" data-v="${wi}" aria-expanded="${open.has(wi)}">${bannerArt(w.id,w.color)}<span class="ico">${S.boss[w.id]?"🏅":w.icon}</span><b>${t(w.t)}<i class="mini"><i style="width:${n/w.lessons.length*100}%"></i></i></b><em>${n}/${w.lessons.length}</em></button></h2>`;
@@ -167,7 +170,7 @@ function practiceView(){
   const nudge=due?`<button class="card ready" data-a="review"><div class="row-sb"><strong>🧠 ${due} ${T("review due","à réviser")}</strong><em>→</em></div></button>`:n?`<button class="card ready" data-a="weak"><div class="row-sb"><strong>🩹 ${n} ${T("to sharpen","à revoir")}</strong><em>→</em></div></button>`:"";
   return `${roomView()}
   <div class="till"><strong>💵 ${S.salon.cash}</strong><span>${T("Days","Journées")} ${S.salon.days}</span><span>${T("Best","Record")} ${S.salon.best}</span></div>
-  <button class="btn wide" data-a="salon">💇 ${T("Open the salon","Ouvrir le salon")}</button>${nudge}${shopView()}
+  <button class="btn wide" data-a="salon">💇 ${T("Open the salon","Ouvrir le salon")}</button>${nudge}${plannerFold()}${shopView()}
   <h3>${T("Hands-on","Avec les mains")}</h3><div class="tiles">${LAB_TILES.map(([v,i,a,b])=>`<button data-a="lab" data-v="${v}"><b>${i}</b>${T(a,b)}</button>`).join("")}</div>
   <h3>${T("Questions","Questions")}</h3><div class="tiles">
   <button data-a="numbers"><b>🧮</b>${T("Numbers","Chiffres")}</button>${any?`<button data-a="mix"><b>🎲</b>${T("Random 10","10 au hasard")}</button>`:""}${due?`<button data-a="review"><b>🧠</b>${T("Review","Révision")} (${due})</button>`:""}${n?`<button data-a="weak"><b>🩹</b>${T("My mistakes","Mes erreurs")} (${n})</button>`:""}</div>`;
@@ -196,44 +199,18 @@ function search(){
     ||`<p class="muted">${words.length||bFilter!=="all"?T("Nothing learned on that yet.","Rien d’appris là-dessus encore."):T("Finish a lesson and its key points land here.","Termine une leçon : ses points clés arrivent ici.")}</p>`)
     +(more.length?`<h3>${T("In lessons to come","Dans les leçons à venir")}</h3>${more.map(({x})=>`<button class="card quest" data-a="lesson" data-v="${x.id}"><b>${x.l.icon}</b>${title(x.id)}</button>`).join("")}`:"");
 }
+function saveField(k,v){const [a,i,f]=k.split(".");if(k==="name")S.name=v;else if(f)S.cv[a][i][f]=v;else S.cv[a]=v;save()}
 document.addEventListener("input",e=>{
   if(e.target.id==="find")search();
+  if(e.target.dataset.cv)saveField(e.target.dataset.cv,e.target.value); // the app may be closed before the field loses focus
+  if(e.target.form?.id==="addSalon")draft[e.target.name]=e.target.value;
   if(e.target.id==="mdrng"){microState().depth=+e.target.value;save();render()}
 });
-const NEEDS_READY=[5,10,11]; // call about PAMT, check the offer, sign
 // long sections stay folded; the set remembers what she opened across re-renders
 const opened=new Set();
-const fold=(id,title,body)=>`<details class="fold" data-fold="${id}" ${opened.has(id)?"open":""}><summary>${title}</summary>${body}</details>`;
+const fold=(id,title,body,cls="fold")=>`<details class="${cls}" data-fold="${id}" ${opened.has(id)?"open":""}><summary>${title}</summary>${body}</details>`;
 document.addEventListener("toggle",e=>{const k=e.target.dataset?.fold;if(k)e.target.open?opened.add(k):opened.delete(k)},true);
-const INTERVIEW_QA=[
-  [["“Why should I hire you with no diploma?”","« Pourquoi t’embaucher sans diplôme ? »"],["Show your photos, mention you’re PAMT-eligible (employer tax credit), and commit to sweeping, washing and learning.","Montre tes photos, mentionne ton admissibilité PAMT (crédit d’impôt pour l’employeur), et dis que tu es prête à balayer, laver et apprendre."]],
-  [["“How many hours can you work?”","« Combien d’heures peux-tu faire ? »"],["Say 21 or more: PAMT requires at least 21 h a week of its tasks.","Dis 21 ou plus : le PAMT exige au moins 21 h de ses tâches par semaine."]],
-  [["“What questions should you ask back?”","« Quelles questions poser en retour ? »"],["Who will mentor me (8 yrs or 5+DEP or CQP)? Pay & tips? When do I touch clients? Who supplies tools?","Qui sera ma compagne (8 ans, 5+DEP ou CQP) ? Salaire et pourboires ? Quand des clientes ? Qui fournit les outils ?"]],
-  [["“What if they offer chair rental or unpaid trial?”","« Si on offre location de chaise ou essai gratuit ? »"],["Say no kindly: PAMT requires a real paid employee job (at least $16.60/h).","Refuse poliment : le PAMT exige un vrai emploi salarié (au moins 16,60 $/h)."]]
-];
 let sFilter="all";
-function jobView(){
-  const n=QUESTS.filter((_,i)=>S.quests[i]).length;
-  const sts={to_contact:T("To contact","À contacter"),messaged:T("Messaged","Écrit"),visited:T("Visited","Visité"),trial:T("Trial","Essai"),offer:T("Offer! 🎉","Offre ! 🎉")};
-  const counts=STATUSES.map(k=>[k,S.salons.filter(s=>s.status===k).length]).filter(([,c])=>c>0);
-  const filtered=sFilter==="all"?S.salons:S.salons.filter(s=>s.status===sFilter);
-  const filters=S.salons.length>1?`<div class="filters">${[["all",`${T("All","Tous")} (${S.salons.length})`],...counts.map(([k,c])=>[k,`${sts[k]} (${c})`])].map(([k,l])=>`<button class="pill ${sFilter===k?"on":""}" data-a="sfilter" data-v="${k}">${l}</button>`).join("")}</div>`:"";
-  const quest=k=>{const [i,q]=QUESTS[k];const lock=!S.ready&&NEEDS_READY.includes(k);return `<button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}" ${lock?"disabled":""}><b>${lock?"🔒":S.quests[k]?"✅":i}</b>${t(q)}</button>`};
-  const soon=QUESTS.map((_,k)=>k).filter(k=>!S.quests[k]).slice(0,3);
-  return `<h1>${T("Job quests","Quêtes d’emploi")} <em>${n}/${QUESTS.length}</em></h1><div class="bar"><i style="width:${n/QUESTS.length*100}%"></i></div>
-  ${S.ready?"":`<p class="muted">🔒 ${T("Calling, offers and signing unlock after the PAMT briefing and exam.","Appel, offre et signature : après le survol et l’examen PAMT.")}</p>`}
-  ${soon.map(quest).join("")}
-  ${fold("quests",T("All steps","Toutes les étapes"),QUESTS.map((_,k)=>k).filter(k=>!soon.includes(k)).map(quest).join(""))}
-  <h3>${T("Scripts (tap to copy)","Scripts (touche pour copier)")}</h3>
-  ${SCRIPTS.map(([h,b],i)=>`<details class="card"><summary>${t(h)}</summary><p id="sc${i}" data-raw>${esc(b[0].replace("{name}",S.name||"[prénom]").replace("{link}",S.link||"[lien]"))}</p><button class="btn small" data-a="copy" data-v="sc${i}">📋 ${T("Copy","Copier")}</button></details>`).join("")}
-  <a class="btn ghost wide" style="text-align:center;margin-top:8px" href="tel:4505628533">📞 Services Québec 450 562-8533</a>
-  <h3>${T("My salons","Mes salons")}</h3>
-  <form id="addSalon" class="card"><input name="n" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" maxlength="180" placeholder="${T("Phone or note","Téléphone ou note")}" aria-label="${T("Phone or note","Téléphone ou note")}"><button class="btn small">+ ${T("Add","Ajouter")}</button></form>
-  ${filters}
-  ${filtered.map(s=>{const ph=s.note.match(/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/);return `<div class="card salon"><div><strong>${esc(s.name)}</strong><small>${esc(s.note)}</small></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<select data-sid="${s.id}" aria-label="${T("Status","Statut")}">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>`}).join("")}
-  ${fold("prep",T("Interview cheat-sheet","Aide-mémoire entrevue"),INTERVIEW_QA.map(([q,a])=>`<div class="card"><strong style="display:block">${t(q)}</strong><p class="muted" style="margin:4px 0 0">${t(a)}</p></div>`).join(""))}
-  ${fold("links",T("Official links","Liens officiels"),LINKS.map(([n,u])=>`<a class="card link" href="${u}" data-ext>${t(n)} ↗</a>`).join(""))}`;
-}
 // the 10 competencies of the professional standard, in its order; COVERS links each to its lessons
 const SKILLS=[["🤝",["Work with people","Interagir au travail"]],["💬",["Advise clients","Conseiller la clientèle"]],["🧴",["Shampoo & treatments","Shampoing et soins"]],["✂️",["Cut","Couper"]],["💨",["Style","Coiffer"]],["➰",["Change texture","Modifier la texture"]],["🎨",["Change colour","Modifier la couleur"]],["📒",["Admin tasks","Tâches administratives"]],["🧔",["Beard & shave","Barbe et rasage"]],["📊",["Management","Gestion"]]];
 const SKILL_IDS=SKILLS.map((_,i)=>[...new Set(Object.keys(COVERS).filter(k=>k.startsWith((i+1)+".")).flatMap(k=>COVERS[k].split(" ")))]);
@@ -255,7 +232,7 @@ function meView(){
   return `<div class="hero">${mascot("happy",92,true)}<div style="flex:1;min-width:0"><h1>${t([curR[1],curR[2]])}</h1><p>${n}/${ALL.length} ${T("lessons","leçons")} · ${stars} ⭐${skips?` · 🔓 ${T("Exam lock skipped","Blocage d’examen levé")} : ${skips}`:""}</p><i class="mini"><i style="width:${rankPct}%"></i></i>${nextR?`<small class="muted">${nextR[0]-S.xp} XP → ${t([nextR[1],nextR[2]])}</small>`:`<small class="muted">👑 ${T("Max rank!","Rang maximal !")}</small>`}</div></div>
   ${weekView()}
   <h3>${T("Badges","Badges")}</h3><div class="badges">${badges.map(([i,l,ok])=>`<div class="${ok?"ok":""}"><b>${i}</b>${l}</div>`).join("")}</div>
-  ${fold("hours",`${T("PAMT hours","Heures PAMT")} · ${hrs} h`,`<div class="card"><small class="muted">${T("No set total: signed skills finish it. 21 h a week minimum.","Aucun total fixe : ce sont les compétences signées qui comptent. Minimum 21 h par semaine.")}</small><div class="hrs-btns">${[1,4,8].map(n=>`<button class="pill" data-a="addhrs" data-v="${n}">+${n} h</button>`).join("")}${hrs>0?`<button class="pill" data-a="addhrs" data-v="-1">−1 h</button>`:""}</div></div>`)}
+  ${bookletFold()}
   ${fold("skills",T("PAMT skills","Compétences du PAMT"),`<p class="muted">${T("Bars fill up when you still know it at review time.","Les barres montent quand tu t’en souviens en révision.")}</p>
   ${SKILLS.map((k,i)=>{const [pct,low]=skill(i+1);return `<button class="card skill" data-a="lesson" data-v="${low}" aria-label="${t(k[1])}, ${pct} %"><b>${k[0]}</b><span>${t(k[1])}${i>7?` <small>${T("optional","facultative")}</small>`:""}<i class="mini"><i style="width:${pct}%"></i></i></span><em>${pct}%</em></button>`}).join("")}`)}
   ${fold("missions",`${T("Hands-on missions","Missions pratiques")} ${missions.filter(x=>S.missions[x.id]).length}/${missions.length}`,
@@ -267,7 +244,7 @@ function meView(){
 
 /* ---------- lesson player ---------- */
 const gameId=(x,i)=>x.id+":"+i;
-function findGame(id){const [lesson,i]=id.split(":");return LESSON_MAP[lesson]?.l.games[i]}
+function findGame(id){const [lesson,i]=id.split(":");return lesson==="iv"?INTERVIEW[i]:LESSON_MAP[lesson]?.l.games[i]}
 const quizzable=list=>list.flatMap(x=>x.l.games.map((g,i)=>({g,id:gameId(x,i)})));
 // One question per concept, always the variant she has not seen, or saw longest ago.
 const lastSeen=list=>list.sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0));
@@ -568,8 +545,9 @@ function showPledge(){
 /* ---------- events ---------- */
 function openExt(u){const b=window.Capacitor?.Plugins?.Browser;if(b)b.open({url:u});else window.open(u,"_blank","noopener")}
 async function copy(text){try{await navigator.clipboard.writeText(text);toast(T("Copied!","Copié !"))}catch(e){toast(T("Select the text and copy it","Sélectionne le texte et copie-le"))}}
-const ACT={
+const ACT={...JOB_ACT,
   tab:v=>{tab=v;scrollTo(0,0)},
+  tojob:()=>{tab="job";sFilter="all";jobTab="plan";opened.add("s"+S.salons.find(followDue)?.id);scrollTo(0,0)},
   world:v=>{openW=openW||new Set([...document.querySelectorAll(".world[aria-expanded=true]")].map(b=>+b.dataset.v));openW.has(+v)?openW.delete(+v):openW.add(+v)},
   salon:()=>startSalon(3),
   client:()=>startSalon(1),
@@ -600,7 +578,7 @@ const ACT={
   mquiz:startMicroQuiz,
   share:()=>{const n=ALL.filter(x=>done(x.id)).length,stars=Object.values(S.stars).reduce((a,b)=>a+b,0),ms=microSummary();copy(`Salon30${S.name?" — "+S.name:""}\n${n}/${ALL.length} lessons · ${stars} ⭐ · 🔥 ${streak()} streak\nPAMT: ${S.ready?"Cleared":"In progress"} · ${S.pamtHours||0} h\nMicroneedling QC: ${ms.checked}/${ms.total} checks · ${ms.lessons}/${MICRO_LESSONS.length} lessons`)},
   addhrs:v=>{S.pamtHours=Math.min(5000,Math.max(0,Math.round(((S.pamtHours||0)+Number(v))*10)/10));save();beep("tap")},
-  dlbk:()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download=`salon30-backup-${dayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast(T("Backup downloaded","Sauvegarde téléchargée"))},
+  dlbk:()=>saveFile(`salon30-backup-${dayKey()}.json`,"application/json",[...new TextEncoder().encode(JSON.stringify(S,null,2))].map(b=>String.fromCharCode(b)).join("")),
   export:()=>{$("#bk").value=JSON.stringify(S);copy($("#bk").value)},
   import:()=>{
     let p;try{p=JSON.parse($("#bk").value)}catch(e){}
@@ -622,7 +600,10 @@ document.addEventListener("click",e=>{
   const ext=e.target.closest("[data-ext]");if(ext){e.preventDefault();openExt(ext.href);return}
   const el=e.target.closest("[data-a]");if(!el||el.disabled)return;
   ACT[el.dataset.a](el.dataset.v);
-  if(!run&&!["copy","export","dlbk","share","quit","pledge"].includes(el.dataset.a))render();
+  if(!run&&!["copy","msg","doc","help","export","dlbk","share","quit","pledge"].includes(el.dataset.a)){
+    render();
+    if(el.dataset.v!==undefined)document.querySelector(`[data-a="${el.dataset.a}"][data-v="${CSS.escape(el.dataset.v)}"]`)?.focus({preventScroll:true}); // keyboard and TalkBack keep their place
+  }
 });
 document.addEventListener("keydown",e=>{
   if(!run||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
@@ -635,12 +616,14 @@ document.addEventListener("change",e=>{
     const f=e.target.files?.[0];if(!f)return;
     const r=new FileReader();r.onload=()=>{const b=$("#bk");if(b){b.value=String(r.result||"");ACT.import();render()}};r.readAsText(f);return;
   }
+  const pk=e.target.dataset.plan;if(pk){plan1[pk]=pk==="hair"?e.target.value:+e.target.value;$("#planOut").innerHTML=planResult();return}
+  if(e.target.dataset.cv){saveField(e.target.dataset.cv,e.target.value.trim());return}
   const s=S.salons.find(x=>x.id===+e.target.dataset.sid);
-  if(s){s.status=e.target.value;save();if(s.status==="offer"){confetti();beep("win")}}
+  if(s){s.status=e.target.value;s.at=Date.now();save();if(s.status==="offer"){confetti();beep("win")}render()}
 });
 document.addEventListener("submit",e=>{
   e.preventDefault();const f=e.target.elements;
-  if(e.target.id==="addSalon"){const n=f.n.value.trim();if(!n)return;S.salons.unshift({id:Date.now(),name:n,note:f.c.value.trim(),status:"to_contact"});save()}
+  if(e.target.id==="addSalon"){const n=f.n.value.trim();if(!n)return;S.salons.unshift({id:Date.now(),name:n,note:f.c.value.trim(),status:"to_contact",at:0,ok:[]});sFilter="all";draft={n:"",c:""};save()}
   else{S.name=f.n.value.trim();S.link=f.l.value.trim();save();toast(T("Saved","Enregistré"))}
   render();
 });

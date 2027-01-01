@@ -3,7 +3,7 @@
 //   npm pack @iconify-json/fluent-emoji @iconify-json/fluent-emoji-flat, unpack both, then: node tools/emoji.js <3D folder>/icons.json <flat folder>/chars.json
 const fs=require("fs"),path=require("path"),www=path.join(__dirname,"../www/");
 const RE=/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*/gu,TEXT=/^[↔↗★☆▶]$/;
-const used=()=>[...new Set(["app","content","more","salon","exam","micro"].flatMap(f=>fs.readFileSync(www+f+".js","utf8").match(RE)||[]))].filter(e=>!TEXT.test(e)).concat("⭐").filter((e,i,a)=>a.indexOf(e)===i).sort();
+const used=()=>[...new Set(["app","content","more","salon","exam","micro","career"].flatMap(f=>fs.readFileSync(www+f+".js","utf8").match(RE)||[]))].filter(e=>!TEXT.test(e)).concat("⭐").filter((e,i,a)=>a.indexOf(e)===i).sort();
 module.exports={used};
 if(require.main===module)(async()=>{
   const {icons,aliases={}}=JSON.parse(fs.readFileSync(process.argv[2])),chars=JSON.parse(fs.readFileSync(process.argv[3])),list=used(),COL=14,S=160;
