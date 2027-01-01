@@ -14,7 +14,7 @@ Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. Englis
   Known limit: progress is stored on the phone, so editing it or changing the clock can skip the wait.
 - **Practice:** 382 questions (`www/more.js` holds the extra ones, the worked examples and the generators); replays ask the ones seen longest ago.
   Review brings finished lessons back after 1, 3, 7, then 21 days; a miss brings the lesson back the next day.
-- **Job** (`www/career.js`): 12-step plan, salon tracker with follow-ups and an offer check; French CV, cover letter, PAMT page for owners, photo consent and client file as PDFs; interview practice, look guide, papers guide.
+- **Job** (`www/career.js`, art in `www/art.js`): each salon is a shop on her street, with the next French message ready to text, email or paste in Instagram, directions in Google Maps, dates to Google Calendar and an offer check. CV (with a QR code to her portfolio), letter, PAMT page, photo consent and client file, previewed live, as PDF or as a Word file for Google Docs. Before/after pictures and captions for Instagram. Interview practice, outfits, tax forms shown line by line. Salons and job ads are searched in Google Maps, Indeed and Guichet-Emplois.
 - **Colour planner** (Salon tab): developer, grey share, warmth and grams for one head, from the lessons’ rules of thumb.
 
 Content lives in `www/content.js`; each exam question quotes the lesson line that teaches it, and the test fails if that line disappears. **After any change in `www/`, run `node tools/check.js --stamp`**: it tests everything and writes a new version into `sw.js`, which is how installed copies learn there is an update. Test only: `npm test` (needs Playwright installed globally: `NODE_PATH=$(npm root -g)`).

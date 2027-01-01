@@ -216,7 +216,7 @@ function leave(c){
 }
 // your salon, decorated with what you earn
 const DECOR=[["🪴",120,"Plant","Plante"],["🖼️",200,"Art","Tableau"],["💡",300,"Lights","Lumières"],["🛋️",450,"Sofa","Divan"],["☕",600,"Coffee bar","Coin café"],["🎶",800,"Music","Musique"],["🐈",1100,"Salon cat","Chat du salon"],["🏆",1500,"Trophy","Trophée"]];
-const roomView=()=>`<div class="room">${roomArt(i=>S.salon.items.includes(i))}<b class="sign">${S.name?esc(S.name)+" · ":""}Salon</b></div>`;
+const roomView=()=>`<div class="room">${roomArt(i=>S.salon.items.includes(i))}<b class="sign">${S.name?esc(first())+" · ":""}Salon</b></div>`;
 const shopView=()=>{
   const left=DECOR.map((d,i)=>[d,i]).filter(([,i])=>!S.salon.items.includes(i)).slice(0,3);
   return left.length?`<div class="shop">${left.map(([d,i])=>`<button data-a="buy" data-v="${i}" ${S.salon.cash<d[1]?"disabled":""} aria-label="${T(d[2],d[3])}, ${d[1]}"><b>${d[0]}</b>💵 ${d[1]}</button>`).join("")}</div>`:"";

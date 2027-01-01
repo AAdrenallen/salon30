@@ -202,23 +202,32 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   await p.click("#nav [data-v=practice]");await p.click("[data-a=mix]");await solve();await close();
   // back button leaves a lesson, not the app
   await p.click("[data-a=mix]");await p.goBack();await p.waitForSelector("#play",{state:"hidden"});
-  await p.click("#nav [data-v=job]");await p.fill("#addSalon [name=n]","<img src=x onerror=alert(1)>");await p.click("#addSalon button");
-  assert.strictEqual(await p.locator("#view img[src=x]").count(),0);assert.match(await p.textContent("#view"),/<img src=x/);
+  await p.click("#nav [data-v=job]");await p.click("[data-a=lot]");await p.fill("#addSalon [name=n]","<img src=x onerror=alert(1)>");await p.click("#addSalon button");
+  assert.strictEqual(await p.locator("#view img[src=x]").count(),0);assert.match(await p.textContent(".salon-card h2"),/<img src=x/);
   // job kit: salon follow-up, offer check, documents and interview
-  await p.evaluate(()=>{S.name="Zoé L’Écuyer (test)";S.cv=cleanCv();S.salons=[];S.ticks={};jobTab="plan";render()});
-  await p.fill("#addSalon [name=n]","Salon A");await p.fill("#addSalon [name=c]","450 555-0199");await p.click("#addSalon button");
-  await p.click('summary:has-text("Salon A")');assert(await p.locator('a[href="tel:4505550199"]').count());
-  await p.selectOption("[data-sid]","messaged");assert(!await p.evaluate(()=>followDue(S.salons[0])));
-  await p.evaluate(()=>{S.salons[0].at-=3*864e5;render()});assert(await p.locator('[data-a=sdone]').count());
-  await p.click("#nav [data-v=learn]");await p.click("[data-a=tojob]");await p.click("[data-a=sdone]");assert(!await p.evaluate(()=>followDue(S.salons[0])));
-  await p.selectOption("[data-sid]","offer");assert.strictEqual(await p.locator(".verdict.warn").count(),1);
+  await p.evaluate(()=>{S.name="Zoé L’Écuyer (test)";S.cv=cleanCv();S.salons=[];S.ticks={};jobTab="plan";jobOpen="";render()});
+  const reached=()=>p.evaluate(()=>{window.went=[];launch=u=>went.push(u)}); // no real text or mail from a test
+  await reached();
+  await p.fill("#addSalon [name=n]","Salon A");await p.fill("#addSalon [name=c]","450 555-0199, a.b@example.com @salon.a");await p.click("#addSalon button");
+  assert.deepStrictEqual(await p.evaluate(()=>[S.salons[0],{note:"voir instagram.com/chez_jo, lundi"},{note:"x@y.example"}].map(reach).map(c=>[c.ph||"",c.mail||"",c.ig||""].join("|"))),["4505550199|a.b@example.com|salon.a","||chez_jo","|x@y.example|"]);
+  await p.click("[data-a=send][data-v$=sms]");assert.match((await p.evaluate(()=>went.join("|"))),/^sms:4505550199\?body=Bonjour/);assert.strictEqual(await p.evaluate(()=>S.salons[0].status),"messaged");assert(!await p.evaluate(()=>followDue(S.salons[0])));
+  await p.evaluate(()=>{S.salons[0].at-=3*864e5;render();went=[]});await p.click("#nav [data-v=learn]");await p.click("[data-a=tojob]");
+  await p.click("[data-a=send][data-v$=mail]");assert.match(await p.evaluate(()=>decodeURIComponent(went[0])),/^mailto:a\.b@example\.com\?subject=.*contactés il y a quelques jours/);assert(!await p.evaluate(()=>followDue(S.salons[0])),"sent: not due any more");
+  await p.fill("[data-when]",await p.evaluate(()=>dayKey(new Date(Date.now()+864e5))+"T14:00"));await p.locator("[data-when]").blur();await p.waitForSelector('.quick a[href*="calendar.google.com"]');
+  assert.match(await p.getAttribute('.quick a[href*="calendar.google.com"]',"href"),/dates=\d{8}T140000\/\d{8}T150000&ctz=America\/Toronto/);
+  assert(await p.evaluate(()=>upcoming().id===S.salons[0].id&&/14( h |:)00/.test(learnView())));
+  await p.fill("[data-note]","450-555-0111");assert(await p.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).salons[0].note==="450-555-0111"));await p.click("[data-a=sst][data-v$=visited]");assert(await p.locator('a[href="tel:4505550111"]').count(),"a tap right after typing still counts");
+  await p.click("[data-a=sst][data-v$=offer]");assert.strictEqual(await p.locator(".verdict.warn").count(),1);
   for(const k of await p.evaluate(()=>MUSTS.map(m=>m[0])))await p.click(`[data-a=sok][data-v$=":${k}"]`);assert.strictEqual(await p.locator(".verdict.ok").count(),1);
-  await p.click('[data-a=jtab][data-v=kit]');await p.click('[data-fold=cv] > summary');
-  const grabs=()=>p.evaluate(async k=>{let out=null;const old=saveFile;saveFile=(n,t,d)=>{out=[n,t,d]};await makeDoc(k);saveFile=old;return out},"cv");
+  await p.click('[data-a=jtab][data-v=kit]');assert.strictEqual(await p.locator(".gallery svg.paper").count(),5);await p.click('[data-a=open][data-v=cv]');
+  const grabs=(k="cv")=>p.evaluate(async k=>{let out=null;const old=saveFile;saveFile=(n,t,d)=>{out=[n,t,d]};await makeDoc(k);saveFile=old;return out},k);
   assert.strictEqual(await grabs(),null,"no CV without contact and skills");
-  await p.fill('[data-cv=phone]',"450 555-0100");await p.click('[data-v="can:wash"]');await p.click('[data-fold=job0] > summary');await p.fill('[data-cv="jobs.0.t"]',"Caissière");await p.click('[data-v="soft:team"]');
+  await p.fill('[data-cv=phone]',"450 555-0100");assert.match(await p.textContent("#docPrev"),/450 555-0100/,"the preview follows the typing");await p.click('[data-v="can:wash"]');await p.click('[data-fold=job0] > summary');await p.fill('[data-cv="jobs.0.t"]',"Caissière");await p.click('[data-v="soft:team"]');
   assert.deepStrictEqual(await p.evaluate(()=>[S.cv.phone,S.cv.can[0],S.cv.jobs[0].t,S.cv.soft[0]]),["450 555-0100","wash","Caissière","team"]);
   const [cvName,,cv]=await grabs();assert.strictEqual(cvName,"CV-zoe-lecuyer-test.pdf");assert(cv.includes("(Zo\xe9 L\x92\xc9cuyer \\(test\\)) Tj")&&cv.includes("Caissi\xe8re"));
+  // the Word copy: a real zip whose text is intact
+  const [wn,,wd]=await grabs("cv:word"),wz=require("path").join(require("os").tmpdir(),"salon30-"+process.pid+".docx");assert.strictEqual(wn,"CV-zoe-lecuyer-test.docx");
+  fs.writeFileSync(wz,Buffer.from(wd,"latin1"));const wx=String(require("child_process").execFileSync("unzip",["-p",wz,"word/document.xml"]));fs.unlinkSync(wz);assert(wx.includes("Caissière")&&wx.includes("Zoé L’Écuyer (test)")&&!/undefined/.test(wx));
   const pages=await p.evaluate(()=>{const long="Un mot très long ".repeat(9),c=S.cv,link="https://example.com/"+"a".repeat(160);S.link=link;S.cv=cleanCv({phone:"1",mail:long,town:long,langs:long,avail:long,edu:long,why:long.repeat(2),can:CAN.map(x=>x[0]),soft:SOFT.map(x=>x[0]),jobs:[1,2,3].map(()=>({t:long,p:long,d:"2020",w:long}))});
     const full=Object.keys(DOCS).map(k=>[k,makePdf(DOCS[k]())]);S.cv=c;S.link="";return full.concat(Object.keys(DOCS).map(k=>[k+"1",makePdf(DOCS[k]())]))});
   for(const [k,d] of pages){ // every object sits where the index says, and the forms hold on one page
@@ -228,19 +237,30 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   const [file]=await Promise.all([p.waitForEvent("download"),p.click('[data-a=doc][data-v=cv]')]);assert.strictEqual(file.suggestedFilename(),cvName);
   // the phone app goes through its own share sheet
   assert.deepStrictEqual(await p.evaluate(async()=>{const calls=[];window.Capacitor={isNativePlatform:()=>true,Plugins:{Filesystem:{writeFile:async o=>(calls.push(atob(o.data)),{uri:"file:///x"})},Share:{share:async o=>calls.push(o.files[0])}}};await ACT.dlbk();delete window.Capacitor;calls[0]=JSON.parse(new TextDecoder().decode(Uint8Array.from(calls[0],c=>c.charCodeAt(0)))).name;return calls}),["Zoé L’Écuyer (test)","file:///x"]);
-  for(const lang of ["en","fr"])for(const j of ["plan","kit","meet","papers"]){await p.evaluate(([l,j])=>{S.lang=l;tab="job";jobTab=j;for(const k of document.querySelectorAll("[data-fold]"))opened.add(k.dataset.fold);render();document.querySelectorAll("details").forEach(d=>d.open=true)},[lang,j]);assert(!/undefined|NaN|\[object/.test(await p.evaluate(()=>$("#view").innerText)),"job "+j)}
-  for(let i=0;i<12;i++){await p.evaluate(i=>{S.ready=true;tab="job";jobTab="plan";render();ACT.help(i);render()},i);assert(await p.evaluate(i=>{const f=QUEST_HELP[i][1];return $(`[data-fold="${f}"]`)||$("#"+f)},i),"help "+i)}
-  await p.evaluate(()=>{S.lang="en";jobTab="meet";render()});for(let i=0;i<3;i++){await p.click("[data-a=interview]");assert.strictEqual((await solve()).mistakes,0);await close()}
+  const JOB_PAGES=[["plan",""],["kit",""],["kit","cv"],["kit","letter"],["kit","pitch"],["kit","consent"],["kit","client"],["kit","folio"],["kit","msg"],["meet",""],["papers",""],...["pamt","hire","slip","tips","tax","hurt","bye","links"].map(x=>["papers",x])];
+  for(const lang of ["en","fr"])for(const [j,o] of JOB_PAGES){await p.evaluate(([l,j,o])=>{S.lang=l;tab="job";jobTab=j;jobOpen=o;render();document.querySelectorAll("details").forEach(d=>d.open=true)},[lang,j,o]);assert(!/undefined|NaN|\[object/.test(await p.evaluate(()=>$("#view").innerText+$("#view").innerHTML.replace(/<input[^>]*>/g,""))),"job "+j+o)}
+  for(let i=0;i<12;i++){await p.evaluate(i=>{S.ready=true;tab="job";jobTab="plan";jobOpen="";render();ACT.help(i);render()},i);assert(await p.evaluate(i=>jobTab===QUEST_HELP[i][0]&&(!QUEST_HELP[i][1]||!!$(".page-top")),i),"help "+i)}
+  // photo studio: two photos in, one 1080 x 1350 picture out, caption ready
+  await p.evaluate(()=>{S.lang="en";jobTab="kit";jobOpen="folio";render()});assert(await p.locator("[data-a=post]").isDisabled());
+  for(const k of [0,1])await p.setInputFiles(`[data-photo="${k}"]`,www+"/icons/icon-512.png"),await p.waitForFunction(k=>BA.img[k],k);
+  await p.click("[data-a=capwhat][data-v=dry]");
+  const shot=await p.evaluate(async()=>{let o;const old=saveFile;saveFile=(n,t,d)=>{o=[n,t,d.slice(0,2)]};await ACT.post();saveFile=old;const c=$("#ba"),px=[...c.getContext("2d").getImageData(270,675,1,1).data],before=c.toDataURL();BA.z[0]=2;drawBA();return[o[0],o[2],px[3],c.width,c.height,before!==c.toDataURL(),caption()]});
+  assert.deepStrictEqual(shot.slice(0,6),["avant-apres.jpg","\xff\xd8",255,1080,1350,true]);assert.match(shot[6],/^Brushing[^]*#coiffure/);
+  // tax forms: a second job puts 0 on the total line of both
+  await p.evaluate(()=>{jobTab="papers";jobOpen="hire";render()});await p.click('[data-a=second][data-v="1"]');assert.strictEqual(await p.evaluate(()=>[...document.querySelectorAll(".form-paper .hot b")].filter(b=>b.textContent==="0").length),2);
+  // QR code: right size, three corner squares, every cell decided; longer links fall back to text
+  assert(await p.evaluate(()=>{const m=qr("https://instagram.com/mia"),n=m.length,ok=[[0,0],[n-7,0],[0,n-7]].every(([x,y])=>m[y][x]&&m[y+3][x+3]&&!m[y+1][x+1]);return n===25&&ok&&m.flat().every(v=>typeof v==="boolean")&&qr("x".repeat(107))===null}));
+  await p.evaluate(()=>{S.lang="en";jobTab="meet";jobOpen="";render()});for(let i=0;i<3;i++){await p.click("[data-a=interview]");assert.strictEqual((await solve()).mistakes,0);await close()}
   assert.deepStrictEqual(...await p.evaluate(()=>{ACT.tick("sig0");S.ready=false;const o=JSON.parse(JSON.stringify(S));return[clean(JSON.parse(JSON.stringify(S))),o]}));
   // names the PDF font lacks, a full CV on one page, no lost typing, no salon hidden by a filter
   assert.strictEqual(await p.evaluate(()=>toWin("Łucja Dvořák Šimková 450\u202f555\u20110199")),"Lucja Dvor\xe1k \x8aimkov\xe1 450 555-0199");
   assert(await p.evaluate(()=>{const c=S.cv,n=S.name;S.cv=cleanCv({phone:"450 555-0100",mail:"a@example.com",town:"Lachute",langs:"Français, anglais",avail:"jeudi au samedi",edu:"DES, 2015",can:CAN.map(x=>x[0]),soft:SOFT.map(x=>x[0]),jobs:[1,2,3].map(()=>({t:"Caissière",p:"Café",d:"2020-2022",w:"Accueil de cent clients par jour"}))});const one=makePdf(DOCS.cv()).includes("/Count 1/");let got=0;const old=saveFile;saveFile=()=>{got=1};S.name="Марія";makeDoc("cv");saveFile=old;S.name=n;S.cv=c;return one&&!got}));
-  await p.evaluate(()=>{tab="job";jobTab="kit";opened.add("cv");render()});await p.locator("[data-cv=edu]").pressSequentially("DES");assert.strictEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).cv.edu),"DES");
+  await p.evaluate(()=>{tab="job";jobTab="kit";jobOpen="cv";render()});await p.locator("[data-cv=edu]").pressSequentially("DES");assert.strictEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).cv.edu),"DES");
   await p.click('[data-v="can:dry"]');assert.strictEqual(await p.evaluate(()=>document.activeElement.dataset.v),"can:dry");
-  await p.evaluate(()=>{jobTab="plan";S.salons=["offer","visited","visited","visited","visited"].map((status,i)=>({id:i+1,name:"S"+i,note:"",status,at:0,ok:[]}));opened.add("s1");render()});assert(await p.evaluate(()=>followDue(S.salons[1])&&!followDue(S.salons[0])),"old salons come due");
-  await p.fill("#addSalon [name=n]","Typed");await p.click("[data-a=sfilter][data-v=offer]");assert.strictEqual(await p.locator("[data-sid]").count(),1);assert.strictEqual(await p.inputValue("#addSalon [name=n]"),"Typed");
-  await p.click("#addSalon button");assert.strictEqual(await p.locator("[data-sid]").count(),6);assert.strictEqual(await p.inputValue("#addSalon [name=n]"),"");
-  await p.click("[data-a=sfilter][data-v=offer]");await p.click('[data-a=del][data-v="1"]');assert.strictEqual(await p.locator("[data-sid]").count(),5);
+  await p.evaluate(()=>{jobTab="plan";jobOpen="";S.salons=["offer","visited","visited"].map((status,i)=>({id:i+1,name:"S"+i,note:"",status,at:0,ok:[],when:""}));sel=0;render()});assert(await p.evaluate(()=>followDue(S.salons[1])&&!followDue(S.salons[0])&&sel===2),"old salons come due, and open first");
+  await p.click("[data-a=lot]");await p.fill("#addSalon [name=n]","Typed");await p.click('[data-a=quest]:not([disabled])');assert.strictEqual(await p.inputValue("#addSalon [name=n]"),"Typed");
+  await p.click("#addSalon button");assert.strictEqual(await p.locator(".shop-btn").count(),4);assert.strictEqual(await p.textContent(".salon-card h2"),"Typed");assert.strictEqual(await p.locator("#addSalon").count(),0);
+  await p.click('.shop-btn[data-v="1"]');await p.click("[data-a=del]");assert.strictEqual(await p.locator(".shop-btn").count(),3);assert(await p.locator(".salon-card").count());
   // colour planner: lift rules, grey share, and never a tint over coloured hair to go lighter
   const cp=o=>p.evaluate(o=>colourPlan({from:5,to:7,hair:"virgin",grey:0,g:60,ratio:1,...o}).map(x=>x[1].join(" ")).join("\n"),o);
   for(const [o,yes,no] of [[{},/^20 vol.*\n.*orange/,/natural \(N\)/],[{to:5},/^10 vol/,/uncovers/],[{to:5,grey:2,ratio:1.5},/^20 vol[^]*30 g shade \+ 30 g natural \(N\) \+ 90 g developer = 150 g/,/uncovers/],[{to:7,grey:1},/^20 vol[^]*40 g shade \+ 20 g natural/,/high-lift/],[{to:8},/^30 vol/,/high-lift/],[{to:8,grey:1},/don’t go together/,/ vol|developer/],[{to:9},/lightener/,/ vol|developer/],[{from:6,to:10},/^40 vol, high-lift/,/lightener/],[{to:10},/lightener/,/ vol|developer/],[{hair:"tinted"},/won’t lift/,/ vol|developer/],[{hair:"bleached",from:9,to:5},/^Refill[^]*10 vol/,/uncovers/]]){const r=await cp(o);assert.match(r,yes);assert.doesNotMatch(r,no)}
@@ -259,7 +279,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   await q.reload();await q.waitForFunction(()=>window.NEW===1);
   assert.strictEqual(await q.evaluate(()=>S.name),"Zoé");assert.deepStrictEqual(await q.evaluate(()=>caches.keys()),["salon30|/salon30/|next"]);
   for(const t of ["learn","practice","job","me"]){await q.click(`#nav [data-v=${t}]`);await q.evaluate(()=>document.querySelectorAll("details").forEach(d=>d.open=true));assert(await q.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"sideways scroll: "+t)}
-  for(const j of ["plan","kit","meet","papers"])for(const l of ["en","fr"])assert(await q.evaluate(([j,l])=>{S.lang=l;tab="job";jobTab=j;S.salons=[{id:1,name:"Salon".repeat(20),note:"n".repeat(150),status:"offer",at:1,ok:[]}];render();document.querySelectorAll("details").forEach(d=>d.open=true);return document.documentElement.scrollWidth<=innerWidth},[j,l]),"sideways scroll: "+j+l);
+  for(const [j,o] of JOB_PAGES)for(const l of ["en","fr"])assert.deepStrictEqual(await q.evaluate(([j,o,l])=>{S.lang=l;tab="job";jobTab=j;jobOpen=o;S.salons=[{id:1,name:"Salon".repeat(20),note:"450 555-0100 a@example.com @"+"n".repeat(29),status:"offer",at:1,ok:[],when:"2030-01-01T10:00"}];render();document.querySelectorAll("details").forEach(d=>d.open=true);return[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll(".card input,.card select,.card .btn,.card .say")].filter(e=>e.type!=="file"&&e.getBoundingClientRect().right>e.closest(".card").getBoundingClientRect().right).length]},[j,o,l]),[true,0],"too wide: "+j+o+l);
   srv.close();outside=outside.filter(u=>u!=="/favicon.ico");assert.deepStrictEqual(outside,[]);
   assert.deepStrictEqual(errors,[]);await b.close();console.log(`ok: ${ids.length} lessons, ${lessons.reduce((a,l)=>a+l.games.length,0)} practice questions, ${bank} exam questions + ${gens} number generators, all taught, standard covered, salon and offline play ok`);
 })().catch(e=>{console.error(e);process.exit(1)});

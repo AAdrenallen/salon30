@@ -12,8 +12,8 @@ const QUESTS=[
 ["🔁",["Follow up after 3 days","Relancer après 3 jours"]],
 ["✅",["Check the offer: employee, qualified mentor, 21 h, in writing","Vérifier l’offre : salariée, compagne admissible, 21 h, par écrit"]],
 ["🎉",["Sign the PAMT agreement","Signer l’entente PAMT"]]];
-// where the app helps with each step: page, section
-const QUEST_HELP=[["kit","folio"],["kit","folio"],["kit","folio"],["kit","cv"],["papers","links"],["kit","msg"],["plan","mine"],["kit","letter"],["meet","look"],["kit","msg"],["plan","mine"],["papers","pamt"]];
+// where the app helps with each step: tab, page inside it
+const QUEST_HELP=[["kit","folio"],["kit","folio"],["kit","folio"],["kit","cv"],["papers","links"],["kit","msg"],["plan",""],["kit","letter"],["meet",""],["plan",""],["plan",""],["papers","pamt"]];
 const NEEDS_READY=[5,10,11]; // call about PAMT, check the offer, sign
 
 /* ---------- salons ---------- */
@@ -32,18 +32,29 @@ const SIGNS=[
 ["air",["Mixing corner is ventilated","Le coin mélange est aéré"]],
 ["mood",["Staff talk kindly to each other","L’équipe se parle gentiment"]]];
 const FOLLOW_DAYS=3;
-const STS=()=>({to_contact:T("To contact","À contacter"),messaged:T("Messaged","Écrit"),visited:T("Visited","Visité"),trial:T("Trial","Essai"),offer:T("Offer! 🎉","Offre ! 🎉")});
+const STS=()=>({to_contact:T("To contact","À contacter"),messaged:T("Written","Écrit"),visited:T("Visited","Visité"),trial:T("Trial","Essai"),offer:T("Offer!","Offre !")});
+const ST_ICON={to_contact:"📍",messaged:"💌",visited:"🚪",trial:"🧹",offer:"🎉"},ST_SHOP={to_contact:"closed",messaged:"mail",visited:"open",trial:"trial",offer:"offer"};
 const followDue=s=>["messaged","visited","trial"].includes(s.status)&&Date.now()-s.at>=FOLLOW_DAYS*24*HOUR;
+// what she typed in the note, ready to tap: phone, email, @instagram
+const reach=s=>{const mail=(s.note.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)||[])[0],rest=s.note.replace(mail||"",""),ph=(rest.match(/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/)||[])[0],ig=(rest.match(/instagram\.com\/([\w.]+)/i)||rest.match(/(?:^|[\s,;(])@([\w.]{2,30})/)||[])[1];return{mail,ph:ph&&ph.replace(/\D/g,""),ig:ig&&ig.replace(/\.$/,"")}};
+const town=()=>S.cv.town||"Lachute";
+const mapsUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+// the message that fits where things stand with this salon
+const nextMsg=s=>followDue(s)?2:{to_contact:0,visited:4,trial:4,offer:5}[s.status];
+const whenText=s=>new Date(s.when).toLocaleString(S.lang==="fr"?"fr-CA":"en-CA",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false});
+const calUrl=s=>{const z=d=>`${dayKey(d).replace(/-/g,"")}T${pad(d.getHours())}${pad(d.getMinutes())}00`,a=new Date(s.when),b=new Date(+a+HOUR);return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent((s.status==="trial"?"Essai : ":"Rencontre : ")+s.name)+`&dates=${z(a)}/${z(b)}&ctz=America/Toronto&location=`+encodeURIComponent(s.name+", "+town())+"&details="+encodeURIComponent("CV, page PAMT, portfolio, peigne, pinces, deux questions.")};
+const upcoming=()=>S.salons.filter(s=>s.when&&new Date(s.when)>Date.now()-HOUR&&new Date(s.when)-Date.now()<3*24*HOUR).sort((a,b)=>a.when<b.when?-1:1)[0];
 function salonCard(s){
-  const sts=STS(),ph=s.note.match(/\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/),due=followDue(s),miss=MUSTS.filter(m=>!s.ok.includes(m[0])),late=s.status==="trial"||s.status==="offer";
+  const sts=STS(),c=reach(s),due=followDue(s),miss=MUSTS.filter(m=>!s.ok.includes(m[0])),late=s.status==="trial"||s.status==="offer",m=nextMsg(s);
   const chips=l=>`<div class="chips">${l.map(([k,n])=>`<button class="chip ${s.ok.includes(k)?"on":""}" data-a="sok" data-v="${s.id}:${k}" aria-pressed="${s.ok.includes(k)}">${s.ok.includes(k)?"✅ ":""}${t(n)}</button>`).join("")}</div>`;
-  return fold("s"+s.id,`${esc(s.name)} <em class="micro-badge ${due?"warn":s.status==="offer"?"ok":""}">${due?T("Follow up","À relancer"):sts[s.status]}</em>`,`
-  ${s.note?`<p class="muted note">${esc(s.note)}</p>`:""}
-  <div class="salon"><select data-sid="${s.id}" aria-label="${T("Status","Statut")}">${STATUSES.map(k=>`<option value="${k}" ${k===s.status?"selected":""}>${sts[k]}</option>`).join("")}</select><div></div>${ph?`<a href="tel:${ph[0].replace(/\D/g,"")}" aria-label="${T("Call","Appeler")}">📞</a>`:""}<button data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>
-  ${due?`<button class="btn small" data-a="msg" data-v="${s.id}:2">📋 ${T("Copy a follow-up","Copier une relance")}</button> <button class="btn small ghost" data-a="sdone" data-v="${s.id}">${T("Sent","Envoyée")}</button>`:s.status==="to_contact"?`<button class="btn small" data-a="msg" data-v="${s.id}:0">📋 ${T("Copy a first message","Copier un premier message")}</button>`:""}
-  <p class="grp-lbl">${T("What you saw","Ce que tu as vu")}</p>${chips(SIGNS)}
-  <p class="grp-lbl">${T("The offer","L’offre")} ${MUSTS.length-miss.length}/${MUSTS.length}</p>${chips(MUSTS)}
-  ${miss.length?late?`<div class="verdict warn"><strong>${T("Don’t say yes yet. Ask:","Ne dis pas oui tout de suite. Demande :")}</strong><p id="ask${s.id}">${miss.map(m=>m[2]).join("<br>")}</p><button class="btn small" data-a="copy" data-v="ask${s.id}">📋 ${T("Copy","Copier")}</button></div>`:"":`<div class="verdict ok"><strong>${T("Everything PAMT needs is there.","Tout ce que le PAMT exige est là.")}</strong></div>`}`,"card");
+  const via=(k,i,n)=>`<button class="btn small ${k==="copy"?"ghost":""}" data-a="send" data-v="${s.id}:${m}:${k}">${i} ${n}</button>`;
+  return `<section class="card salon-card" aria-label="${esc(s.name)}"><div class="row-sb"><h2>${esc(s.name)}</h2><button class="x" data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>
+  <div class="stepper">${STATUSES.map(k=>`<button data-a="sst" data-v="${s.id}:${k}" class="${k===s.status?"on":STATUSES.indexOf(k)<STATUSES.indexOf(s.status)?"past":""}" aria-pressed="${k===s.status}"><b>${ST_ICON[k]}</b>${sts[k]}</button>`).join("")}</div>
+  ${m===undefined?"":`<p class="grp-lbl">${due?"⏰ "+T("Time to follow up","C’est le temps de relancer"):t(SCRIPTS[m][0])}</p><p class="say" lang="fr" id="m${s.id}">${esc(say(m,s.name))}</p><div class="acts">${c.ph?via("sms","💬",T("Text","Texto")):""}${c.mail?via("mail","✉️",T("Email","Courriel")):""}${c.ig?via("ig","📸","Instagram"):""}${via("copy","📋",T("Copy","Copier"))}</div>`}
+  <div class="acts quick">${c.ph?`<a href="tel:${c.ph}"><b>📞</b>${T("Call","Appeler")}</a>`:""}<a href="${mapsUrl(s.name+" "+town())}" data-ext><b>🧭</b>${T("Directions","Itinéraire")}</a>${s.when?`<a href="${esc(calUrl(s))}" data-ext><b>📅</b>${T("Calendar","Agenda")}</a>`:""}</div>
+  <div class="plan"><label class="fld">${T("Meeting or trial","Rencontre ou essai")}<input type="datetime-local" data-when="${s.id}" value="${s.when}"></label><label class="fld">${T("Phone, email, @instagram, note","Téléphone, courriel, @instagram, note")}<input data-note="${s.id}" maxlength="180" value="${esc(s.note)}"></label></div>
+  ${fold("saw"+s.id,`👀 ${T("What you saw","Ce que tu as vu")} ${SIGNS.filter(x=>s.ok.includes(x[0])).length}/${SIGNS.length}`,chips(SIGNS))}
+  ${fold("deal"+s.id,`🕵️ ${T("Check the offer","Vérifier l’offre")} ${MUSTS.length-miss.length}/${MUSTS.length}`,chips(MUSTS)+(miss.length?late?`<div class="verdict warn"><strong>${T("Don’t say yes yet. Ask:","Ne dis pas oui tout de suite. Demande :")}</strong><p id="ask${s.id}">${miss.map(m=>m[2]).join("<br>")}</p><button class="btn small" data-a="copy" data-v="ask${s.id}">📋 ${T("Copy","Copier")}</button></div>`:"":`<div class="verdict ok"><strong>${T("Everything PAMT needs is there.","Tout ce que le PAMT exige est là.")}</strong></div>`))}</section>`;
 }
 
 /* ---------- words she can send or say; {name} {link} {salon} are filled in ---------- */
@@ -80,40 +91,38 @@ const picked=(ids,l)=>l.filter(x=>ids.includes(x[0])).map(x=>x[2]);
 const listFr=a=>a.length>1?a.slice(0,-1).join(", ")+(a.some(x=>x.includes(" et "))?", ainsi que ":" et ")+a[a.length-1]:a[0]||"";
 const low=s=>s.charAt(0).toLowerCase()+s.slice(1);
 
-/* ---------- documents: lines of [style, text], turned into a PDF on the phone ---------- */
+/* ---------- documents: {title, sub, body, side} with lines of [style, text]. One layout feeds the preview and the PDF; Word gets the same lines. ---------- */
 const DOCS={
   cv(){
     const c=S.cv,jobs=c.jobs.filter(j=>j.t||j.p),can=picked(c.can,CAN),soft=picked(c.soft,SOFT);
-    return[["h1",S.name],["sub",[c.phone,c.mail,c.town].filter(Boolean).join("  •  ")],...(S.link?[["sub","Portfolio : "+S.link]]:[]),
-      ["h2","Objectif"],["p","Poste d’assistante ou d’apprentie en coiffure, avec inscription au Programme d’apprentissage en milieu de travail (PAMT)."],
-      ...(can.length?[["h2","Coiffure"],...(can.length>6?[["p",can.join("  •  ")]]:can.map(x=>["li",x]))]:[]),
-      ...(soft.length?[["h2","Forces"],["p",soft.join("  •  ")]]:[]),
-      ...(jobs.length?[["h2","Expérience"],...jobs.flatMap(j=>[["b",[j.t,j.p,j.d].filter(Boolean).join(", ")],...(j.w?[["li",j.w]]:[])])]:[]),
-      ["h2","Formation"],...(c.edu?[["p",c.edu]]:[]),["p","Autoformation en coiffure : hygiène, sécurité chimique, coupe, couleur et normes du travail (en cours)."],
-      ...(c.langs?[["h2","Langues"],["p",c.langs]]:[]),...(c.avail?[["h2","Disponibilités"],["p",c.avail]]:[])];
+    return{title:S.name||"Prénom Nom",sub:"Apprentie coiffeuse",contact:[c.phone,c.mail,c.town].filter(Boolean).join("   •   "),qr:S.link,
+      side:[...(can.length?[["h2","Coiffure"],...can.map(x=>["li",x])]:[]),...(soft.length?[["h2","Forces"],...soft.map(x=>["li",x])]:[]),...(c.langs?[["h2","Langues"],["p",c.langs]]:[]),...(c.avail?[["h2","Disponibilités"],["p",c.avail]]:[])],
+      body:[["h2","Objectif"],["p","Poste d’assistante ou d’apprentie en coiffure, avec inscription au Programme d’apprentissage en milieu de travail (PAMT)."],
+      ...(jobs.length?[["h2","Expérience"],...jobs.flatMap(j=>[["b",[j.t,j.p].filter(Boolean).join(", ")],...(j.d?[["sub",j.d]]:[]),...(j.w?[["li",j.w]]:[]),["gap"]])]:[]),
+      ["h2","Formation"],...(c.edu?[["p",c.edu]]:[]),["p","Autoformation en coiffure : hygiène, sécurité chimique, coupe, couleur et normes du travail (en cours)."]]};
   },
   letter(){
     const c=S.cv,can=picked(c.can,CAN).slice(0,3).map(low),soft=picked(c.soft,SOFT).slice(0,3).map(low);
-    return[["b",S.name],["sub",[c.phone,c.mail].filter(Boolean).join("  •  ")],["gap"],["b","Objet : poste d’assistante ou d’apprentie en coiffure"+(c.salon?", "+c.salon:"")],["gap"],["p","Bonjour,"],
+    return{title:S.name||"Prénom Nom",sub:"Apprentie coiffeuse",contact:[c.phone,c.mail].filter(Boolean).join("   •   "),body:[["b","Objet : poste d’assistante ou d’apprentie en coiffure"+(c.salon?", "+c.salon:"")],["gap"],["p","Bonjour,"],
       ["p",(c.why?c.why.trim().replace(/([^.!?])$/,"$1.")+" ":"")+"J’aimerais me joindre à votre équipe et apprendre le métier chez vous."],
       ...(can.length?[["p",`Je peux déjà vous aider dans ces tâches : ${listFr(can)}.`]]:[]),...(soft.length?[["p",`Mes autres expériences m’ont ${can.length?"aussi ":""}appris ceci : ${listFr(soft)}.`]]:[]),
       ["p","Je souhaite suivre le Programme d’apprentissage en milieu de travail (PAMT) : je serais votre salariée, formée par une personne d’expérience de votre équipe, avec l’accompagnement gratuit d’un agent de Services Québec. Un crédit d’impôt peut couvrir une partie des dépenses. Je joins une page qui résume le programme."],
-      ["p",(c.avail?`Mes disponibilités : ${c.avail.replace(/[.\s]+$/,"")}. `:"")+(S.link?`Mon portfolio : ${S.link}. `:"")+"Auriez-vous dix minutes pour me rencontrer ?"],["p","Merci de votre temps,"],["gap"],["p",S.name]];
+      ["p",(c.avail?`Mes disponibilités : ${c.avail.replace(/[.\s]+$/,"")}. `:"")+(S.link?`Mon portfolio : ${S.link}. `:"")+"Auriez-vous dix minutes pour me rencontrer ?"],["p","Merci de votre temps,"],["gap"],["b",S.name||"Prénom Nom"]]};
   },
-  pitch:()=>[["h1","Former votre relève avec le PAMT"],["sub","Programme d’apprentissage en milieu de travail, coiffeuse ou coiffeur"],
+  pitch:()=>({title:"Former votre relève avec le PAMT",sub:"Programme d’apprentissage en milieu de travail, coiffeuse ou coiffeur",body:[
     ["h2","En bref"],["li","L’apprentie est votre salariée. Elle apprend en travaillant, dans votre salon, à votre façon."],["li","Une personne d’expérience de votre équipe la forme : c’est la compagne ou le compagnon."],["li","Un agent de Services Québec vous accompagne gratuitement."],["li","Durée prévue : environ 24 mois sans diplôme, 12 mois avec un DEP."],
     ["h2","Qui peut former ?"],["p","Une de ces conditions suffit : 8 ans de métier; 5 ans de métier et un DEP en coiffure; le certificat de qualification professionnelle; la carte de qualification « A » en coiffure pour dames. Maximum de deux apprenties à la fois. Une courte séance d’information est prévue."],
     ["h2","Aide financière"],["p","Crédit d’impôt pour stage en milieu de travail : taux de base de 24 % des dépenses admissibles pour une société, 12 % pour un particulier en affaires. Des plafonds s’appliquent : validez votre cas avec votre comptable ou Revenu Québec."],
     ["h2","Comment commencer"],["p","1. Choisir la personne qui formera."],["p","2. Appeler le bureau de Services Québec de votre région et demander l’inscription au PAMT."],["p","3. Recevoir l’agent, qui vérifie les installations et l’équipement."],["p","4. Signer l’entente. L’apprentie reçoit son carnet d’apprentissage."],
     ["h2","Ce qui est demandé au salon"],["li","Des techniques et un équipement adéquats, et le respect des règles de santé et de sécurité."],["li","Offrir au moins 21 heures par semaine de tâches liées au PAMT."],["li","Évaluer l’apprentie sur du vrai travail et signer chaque compétence maîtrisée."],["li","Aviser l’agent si le jumelage change. L’inscription du salon vaut cinq ans."],
-    ["h2","Information"],["p","Québec.ca : cherchez « Former des apprentis »."],...(S.name?[["p",["Candidate : "+S.name,S.cv.phone,S.cv.mail].filter(Boolean).join("  •  ")]]:[])],
-  consent:()=>[["h1","Autorisation de photos"],["sub","Photos de coiffure"],["gap"],["p",`J’autorise ${S.name||"_______________________________"} à prendre des photos de ma coiffure et à les utiliser seulement pour les usages que je coche :`],["gap"],
+    ["h2","Information"],["p","Québec.ca : cherchez « Former des apprentis »."],...(S.name?[["p",["Candidate : "+S.name,S.cv.phone,S.cv.mail].filter(Boolean).join("  •  ")]]:[])]}),
+  consent:()=>({title:"Autorisation de photos",sub:"Photos de coiffure",body:[["p",`J’autorise ${S.name||"_______________________________"} à prendre des photos de ma coiffure et à les utiliser seulement pour les usages que je coche :`],["gap"],
     ["box","Portfolio montré en personne à des employeurs"],["box","Portfolio en ligne accessible par un lien"],["box","Page Instagram ou autre réseau social : ____________________"],["box","Site ou page du salon : ____________________"],["gap"],
     ["p","Mon visage :"],["box","peut être visible"],["box","ne doit pas être visible"],["gap"],
     ["p","Je suis libre d’accepter ou de refuser chaque usage. Je peux retirer mon accord en tout temps, en écrivant à la personne nommée ci-dessus. Cette personne retirera alors les photos des pages qu’elle contrôle. Les copies faites par d’autres pourraient rester en ligne."],["gap"],
-    ["line","Pour retirer mon accord, écrire à"],["line","Nom"],["line","Téléphone ou courriel"],["line","Signature"],["line","Date"],["line","Parent ou tuteur : obligatoire avant 14 ans, recommandé avant 18 ans (nom et signature)"]],
-  client:()=>[["h1","Fiche cliente"],["sub","Confidentiel : seulement le nécessaire, rangé à l’abri"],["line","Nom et téléphone"],["h2","Avant de commencer"],["line","Allergies, peau ou cuir chevelu sensible"],["line","Médicaments ou grossesse, si elle veut le dire et si c’est utile au service"],["line","Passé chimique : couleur maison, henné, défrisant, kératine (dates)"],["line","Test d’allergie : produit, date, heure, résultat"],["line","Test sur mèche : produit, minutes, résultat"],
-    ["h2","Cheveux"],["line","Hauteur naturelle, % de blancs, texture, densité"],["line","Porosité, élasticité, état du cuir chevelu"],["h2","Service"],["line","Demande et prix convenu"],["line","Formule : marque, teinte, grammes, volume, ratio"],["line","Minutes de pose et résultat"],["line","Conseils maison, prochain rendez-vous"]]
+    ["line","Pour retirer mon accord, écrire à"],["line","Nom"],["line","Téléphone ou courriel"],["line","Signature"],["line","Date"],["line","Parent ou tuteur : obligatoire avant 14 ans, recommandé avant 18 ans (nom et signature)"]]}),
+  client:()=>({title:"Fiche cliente",sub:"Confidentiel : seulement le nécessaire, rangé à l’abri",body:[["line","Nom et téléphone"],["h2","Avant de commencer"],["line","Allergies, peau ou cuir chevelu sensible"],["line","Médicaments ou grossesse, si elle veut le dire et si c’est utile au service"],["line","Passé chimique : couleur maison, henné, défrisant, kératine (dates)"],["line","Test d’allergie : produit, date, heure, résultat"],["line","Test sur mèche : produit, minutes, résultat"],
+    ["h2","Cheveux"],["line","Hauteur naturelle, % de blancs, texture, densité"],["line","Porosité, élasticité, état du cuir chevelu"],["h2","Service"],["line","Demande et prix convenu"],["line","Formule : marque, teinte, grammes, volume, ratio"],["line","Minutes de pose et résultat"],["line","Conseils maison, prochain rendez-vous"]]})
 };
 const DOC_NAMES={cv:"CV",letter:"Lettre",pitch:"PAMT-resume-pour-le-salon",consent:"Autorisation-photos",client:"Fiche-cliente"};
 // Helvetica widths for characters 32 to 126, in thousandths
@@ -122,35 +131,102 @@ const HELV="278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 
 const WIN={"’":146,"‘":145,"“":147,"”":148,"–":150,"—":151,"•":149,"œ":156,"Œ":140,"…":133,"€":128,"Š":138,"š":154,"Ž":142,"ž":158,"Ÿ":159,"‐":45,"‑":45};
 const toWin=s=>[...String(s).normalize("NFC").replace(/\s/g," ").replace(/Ł/g,"L").replace(/ł/g,"l")].map(ch=>{const code=c=>WIN[c]||c.codePointAt(0),n=code(ch)<256?code(ch):code(ch.normalize("NFD")[0]);return n<256&&n>31?String.fromCharCode(n):""}).join("");
 const widthOf=(s,size,bold)=>[...s].reduce((w,ch)=>{const b=ch.normalize("NFD").charCodeAt(0);return w+(HELV[b-32]||556)},0)*size/1000*(bold?1.08:1);
-const PDF_STYLE={h1:[24,1,6],h2:[12.5,1,4],sub:[10.5,0,3],b:[11,1,3],p:[11,0,5],li:[11,0,3],box:[11,0,6],line:[10,0,13]};
-function makePdf(lines){
-  const W=612,H=792,X=56,R=W-X,pages=[[]];let y=H-60,out=pages[0];
-  const put=(s,x,yy,size,bold,col)=>out.push(`BT /F${bold?2:1} ${size} Tf ${col} rg ${x} ${yy.toFixed(1)} Td (${s.replace(/[\\()]/g,"\\$&")}) Tj ET`);
-  const need=h=>{if(y-h<48){pages.push(out=[]);y=H-60}};
-  for(const [st,raw=""] of lines){
-    if(st==="gap"){y-=9;continue}
-    const [size,bold,after]=PDF_STYLE[st],lead=size*1.34,x=X+(st==="li"?12:st==="box"?18:0),rows=[""];
-    for(let w of toWin(raw).split(/\s+/)){
-      while(widthOf(w,size,bold)>R-x){let n=w.length;while(widthOf(w.slice(0,n),size,bold)>R-x)n--;if(rows[rows.length-1])rows.push("");rows[rows.length-1]=w.slice(0,n);rows.push("");w=w.slice(n)} // a long link
-      const cur=rows[rows.length-1],next=cur?cur+" "+w:w;widthOf(next,size,bold)>R-x?rows.push(w):rows[rows.length-1]=next;
+const PDF_STYLE={h2:[12.5,1,4,"#b8265f"],sub:[10,0,3,"#6d5a78"],b:[11.5,1,3,"#2a1733"],p:[11,0,6,"#2a1733"],li:[11,0,4,"#2a1733"],box:[11,0,6,"#2a1733"],line:[10,0,13,"#4a3a55"]};
+const PAGE=[612,792],SIDE=196;
+// drawing steps per page, y from the top: [kind, x, y, ...]. Shrinks a little when that saves a second page.
+function layout(d){
+  let pages;for(const k of [1,.94,.88,.82]){pages=flow(d,k);if(pages.length===1)return pages}
+  return flow(d,1);
+}
+function flow(d,k){
+  const [W,H]=PAGE,pages=[[]],put=(pg,x,y,t,size,bold,col)=>pg.push(["text",x,y,t,size,bold,col]);
+  const wrap=(raw,size,bold,w)=>{
+    const rows=[""];
+    for(let x of toWin(raw).split(/ +/)){
+      while(widthOf(x,size,bold)>w){let n=x.length;while(n>1&&widthOf(x.slice(0,n),size,bold)>w)n--;if(rows[rows.length-1])rows.push("");rows[rows.length-1]=x.slice(0,n);rows.push("");x=x.slice(n)} // a long link
+      const cur=rows[rows.length-1],next=cur?cur+" "+x:x;widthOf(next,size,bold)>w?rows.push(x):rows[rows.length-1]=next;
     }
-    need(rows.length*lead+(st==="h2"?40:st==="line"?14:0));
-    if(st==="h2")y-=8;
-    rows.forEach((r,i)=>{
-      y-=lead;
-      if(!i&&st==="li")put("\x95",X,y,size,0,"0.72 0.15 0.37");
-      if(!i&&st==="box")out.push(`0.3 0.2 0.35 RG 1 w ${X} ${(y-1).toFixed(1)} 10 10 re S`);
-      put(r,x,y,size,bold,st==="h1"||st==="h2"?"0.72 0.15 0.37":st==="sub"?"0.35 0.3 0.38":"0.13 0.09 0.16");
-    });
-    if(st==="h2")out.push(`0.9 0.75 0.82 RG 0.8 w ${X} ${(y-4).toFixed(1)} m ${R} ${(y-4).toFixed(1)} l S`);
-    if(st==="line"){y-=15;out.push(`0.6 0.55 0.62 RG 0.7 w ${X} ${y.toFixed(1)} m ${R} ${y.toFixed(1)} l S`);y+=5}
-    y-=after;
+    return rows;
+  };
+  const column=(lines,x,right,y,one)=>{
+    let pi=0;
+    for(const [st,raw=""] of lines){
+      if(st==="gap"){y+=7*k;continue}
+      const [fs,bold,after,col]=PDF_STYLE[st],size=fs*k*(one&&st!=="h2"?.93:1),lead=size*1.34,ind=st==="li"?12:st==="box"?18:0,rows=wrap(raw,size,bold,right-x-ind);
+      if(y+rows.length*lead+(st==="h2"?34:st==="line"?14:0)>H-38&&!one){pi++;if(!pages[pi])pages.push([]);y=54}
+      const pg=pages[pi];if(st==="h2")y+=9*k;
+      rows.forEach((t,n)=>{y+=lead;if(!n&&st==="li")pg.push(["rect",x+1,y-size*.5,3.5,3.5,"#e2417f"]);if(!n&&st==="box")pg.push(["box",x,y-9,10,10,"#6a3a7a"]);put(pg,x+ind,y,t,size,bold,col)});
+      if(st==="h2")pg.push(["rect",x,y+4,26,2,"#ff8fbd"]),y+=4;
+      if(st==="line"){y+=15;pg.push(["rect",x,y,right-x,.7,"#a796b3"]);y-=5}
+      y+=after*k;
+    }
+    return y;
+  };
+  const p=pages[0],titles=wrap(d.title,26,1,W-112),band=46+titles.length*30+(d.contact?34:16);
+  p.push(["rect",0,0,W,band,"#35193f"],["rect",0,band,W,4,"#ff8fbd"]);
+  let y=30;for(const t of titles){y+=28;put(p,48,y,t,26,1,"#ffffff")}
+  y+=18;put(p,48,y,toWin(d.sub),12,0,"#ffb3d0");if(d.contact){let size=10.5;const c=toWin(d.contact);while(widthOf(c,size,0)>W-96)size-=.25;y+=20;put(p,48,y,c,size,0,"#e3d5ee")}
+  if(d.side){
+    p.push(["rect",0,band+4,SIDE,H-band-4,"#fbeef5"]);const end=column(d.side,26,SIDE-16,band+12,1),m=d.qr&&qr(linkUrl(d.qr));
+    if(m&&end<H-150){const u=92/m.length,y0=H-130;m.forEach((row,r)=>row.forEach((on,c)=>on&&p.push(["rect",26+c*u,y0+r*u,u+.05,u+.05,"#35193f"])));put(p,26,H-22,"Mon portfolio",10,1,"#b8265f")}
+    else if(d.qr)d={...d,body:[...d.body,["h2","Portfolio"],["p",d.qr]]};
   }
+  column(d.body,d.side?SIDE+28:48,W-48,band+(d.side?12:20),0);
+  return pages;
+}
+// what she sees on screen is the PDF, drawn as a picture
+const fromWin=t=>[...t].map(ch=>{const e=ch.charCodeAt(0)>127&&ch.charCodeAt(0)<160&&Object.entries(WIN).find(x=>x[1]===ch.charCodeAt(0));return e?e[0]:ch}).join("");
+const docSvg=(d,n=0)=>`<svg class="paper" viewBox="0 0 ${PAGE.join(" ")}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="${T("Preview","Aperçu")} : ${esc(d.title)}" data-raw font-family="Helvetica,Arial,sans-serif"><path d="M0 0H612V792H0Z" fill="#fff"/>${layout(d)[n].map(([k,x,y,a,b,c,e])=>k==="text"?a&&`<text x="${x}" y="${y.toFixed(1)}" font-size="${b.toFixed(2)}" fill="${e}"${c?' font-weight="700"':""} textLength="${widthOf(a,b,c).toFixed(1)}" lengthAdjust="spacingAndGlyphs">${esc(fromWin(a))}</text>`:k==="box"?`<rect x="${x}" y="${y.toFixed(1)}" width="${a}" height="${b}" fill="none" stroke="${c}"/>`:`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${a.toFixed(2)}" height="${b.toFixed(2)}" fill="${c}"/>`).join("")}</svg>`;
+function makePdf(d){
+  const [W,H]=PAGE,pages=layout(d),rgb=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(" ");
+  const draw=([k,x,y,a,b,c,e])=>k==="text"?`BT /F${c?2:1} ${b.toFixed(2)} Tf ${rgb(e)} rg ${x} ${(H-y).toFixed(1)} Td (${a.replace(/[\\()]/g,"\\$&")}) Tj ET`:k==="box"?`${rgb(c)} RG 1 w ${x} ${(H-y-b).toFixed(1)} ${a} ${b} re S`:`${rgb(c)} rg ${x.toFixed(2)} ${(H-y-b).toFixed(2)} ${a.toFixed(2)} ${b.toFixed(2)} re f`;
   const obj=["<</Type/Catalog/Pages 2 0 R>>",`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_,i)=>`${5+i*2} 0 R`).join(" ")}]>>`,
     ...["Helvetica","Helvetica-Bold"].map(f=>`<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`),
-    ...pages.flatMap((p,i)=>{const s=p.join("\n");return[`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+i*2} 0 R>>`,`<</Length ${s.length}>>stream\n${s}\nendstream`]})];
+    ...pages.flatMap((p,i)=>{const s=p.map(draw).join("\n");return[`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+i*2} 0 R>>`,`<</Length ${s.length}>>stream\n${s}\nendstream`]})];
   let pdf="%PDF-1.4\n";const at=obj.map((o,i)=>{const n=pdf.length;pdf+=`${i+1} 0 obj\n${o}\nendobj\n`;return n}),xref=pdf.length;
   return pdf+`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")}trailer<</Size ${obj.length+1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+}
+// portfolio address as a full link; "@name" means Instagram
+const linkUrl=l=>{const v=l.trim();return /^@[\w.]+$/.test(v)?"https://instagram.com/"+v.slice(1):/^https?:\/\//i.test(v)?v:"https://"+v};
+// QR code, level L, one fixed mask. shortcut: up to 106 characters (versions 1 to 5); longer links are printed as text
+function qr(text){
+  const data=[...new TextEncoder().encode(text)],v=[19,34,55,80,108].findIndex(n=>data.length+2<=n);if(v<0)return null;
+  const cap=[19,34,55,80,108][v],ec=[7,10,15,20,26][v],n=21+v*4,bits=[0,1,0,0],add=(x,l)=>{for(let i=l-1;i>=0;i--)bits.push(x>>i&1)};
+  add(data.length,8);data.forEach(b=>add(b,8));for(let i=0;i<4&&bits.length<cap*8;i++)bits.push(0);while(bits.length%8)bits.push(0);for(let p=236;bits.length<cap*8;p=p===236?17:236)add(p,8);
+  const cw=[];for(let i=0;i<bits.length;i+=8)cw.push(parseInt(bits.slice(i,i+8).join(""),2));
+  const mul=(a,b)=>{let z=0;for(let i=7;i>=0;i--){z=z<<1^(z>>7)*0x11d;z^=(b>>i&1)*a}return z};
+  let gen=[1],root=1;for(let i=0;i<ec;i++){gen=[...gen,0].map((c,j)=>c^(j?mul(gen[j-1],root):0));root=mul(root,2)}
+  const rem=Array(ec).fill(0);for(const b of cw){const f=b^rem.shift();rem.push(0);for(let i=0;i<ec;i++)rem[i]^=mul(gen[i+1],f)}
+  const m=Array.from({length:n},()=>Array(n).fill(null)),set=(x,y,on)=>{if(x>=0&&y>=0&&x<n&&y<n)m[y][x]=!!on};
+  for(const [cx,cy] of [[3,3],[n-4,3],[3,n-4]])for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const r=Math.max(Math.abs(x),Math.abs(y));set(cx+x,cy+y,r!==2&&r!==4)}
+  if(v)for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)set(n-7+x,n-7+y,Math.max(Math.abs(x),Math.abs(y))!==1);
+  for(let i=8;i<n-8;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+  const F=0b111011111000100,b=i=>F>>i&1;
+  for(let i=0;i<6;i++)set(8,i,b(i));set(8,7,b(6));set(8,8,b(7));set(7,8,b(8));for(let i=9;i<15;i++)set(14-i,8,b(i));
+  for(let i=0;i<8;i++)set(n-1-i,8,b(i));for(let i=8;i<15;i++)set(8,n-15+i,b(i));set(8,n-8,1);
+  const all=[...cw,...rem].flatMap(x=>[7,6,5,4,3,2,1,0].map(i=>x>>i&1));let k=0,up=true;
+  for(let c=n-1;c>0;c-=2){if(c===6)c--;for(let i=0;i<n;i++)for(const x of [c,c-1]){const y=up?n-1-i:i;if(m[y][x]===null)m[y][x]=!!((all[k++]||0)^((x+y)%2===0))}up=!up}
+  return m;
+}
+// the same lines as a Word file, which Google Docs opens and edits
+function makeDocx(d){
+  const x=v=>String(v).replace(/[^\t\n\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const para=(t,size,o={})=>`<w:p><w:pPr>${o.rule?'<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="2" w:color="FF8FBD"/></w:pBdr>':""}<w:spacing w:before="${o.before||0}" w:after="${o.after??80}"/>${o.ind?'<w:ind w:left="284" w:hanging="284"/>':""}</w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>${o.bold?"<w:b/>":""}<w:color w:val="${o.col||"2A1733"}"/><w:sz w:val="${size*2}"/><w:lang w:val="fr-CA"/></w:rPr>${o.ind?`<w:t>${o.ind}</w:t><w:tab/>`:""}<w:t xml:space="preserve">${x(t)}</w:t></w:r></w:p>`;
+  const one=([st,t=""])=>({gap:()=>para("",6),h2:()=>para(t,13,{bold:1,col:"B8265F",before:200,rule:1}),b:()=>para(t,11.5,{bold:1,after:20}),sub:()=>para(t,10,{col:"6D5A78",after:40}),li:()=>para(t,11,{ind:"•",after:40}),box:()=>para(t,11,{ind:"☐"}),line:()=>para(t+" : ______________________________________________",11,{after:160}),p:()=>para(t,11)}[st]());
+  const body=para(d.title,26,{bold:1,col:"B8265F",after:20})+para(d.sub,12,{col:"6D5A78",after:20})+(d.contact?para(d.contact,10.5,{after:120}):"")+[...d.body,...(d.side||[]),...(d.qr?[["h2","Portfolio"],["p",linkUrl(d.qr)]]:[])].map(one).join("");
+  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',O="application/vnd.openxmlformats-";
+  return zipFiles([["[Content_Types].xml",`${X}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="${O}package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${O}officedocument.wordprocessingml.document.main+xml"/></Types>`],
+    ["_rels/.rels",`${X}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ["word/document.xml",`${X}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`]]);
+}
+const bytes=u=>{let o="";for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode(...u.subarray(i,i+32768));return o};
+const utf8=s=>bytes(new TextEncoder().encode(s));
+// uncompressed zip
+function zipFiles(files){
+  const le=(v,n)=>Array.from({length:n},(_,i)=>String.fromCharCode(v>>>8*i&255)).join(""),crc=s=>{let c=-1;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i);for(let k=0;k<8;k++)c=c>>>1^(c&1?0xEDB88320:0)}return ~c>>>0};
+  let out="",dir="";
+  for(const [name,text] of files){const b=utf8(text),h=le(20,2)+le(0x800,2)+le(0,2)+le(0,2)+le(0x21,2)+le(crc(b),4)+le(b.length,4)+le(b.length,4)+le(name.length,2)+le(0,2);dir+="PK\x01\x02"+le(20,2)+h+le(0,2)+le(0,2)+le(0,2)+le(0,4)+le(out.length,4)+name;out+="PK\x03\x04"+h+name+b}
+  return out+dir+"PK\x05\x06"+le(0,4)+le(files.length,2)+le(files.length,2)+le(dir.length,4)+le(out.length,4)+le(0,2);
 }
 // data: one character per byte. The phone app opens its share sheet (print, email, save); a browser shares or downloads.
 async function saveFile(name,type,data){
@@ -162,13 +238,15 @@ async function saveFile(name,type,data){
     const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast(T("Downloaded","Téléchargé"));
   }catch(e){if(!/abort|cancel/i.test(e?.name+" "+e?.message))toast(T("Couldn’t share the file","Impossible de partager le fichier"))}
 }
-function makeDoc(k){
+function makeDoc(v){
+  const [k,word]=v.split(":");
   if(k==="cv"||k==="letter"){
     const miss=[!S.name&&T("first and last name","prénom et nom"),!S.cv.phone&&!S.cv.mail&&T("phone or email","téléphone ou courriel"),k==="cv"&&!S.cv.can.length&&!S.cv.soft.length&&T("your skills","tes forces")].filter(Boolean);
     if(miss.length){toast(T("Still missing: ","Il manque : ")+miss.join(", "));return}
   }
-  if([...toWin(S.name)].length<[...S.name.normalize("NFC")].length){toast(T("Write your name in Latin letters","Écris ton nom en lettres latines"));return}
-  return saveFile(`${DOC_NAMES[k]}${["cv","letter"].includes(k)?"-"+(plain(S.name).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"salon30"):""}.pdf`,"application/pdf",makePdf(DOCS[k]()));
+  if(!word&&[...toWin(S.name)].length<[...S.name.normalize("NFC")].length){toast(T("Write your name in Latin letters","Écris ton nom en lettres latines"));return}
+  const name=DOC_NAMES[k]+(["cv","letter"].includes(k)?"-"+(plain(S.name).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"salon30"):"");
+  return word?saveFile(name+".docx","application/vnd.openxmlformats-officedocument.wordprocessingml.document",makeDocx(DOCS[k]())):saveFile(name+".pdf","application/pdf",makePdf(DOCS[k]()));
 }
 
 /* ---------- interview ---------- */
@@ -249,78 +327,176 @@ const LINKS=[
 [["Salons near me (Maps)","Salons près de moi (Maps)"],"https://www.google.com/maps/search/salon+de+coiffure+Lachute+QC"],
 [["Business registry (REQ)","Registraire des entreprises"],"https://www.registreentreprises.gouv.qc.ca/"]];
 
+/* ---------- photo studio: a before/after picture sized for Instagram; photos stay on the phone ---------- */
+const BA={img:[null,null],x:[0,0],y:[0,0],z:[1,1],stack:false};
+const BA_SIZE=[1080,1350];
+function drawBA(){
+  const cv=$("#ba");if(!cv)return;
+  const g=cv.getContext("2d"),[W,H]=BA_SIZE,f="Fredoka,Nunito,sans-serif";g.fillStyle="#241633";g.fillRect(0,0,W,H);
+  for(const k of [0,1]){
+    const [x,y,w,h]=BA.stack?[0,k*H/2,W,H/2]:[k*W/2,0,W/2,H],im=BA.img[k];
+    g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+    if(im){
+      const s=Math.max(w/im.width,h/im.height)*BA.z[k],mx=(im.width*s-w)/2,my=(im.height*s-h)/2;
+      BA.x[k]=Math.min(mx,Math.max(-mx,BA.x[k]));BA.y[k]=Math.min(my,Math.max(-my,BA.y[k]));
+      g.drawImage(im,x+w/2-im.width*s/2+BA.x[k],y+h/2-im.height*s/2+BA.y[k],im.width*s,im.height*s);
+    }else{g.fillStyle=k?"#3d2753":"#2f1f45";g.fillRect(x,y,w,h);g.fillStyle="#ffffff22";g.beginPath();g.arc(x+w/2,y+h/2,110,0,7);g.fill();g.fillStyle="#ffffffb0";g.font="600 110px "+f;g.textAlign="center";g.textBaseline="middle";g.fillText("+",x+w/2,y+h/2)}
+    const label=k?"APRÈS":"AVANT";g.font="600 44px "+f;g.textAlign="left";g.textBaseline="middle";const tw=g.measureText(label).width+56;
+    g.fillStyle=k?"#e2417f":"#1b1029d9";g.beginPath();g.roundRect(x+32,y+32,tw,76,38);g.fill();g.fillStyle="#fff";g.fillText(label,x+60,y+72);g.restore();
+  }
+  g.fillStyle="#fff";BA.stack?g.fillRect(0,H/2-4,W,8):g.fillRect(W/2-4,0,8,H);
+}
+async function pickPhoto(k,file){
+  try{
+    const im=await createImageBitmap(file,{imageOrientation:"from-image"}),s=Math.min(1,2000/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);im.close?.();
+    BA.img[k]=c;BA.x[k]=BA.y[k]=0;BA.z[k]=1;render();
+  }catch{toast(T("Couldn’t open that photo","Impossible d’ouvrir cette photo"))}
+}
+document.addEventListener("pointerdown",e=>{
+  if(e.target.id!=="ba")return;
+  const cv=e.target,r=cv.getBoundingClientRect(),q=BA_SIZE[0]/r.width,k=BA.stack?+(e.clientY-r.top>r.height/2):+(e.clientX-r.left>r.width/2);
+  if(!BA.img[k]){document.querySelector(`[data-photo="${k}"]`).click();return}
+  let px=e.clientX,py=e.clientY;cv.setPointerCapture(e.pointerId);
+  cv.onpointermove=m=>{BA.x[k]+=(m.clientX-px)*q;BA.y[k]+=(m.clientY-py)*q;px=m.clientX;py=m.clientY;drawBA()};
+  cv.onpointerup=cv.onpointercancel=()=>{cv.onpointermove=null};
+});
+const CAP={what:"",on:"head"};
+const CAP_ON=[["head",["Mannequin","Tête d’exercice"],"Réalisé sur une tête d’exercice."],["model",["Model","Modèle"],"Merci à ma modèle !"],["me",["My own hair","Mes cheveux"],"Réalisé sur mes propres cheveux."]];
+const caption=()=>{const w=CAN.find(x=>x[0]===CAP.what);return `${w?w[2]:"Avant et après"} ✨\n${CAP_ON.find(x=>x[0]===CAP.on)[2]}\nEn route vers mon apprentissage en coiffure (PAMT).\n\n#coiffure #apprentiecoiffeuse #coiffurequebec #${plain(town()).replace(/[^a-z0-9]/g,"")}`};
+
+/* ---------- tax forms filled in with her, line by line ---------- */
+let second=false; // a second job at the same time?
+const formArt=()=>{
+  const row=(n,l,v,hot)=>`<div class="frow ${hot?"hot":""}"><i>${n}</i><span>${l}</span><b>${v}</b></div>`,me=esc(S.name||"Prénom Nom"),amt=T("amount printed on the form","montant imprimé sur le formulaire");
+  return `<div class="chips">${pick("second","",T("Only job","Seul emploi"),!second)}${pick("second","1",T("Second job","Deuxième emploi"),second)}</div>
+  <div class="form-paper"><header><strong>TD1</strong><small>${T("Federal","Fédéral")}</small></header>${row("",T("Name, address, SIN","Nom, adresse, NAS"),me+" · •••")}${row("1",T("Basic personal amount","Montant personnel de base"),second?"":amt,!second)}${second?row("☒",T("More than one employer (page 2)","Plus d’un employeur (page 2)"),"✓",1):""}${row("13",T("Total claim amount","Montant total de la demande"),second?"0":T("same as line 1*","même montant qu’à la ligne 1*"),1)}${row("✍️",T("Sign and date","Signer et dater"),"<em>"+me+"</em>")}</div>
+  <div class="form-paper"><header><strong>TP-1015.3</strong><small>Québec</small></header>${row("",T("Name, birth date, SIN","Nom, date de naissance, NAS"),me+" · •••")}${row("1",T("Basic personal amount","Montant personnel de base"),second?"":amt,!second)}${row("10",T("Total","Total"),second?"0":T("same as line 1*","même montant qu’à la ligne 1*"),1)}${row("✍️",T("Sign and date","Signer et dater"),"<em>"+me+"</em>")}</div>
+  <p class="muted">${second?T("Keep the full amount at the job that pays the most.","Garde le montant complet à l’emploi le plus payant."):T("* Unless you’re a student, a parent or have another credit: then read those lines too.","* Sauf si tu es étudiante, parent ou as droit à un autre crédit : lis aussi ces lignes.")}</p>
+  <svg class="cheque" viewBox="0 0 340 130" role="img" aria-label="${T("Void cheque: transit, bank and account numbers","Spécimen de chèque : numéros de succursale, d’institution et de compte")}" data-raw><rect width="340" height="130" rx="10" fill="#f6f0ff"/><path d="M16 26h120M16 40h80M232 26h90" stroke="#cbb9de" stroke-width="4" stroke-linecap="round"/><text x="170" y="72" font-size="30" font-weight="700" fill="#e2417f" text-anchor="middle" opacity=".75">${T("VOID","ANNULÉ")}</text><g font-size="15" font-family="monospace" font-weight="700" fill="#35193f"><text x="86" y="100">12345</text><text x="146" y="100">678</text><text x="196" y="100">1234567</text></g><g font-size="10.500" font-weight="700" fill="#8a2456"><text x="86" y="118">${T("transit","succursale")}</text><text x="146" y="118">${T("bank","instit.")}</text><text x="196" y="118">${T("account","compte")}</text></g></svg>`;
+};
+
 /* ---------- views ---------- */
-let jobTab="plan",draft={n:"",c:""}; // draft: a salon being typed, kept across re-renders
+let jobTab="plan",jobOpen="",sel=0,lot=false,draft={n:"",c:""}; // page opened in a tab; salon shown; draft: a salon being typed, kept across re-renders
 const tick=(k,n,a="tick")=>{const on=a==="leave"?leaving.has(k):!!S.ticks[k];return `<button class="chip ${on?"on":""}" data-a="${a}" data-v="${k}" aria-pressed="${on}">${on?"✅ ":""}${t(n)}</button>`};
 const pick=(a,k,n,on)=>`<button class="chip ${on?"on":""}" data-a="${a}" data-v="${k}" aria-pressed="${on}">${n}</button>`;
-const facts=l=>`<ul class="lines">${l.map(x=>`<li>${t(x)}</li>`).join("")}</ul>`;
+const facts=(l,cls="")=>`<ul class="lines ${cls}">${l.map(x=>`<li>${t(x)}</li>`).join("")}</ul>`;
 const field=(k,n,max,type,v)=>`<label class="fld">${t(n)}<input data-cv="${k}" type="${type||"text"}" maxlength="${max}" value="${esc(v)}"></label>`;
-const docBtn=(k,n)=>`<button class="btn small" data-a="doc" data-v="${k}">📄 ${n}</button>`;
-function planView(){
-  if(S.salons.length<5||!S.salons.some(s=>s.status===sFilter))sFilter="all"; // the filter bar is hidden then
-  const n=QUESTS.filter((_,i)=>S.quests[i]).length;
-  const quest=k=>{const [i,q]=QUESTS[k],lock=!S.ready&&NEEDS_READY.includes(k);return `<div class="qrow"><button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}" ${lock?"disabled":""}><b>${lock?"🔒":S.quests[k]?"✅":i}</b>${t(q)}</button><button class="pill" data-a="help" data-v="${k}" aria-label="${T("Help with this","Aide pour ceci")} : ${t(q)}">→</button></div>`};
-  const soon=QUESTS.map((_,k)=>k).filter(k=>!S.quests[k]).slice(0,3),sts=STS();
-  const counts=STATUSES.map(k=>[k,S.salons.filter(s=>s.status===k).length]).filter(([,c])=>c>0);
-  const list=(sFilter==="all"?S.salons:S.salons.filter(s=>s.status===sFilter)).slice().sort((a,b)=>followDue(b)-followDue(a));
-  return `<div class="bar" role="img" aria-label="${n}/${QUESTS.length}"><i style="width:${n/QUESTS.length*100}%"></i></div>
-  ${S.ready?"":`<p class="muted">🔒 ${T("Calling, offers and signing unlock after the PAMT briefing and exam.","Appel, offre et signature : après le survol et l’examen PAMT.")}</p>`}
-  ${soon.map(quest).join("")}
-  ${fold("quests",`${T("All steps","Toutes les étapes")} ${n}/${QUESTS.length}`,QUESTS.map((_,k)=>k).filter(k=>!soon.includes(k)).map(quest).join(""))}
-  <h3 id="mine">${T("My salons","Mes salons")}</h3>
-  ${S.salons.length>4?`<div class="filters">${[["all",`${T("All","Tous")} (${S.salons.length})`],...counts.map(([k,c])=>[k,`${sts[k]} (${c})`])].map(([k,l])=>`<button class="pill ${sFilter===k?"on":""}" data-a="sfilter" data-v="${k}">${l}</button>`).join("")}</div>`:""}
-  ${list.map(salonCard).join("")}
-  <form id="addSalon" class="card"><input name="n" value="${esc(draft.n)}" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" value="${esc(draft.c)}" maxlength="180" placeholder="${T("Phone or note","Téléphone ou note")}" aria-label="${T("Phone or note","Téléphone ou note")}"><button class="btn small">+ ${T("Add","Ajouter")}</button></form>`;
+const docBtns=k=>`<div class="acts"><button class="btn small" data-a="doc" data-v="${k}">📄 ${T("PDF: print or send","PDF : imprimer ou envoyer")}</button><button class="btn small ghost" data-a="doc" data-v="${k}:word">✍️ Google Docs / Word</button></div><p class="muted">${T("To edit in Google Docs: pick Drive in the list, then open the file.","Pour modifier dans Google Docs : choisis Drive dans la liste, puis ouvre le fichier.")}</p>`;
+const back=n=>`<div class="row-sb page-top"><button class="pill" data-a="open" data-v="" aria-label="${T("Back","Retour")}">←</button><h1>${n}</h1><span></span></div>`;
+function street(){
+  const list=S.salons;
+  return `<div class="street" id="street">${skyline()}<div class="lane">${list.length?"":`<div class="walker">${mascot("wow",92,false,"💼")}</div>`}${list.map((s,i)=>`<button class="shop-btn ${s.id===sel?"on":""}" data-a="salonpick" data-v="${s.id}" aria-pressed="${s.id===sel}" aria-label="${esc(s.name)}, ${STS()[s.status]}${followDue(s)?", "+T("follow up","à relancer"):""}">${shopArt(s.name,s.id%4,ST_SHOP[s.status],136)}${followDue(s)?`<em>⏰</em>`:""}${s.id===sel?`<i class="here">${mascot("happy",58,false,"💼")}</i>`:""}</button>${i%2?streetLamp:""}`).join("")}<button class="lot" data-a="lot" aria-expanded="${lot||!list.length}"><b>+</b>${T("Add a salon","Ajouter un salon")}</button></div></div>`;
 }
+function planView(){
+  if(!S.salons.some(s=>s.id===sel))sel=(S.salons.find(followDue)||S.salons[0])?.id||0;
+  const n=QUESTS.filter((_,i)=>S.quests[i]).length,cur=S.salons.find(s=>s.id===sel);
+  const quest=k=>{const [i,q]=QUESTS[k],lock=!S.ready&&NEEDS_READY.includes(k);return `<div class="qrow"><button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}" ${lock?"disabled":""}><b>${lock?"🔒":S.quests[k]?"✅":i}</b>${t(q)}</button><button class="pill" data-a="help" data-v="${k}" aria-label="${T("Help with this","Aide pour ceci")} : ${t(q)}">→</button></div>`};
+  const next=QUESTS.findIndex((_,k)=>!S.quests[k]),q=encodeURIComponent;
+  const find=[["🗺️","Google Maps",mapsUrl("salon de coiffure "+town())],["💼","Indeed",`https://emplois.ca.indeed.com/emplois?q=${q("assistante coiffure")}&l=${q(town()+", QC")}`],["🏢","Guichet-Emplois",`https://www.guichetemplois.gc.ca/jobsearch/rechercheemplois?searchstring=coiffeur&locationstring=${q(town()+", QC")}`]];
+  return `${street()}
+  ${lot||!S.salons.length?`<form id="addSalon" class="card"><input name="n" value="${esc(draft.n)}" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" value="${esc(draft.c)}" maxlength="180" placeholder="${T("Phone, email or @instagram","Téléphone, courriel ou @instagram")}" aria-label="${T("Phone, email or @instagram","Téléphone, courriel ou @instagram")}"><button class="btn small">+ ${T("Put it on my street","L’ajouter à ma rue")}</button><div class="acts quick">${find.map(([i,n,u])=>`<a href="${u}" data-ext><b>${i}</b>${n}</a>`).join("")}</div></form>`:""}
+  ${cur?salonCard(cur):""}
+  <div class="row-sb"><h3>${T("Next step","Prochaine étape")}</h3><em>${n}/${QUESTS.length}</em></div><div class="dots" aria-hidden="true">${QUESTS.map((_,k)=>`<i class="${S.quests[k]?"ok":k===next?"now":""}"></i>`).join("")}</div>
+  ${next<0?`<div class="card ready ok"><strong>🎉 ${T("All done. Go be brilliant.","Tout est fait. Va briller.")}</strong></div>`:quest(next)}
+  ${!S.ready&&NEEDS_READY.includes(next)?`<p class="muted">🔒 ${T("Unlocks after the PAMT briefing and exam.","S’ouvre après le survol et l’examen PAMT.")}</p>`:""}
+  ${fold("quests",T("All steps","Toutes les étapes"),QUESTS.map((_,k)=>k).filter(k=>k!==next).map(quest).join(""))}`;
+}
+const KIT=()=>[["cv",T("My CV","Mon CV")],["letter",T("Cover letter","Lettre")],["pitch",T("PAMT page for the owner","Page PAMT pour la patronne")],["consent",T("Photo consent","Autorisation de photos")],["client",T("Client file","Fiche cliente")]];
 function kitView(){
-  const c=S.cv;
-  return fold("cv","📄 "+T("My CV","Mon CV"),`<p class="muted">${T("Comes out in French, one page. No photo, age or SIN.","Une page, en français. Sans photo, âge ni NAS.")}</p>
-    ${field("name",["First and last name","Prénom et nom"],60,"text",S.name)}
-    ${CV_FIELDS.map(([k,n,m,ty])=>field(k,n,m,ty,c[k])).join("")}
-    <p class="grp-lbl">${T("Tick only what you’ve really done","Coche seulement ce que tu as vraiment fait")}</p><div class="chips">${CAN.map(([k,n])=>pick("cvpick","can:"+k,t(n),c.can.includes(k))).join("")}</div>
+  const c=S.cv,name=(KIT().find(x=>x[0]===jobOpen)||[])[1];
+  if(!jobOpen)return `<button class="studio" data-a="open" data-v="folio"><span class="strip">${[1,0,4,2].map(k=>SHOT_ART(k)).join("")}</span><b>📸 ${T("Photo studio","Studio photo")}</b><small>${T("Before/after for Instagram","Avant/après pour Instagram")} · ${SHOTS.filter((_,i)=>S.ticks["shot"+i]).length}/${SHOTS.length}</small></button>
+  <div class="gallery">${KIT().map(([k,n])=>`<button data-a="open" data-v="${k}">${docSvg(DOCS[k]())}<b>${n}</b></button>`).join("")}<button data-a="open" data-v="msg"><span class="paper msgs">${[0,1,2].map(k=>`<i class="${k%2?"me":""}"></i>`).join("")}${mascot("happy",64,true)}</span><b>${T("Ready messages","Messages prêts")}</b></button></div>`;
+  if(jobOpen==="folio")return folioView();
+  if(jobOpen==="msg")return back(T("What to write and say","Quoi écrire et dire"))+SCRIPTS.map(([h],i)=>fold("sc"+i,t(h),`<p id="sc${i}" class="say" lang="fr">${esc(say(i))}</p><button class="btn small" data-a="copy" data-v="sc${i}">📋 ${T("Copy","Copier")}</button>${i===7?` <a class="btn small ghost" href="tel:4505628533">📞 Lachute 450 562-8533</a>`:""}`,"card")).join("");
+  const form=jobOpen==="cv"?`<div class="card">${field("name",["First and last name","Prénom et nom"],60,"text",S.name)}<div class="plan">${CV_FIELDS.slice(0,3).map(([k,n,m,ty])=>field(k,n,m,ty,c[k])).join("")}${field("link",["Instagram or portfolio","Instagram ou portfolio"],220,"text",S.link)}</div>
+    <p class="grp-lbl">${T("Only what you’ve really done","Seulement ce que tu as vraiment fait")}</p><div class="chips">${CAN.map(([k,n])=>pick("cvpick","can:"+k,t(n),c.can.includes(k))).join("")}</div>
     <p class="grp-lbl">${T("From any job or from life","De tes emplois ou de la vie")}</p><div class="chips">${SOFT.map(([k,n])=>pick("cvpick","soft:"+k,t(n),c.soft.includes(k))).join("")}</div>
     ${c.jobs.map((j,i)=>fold("job"+i,`${T("Job","Emploi")} ${i+1}${j.t?" · "+esc(j.t):""}`,JOB_FIELDS.map(([k,n,m])=>field(`jobs.${i}.${k}`,n,m,"text",j[k])).join(""))).join("")}
-    ${docBtn("cv",T("Make my CV","Créer mon CV"))}`,"card")
-  +fold("letter","💌 "+T("Cover letter","Lettre de présentation"),`${field("salon",["Salon name","Nom du salon"],120,"text",c.salon)}${field("why",["What you like about it (in French)","Ce que tu aimes chez eux"],300,"text",c.why)}<p class="muted">${T("The rest is filled in from your CV.","Le reste vient de ton CV.")}</p>${docBtn("letter",T("Make the letter","Créer la lettre"))}`,"card")
-  +fold("sheet","🤝 "+T("PAMT page for the owner","Page PAMT pour la patronne"),`<p class="muted">${T("Many owners don’t know the programme. This page explains it: who can mentor, the tax credit, how to start.","Bien des salons ne connaissent pas le programme. Cette page l’explique : qui peut former, le crédit d’impôt, comment commencer.")}</p>${docBtn("pitch",T("Get the page","Obtenir la page"))}`,"card")
-  +fold("folio","📸 Portfolio "+SHOTS.filter((_,i)=>S.ticks["shot"+i]).length+"/"+SHOTS.length,`<div class="chips">${SHOTS.map((n,i)=>tick("shot"+i,n)).join("")}</div>${facts([["By a window, lights off: bulbs change the colour.","Près d’une fenêtre, lampes éteintes : les ampoules changent la couleur."],["Plain wall. Same spot, angle and light for before and after.","Mur uni. Même endroit, même angle, même lumière avant et après."],["Wipe the lens, tap the hair to focus, take ten, keep one.","Essuie l’objectif, touche les cheveux pour la mise au point, prends-en dix, gardes-en une."],["Three strong photos first. The last one should be strong too.","Tes trois meilleures d’abord. Et finis en force."]])}${docBtn("consent",T("Photo consent form","Autorisation de photos"))}`,"card")
-  +fold("msg","💬 "+T("What to write and say","Quoi écrire et dire"),SCRIPTS.map(([h],i)=>fold("sc"+i,t(h),`<p id="sc${i}">${esc(say(i))}</p><button class="btn small" data-a="copy" data-v="sc${i}">📋 ${T("Copy","Copier")}</button>${i===7?` <a class="btn small ghost" href="tel:4505628533">📞 Lachute 450 562-8533</a>`:""}`)).join(""),"card")
-  +fold("file","📋 "+T("Client file to print","Fiche cliente à imprimer"),`<p class="muted">${T("Allergies, patch test, chemical history, formula. Use it on friends now.","Allergies, test, passé chimique, formule. Utilise-la déjà avec tes amies.")}</p>${docBtn("client",T("Get the file","Obtenir la fiche"))}`,"card");
+    ${CV_FIELDS.slice(3).map(([k,n,m,ty])=>field(k,n,m,ty,c[k])).join("")}</div>`
+    :jobOpen==="letter"?`<div class="card">${field("salon",["Salon name","Nom du salon"],120,"text",c.salon)}${field("why",["What you like about it (in French)","Ce que tu aimes chez eux"],300,"text",c.why)}<p class="muted">${T("The rest comes from your CV.","Le reste vient de ton CV.")}</p></div>`:"";
+  return `${back(name)}<div id="docPrev" class="preview">${docSvg(DOCS[jobOpen]())}</div>${docBtns(jobOpen)}${form}`;
 }
+function folioView(){
+  const both=BA.img[0]&&BA.img[1];
+  return `${back(T("Photo studio","Studio photo"))}
+  <div class="card"><canvas id="ba" width="1080" height="1350" role="img" aria-label="${T("Before and after picture. Drag to adjust.","Photo avant et après. Glisse pour ajuster.")}"></canvas>
+  <div class="acts">${[T("Before","Avant"),T("After","Après")].map((n,k)=>`<label class="btn small ${BA.img[k]?"ghost":""}">📸 ${n}<input class="sr" type="file" accept="image/*" data-photo="${k}"></label>`).join("")}<button class="btn small ghost" data-a="stack">${BA.stack?"↔️":"⬇️"} ${T("Layout","Disposition")}</button></div>
+  ${BA.img.some(Boolean)?`<div class="plan">${[0,1].map(k=>`<label class="fld">Zoom ${k?T("after","après"):T("before","avant")}<input type="range" min="1" max="3" step=".02" value="${BA.z[k]}" data-zoom="${k}" ${BA.img[k]?"":"disabled"}></label>`).join("")}</div>`:""}
+  <p class="grp-lbl">${T("Caption, in French","Légende")}</p><div class="chips">${CAP_ON.map(([k,n])=>pick("capon",k,t(n),CAP.on===k)).join("")}</div><div class="chips" style="margin-top:8px">${CAN.slice(0,9).map(([k,n])=>pick("capwhat",k,t(n),CAP.what===k)).join("")}</div>
+  <p class="say" id="capText" lang="fr" style="white-space:pre-line">${esc(caption())}</p>
+  <button class="btn wide" data-a="post" ${both?"":"disabled"}>${T("Share to Instagram","Partager sur Instagram")}</button><p class="muted">${both?T("The caption is copied: just paste it there.","La légende est copiée : colle-la là-bas."):T("Add both photos first. They never leave your phone until you share.","Ajoute les deux photos d’abord. Elles restent sur ton téléphone tant que tu ne partages pas.")}</p>
+  ${S.link?`<a class="btn small ghost" href="${esc(linkUrl(S.link))}" data-ext>↗ ${T("See my page","Voir ma page")}</a>`:""}</div>
+  <h3>${T("8 photos to have","8 photos à avoir")} · ${SHOTS.filter((_,i)=>S.ticks["shot"+i]).length}/8</h3><div class="shots">${SHOTS.map((n,i)=>`<button data-a="tick" data-v="shot${i}" aria-pressed="${!!S.ticks["shot"+i]}">${SHOT_ART(i,S.ticks["shot"+i])}<b>${t(n)}</b></button>`).join("")}</div>
+  <div class="card">${facts([["By a window, lights off: bulbs change the colour.","Près d’une fenêtre, lampes éteintes : les ampoules changent la couleur."],["Plain wall. Same spot, angle and light both times.","Mur uni. Même endroit, même angle, même lumière les deux fois."],["Wipe the lens, tap the hair to focus, take ten, keep one.","Essuie l’objectif, touche les cheveux pour la mise au point, prends-en dix, gardes-en une."],["Someone else’s hair? Get the photo consent signed first.","Les cheveux d’une autre ? Fais signer l’autorisation d’abord."]])}</div>`;
+}
+const aiPrompt=()=>`Joue le rôle d’une propriétaire de salon de coiffure au Québec qui me fait passer une entrevue pour un poste d’assistante et d’apprentie (PAMT). Mon expérience : ${listFr([...picked(S.cv.can,CAN),...picked(S.cv.soft,SOFT)].map(low))||"débutante"}. Pose une seule question à la fois, en français québécois, et attends ma réponse. Après chaque réponse, dis-moi en deux phrases ce qui était bon et comment l’améliorer. Glisse une question difficile et une question interdite par la Charte pour voir comment je réagis. Après huit questions, donne-moi mes trois priorités.`;
 function meetView(){
-  const w=WEAR[vibe],v=VISITS.find(x=>x[0]===visit),can=picked(S.cv.can,CAN).slice(0,2).map(low),soft=picked(S.cv.soft,SOFT).slice(0,2).map(low);
-  return `<button class="btn wide" data-a="interview">🎤 ${T("Practise an interview","Pratiquer une entrevue")}</button>
-  <div class="card" id="look"><div class="chips">${VIBES.map(([k,i,n])=>pick("vibe",k,i+" "+t(n),vibe===k)).join("")}</div><div class="chips" style="margin-top:8px">${VISITS.map(([k,n])=>pick("visit",k,t(n),visit===k)).join("")}</div>
-  ${[["👗",w[0]],["💇",w[1]],["👜",v[2]]].map(([i,x])=>`<p class="picrow"><b>${i}</b>${t(x)}</p>`).join("")}<p class="muted">${T("Seen their team’s photos? Copy their style, one notch neater.","Tu as vu leur équipe en photo ? Suis leur style, un cran plus soigné.")}</p></div>
+  const w=WEAR[vibe],v=VISITS.find(x=>x[0]===visit),can=picked(S.cv.can,CAN).slice(0,2).map(low),soft=picked(S.cv.soft,SOFT).slice(0,2).map(low),up=upcoming();
+  return `<div class="scene-card">${deskArt()}<div>${up?`<strong>📅 ${esc(up.name)} · ${whenText(up)}</strong>`:""}<button class="btn wide" data-a="interview">🎤 ${T("Practise an interview","Pratiquer une entrevue")}</button></div></div>
+  <button class="link" data-a="ai">${T("Talk it out with an AI app: copy my prompt","En parler avec une IA : copier ma consigne")}</button>
+  <h3>${T("What to wear","Quoi porter")}</h3><div class="card look" id="look"><div class="chips">${VIBES.map(([k,i,n])=>pick("vibe",k,i+" "+t(n),vibe===k)).join("")}</div><div class="chips">${VISITS.map(([k,n])=>pick("visit",k,t(n),visit===k)).join("")}</div>
+  <div class="fitting">${outfitArt(vibe,visit)}<div>${[["👗",visit==="trial"?VISITS[2][2]:w[0]],["💇",visit==="trial"?["Tied back, off your face.","Attachés, dégagés du visage."]:w[1]],["👜",visit==="trial"?["Comb, clips, notebook, water, snack.","Peigne, pinces, carnet, eau, collation."]:v[2]]].map(([i,x])=>`<p><b>${i}</b>${t(x)}</p>`).join("")}</div></div></div>
   <h3>${T("Before you leave home","Avant de partir")} ${leaving.size}/${LEAVE.length}</h3><div class="chips">${LEAVE.map((n,i)=>tick(String(i),n,"leave")).join("")}</div>
-  ${fold("intro","🎤 "+T("My 20-second intro","Ma présentation de 20 secondes"),`<p id="intro">Bonjour ! Je m’appelle ${esc(S.name||"[prénom]")}. J’apprends la coiffure tous les jours${can.length?`, et je suis déjà à l’aise avec ceci : ${esc(listFr(can))}`:""}. ${soft.length?`J’apporte aussi : ${esc(listFr(soft))}. `:""}Je cherche un salon où apprendre et rester, avec le PAMT.</p><p class="muted">${T("Say it out loud five times. Film one: check your eyes, smile, hands.","Dis-la cinq fois à voix haute. Filme-toi : regard, sourire, mains.")}</p><button class="btn small" data-a="copy" data-v="intro">📋 ${T("Copy","Copier")}</button>`,"card")}
+  ${fold("intro","🎤 "+T("My 20-second intro","Ma présentation de 20 secondes"),`<p id="intro" class="say" lang="fr">Bonjour ! Je m’appelle ${esc(S.name||"[prénom]")}. J’apprends la coiffure tous les jours${can.length?`, et je suis déjà à l’aise avec ceci : ${esc(listFr(can))}`:""}. ${soft.length?`J’apporte aussi : ${esc(listFr(soft))}. `:""}Je cherche un salon où apprendre et rester, avec le PAMT.</p><p class="muted">${T("Say it out loud five times. Film one: check your eyes, smile, hands.","Dis-la cinq fois à voix haute. Filme-toi : regard, sourire, mains.")}</p><button class="btn small" data-a="copy" data-v="intro">📋 ${T("Copy","Copier")}</button>`,"card")}
   ${fold("body","🙂 "+T("In the room","Sur place"),facts([["Greet everyone, front desk first. They report what they saw.","Salue tout le monde, l’accueil d’abord. On racontera ce qu’on a vu."],["Say vous until invited otherwise.","Dis « vous » jusqu’à ce qu’on t’invite à dire tu."],["Smile, shoulders down, hands visible, short answers.","Souris, épaules basses, mains visibles, réponses courtes."],["Show three photos, and say what you did in each.","Montre trois photos, et dis ce que tu as fait sur chacune."],["Don’t know? “I haven’t done that yet. I’d love to learn it.”","Tu ne sais pas ? « Je ne l’ai pas encore fait. J’aimerais l’apprendre. »"]]),"card")}
   <div class="tiles" style="margin-top:12px">${["look","trial","hired"].map(id=>`<button data-a="lesson" data-v="${id}"><b>${LESSON_MAP[id].l.icon}</b>${title(id)}</button>`).join("")}</div>`;
 }
-const papersView=()=>PAPERS.map(([k,i,n,l,u])=>fold(k,i+" "+t(n),facts(l)+(u?`<a class="btn small ghost" href="${u}" data-ext>${T("Official page","Page officielle")} ↗</a>`:""),"card")).join("")
-  +fold("links","🔗 "+T("Official links","Liens officiels"),LINKS.map(([n,u])=>`<a class="link" style="text-align:left;margin:0" href="${u}" data-ext>${t(n)} ↗</a>`).join(""),"card");
+function papersView(){
+  const p=PAPERS.find(x=>x[0]===jobOpen);
+  if(jobOpen==="links")return back(T("Official links","Liens officiels"))+LINKS.map(([n,u])=>`<a class="card link-row" href="${u}" data-ext>${t(n)}<em>↗</em></a>`).join("");
+  if(!p)return `<div class="tiles two">${[...PAPERS,["links","🔗",["Official links","Liens officiels"]]].map(([k,i,n])=>`<button data-a="open" data-v="${k}"><b>${i}</b>${t(n)}</button>`).join("")}</div>`;
+  const [k,i,n,l,u]=p;
+  return `${back(t(n))}<div class="big-ico">${i}</div>${k==="hire"?formArt():""}<div class="card">${facts(l,["pamt","hurt","bye"].includes(k)?"num":"")}</div>${u?`<a class="btn small ghost" href="${u}" data-ext>${T("Official page","Page officielle")} ↗</a>`:""}`;
+}
 const WAGE_UNTIL=Date.UTC(2027,4,1,4); // the rate in the lessons changes each May 1
 function jobView(){
-  const tabs=[["plan","📍",T("Plan","Plan")],["kit","📄",T("My kit","Ma trousse")],["meet","🤝",T("Meet","Rencontre")],["papers","🧾",T("Papers","Papiers")]];
+  const tabs=[["plan","📍",T("My street","Ma rue")],["kit","💼",T("My kit","Ma trousse")],["meet","🤝",T("Meet","Rencontre")],["papers","🧾",T("Papers","Papiers")]];
   return `<div class="subtabs">${tabs.map(([k,i,n])=>`<button data-a="jtab" data-v="${k}" class="${jobTab===k?"on":""}" aria-pressed="${jobTab===k}">${i}${n}</button>`).join("")}</div>
   ${Date.now()>WAGE_UNTIL?`<a class="card link" href="https://www.cnesst.gouv.qc.ca/fr/conditions-travail/salaire-paye/salaire/salaire-minimum" data-ext>💵 ${T("Minimum wage goes up each May 1. Check today’s rate ↗","Le salaire minimum change chaque 1er mai. Vérifie le taux actuel ↗")}</a>`:""}
   ${{plan:planView,kit:kitView,meet:meetView,papers:papersView}[jobTab]()}`;
 }
+let streetX=0; // where she had scrolled on the street
+const beforeJob=()=>{const e=$("#street .lane");if(e)streetX=e.scrollLeft};
+const afterJob=()=>{const e=$("#street .lane");if(e)e.scrollLeft=streetX;drawBA()};
 // her real booklet: a skill counts once its three signatures are in
 const bookletFold=()=>{const hrs=S.pamtHours||0,n=SKILLS.slice(0,8).filter((_,i)=>S.ticks["sig"+i]).length;return fold("hours",`📗 ${T("My PAMT booklet","Mon carnet PAMT")} · ${n}/8`,`<div class="card"><small class="muted">${T("Tick a skill once all three signatures are in. The required eight give you the CQP.","Coche une compétence quand les trois signatures y sont. Les huit obligatoires donnent le CQP.")}</small><div class="chips" style="margin:10px 0">${SKILLS.map((k,i)=>tick("sig"+i,i>7?[k[1][0]+" (optional)",k[1][1]+" (facultative)"]:k[1])).join("")}</div>
   <strong>${hrs} h</strong> <small class="muted">${T("No set total. At least 21 h a week.","Aucun total fixe. Au moins 21 h par semaine.")}</small><div class="hrs-btns">${[1,4,8].map(n=>`<button class="pill" data-a="addhrs" data-v="${n}">+${n} h</button>`).join("")}${hrs>0?`<button class="pill" data-a="addhrs" data-v="-1">−1 h</button>`:""}</div></div>`)};
+function launch(u){/^https/.test(u)?openExt(u):location.assign(u)}
 Object.assign(globalThis.JOB_ACT={},{
-  jtab:v=>{jobTab=v;scrollTo(0,0)},
-  help:v=>{const [p,f]=QUEST_HELP[v];jobTab=p;opened.add(f);render();($(`[data-fold="${f}"]`)||$("#"+f))?.scrollIntoView({block:"start"})},
+  jtab:v=>{jobTab=v;jobOpen="";scrollTo(0,0)},
+  open:v=>{jobOpen=v;scrollTo(0,0)},
+  help:v=>{const [p,f]=QUEST_HELP[v];jobTab=p;jobOpen=f;scrollTo(0,0)},
+  salonpick:v=>{sel=+v;lot=false;beep("tap")},
+  lot:()=>{lot=!lot},
+  sst:v=>{const [id,k]=v.split(":"),s=S.salons.find(x=>x.id===+id);if(!s)return;s.status=k;s.at=Date.now();if(k==="offer"){opened.add("deal"+s.id);confetti();beep("win")}else beep("tap");save()},
+  // opens the right app with the message written; the salon then counts as contacted
+  send:v=>{
+    const [id,i,how]=v.split(":"),s=S.salons.find(x=>x.id===+id);if(!s)return;
+    const text=say(+i,s.name),c=reach(s);
+    if(how==="copy"||how==="ig")copy(text);
+    if(how==="ig")launch("https://www.instagram.com/"+c.ig+"/");
+    if(how==="sms")launch("sms:"+c.ph+"?body="+encodeURIComponent(text));
+    if(how==="mail")launch("mailto:"+c.mail+"?subject="+encodeURIComponent("Poste d’assistante ou d’apprentie en coiffure")+"&body="+encodeURIComponent(text));
+    if(s.status==="to_contact")s.status="messaged";
+    s.at=Date.now();save();
+  },
   interview,
+  ai:()=>copy(aiPrompt()),
   doc:makeDoc,
+  stack:()=>{BA.stack=!BA.stack;BA.x=[0,0];BA.y=[0,0]},
+  capon:v=>{CAP.on=v},capwhat:v=>{CAP.what=CAP.what===v?"":v},
+  post:async()=>{
+    const blob=await new Promise(ok=>$("#ba").toBlob(ok,"image/jpeg",.92));
+    try{await navigator.clipboard?.writeText(caption())}catch{} // sharing matters more than the caption
+    await saveFile("avant-apres.jpg","image/jpeg",bytes(new Uint8Array(await blob.arrayBuffer())));
+  },
+  second:v=>{second=!!v},
   tick:v=>{S.ticks[v]?delete S.ticks[v]:S.ticks[v]=true;save();beep("tap")},
   leave:v=>{leaving.has(v)?leaving.delete(v):leaving.add(v);beep("tap")},
   vibe:v=>{vibe=v},visit:v=>{visit=v},
   cvpick:v=>{const [l,k]=v.split(":"),a=S.cv[l];a.includes(k)?a.splice(a.indexOf(k),1):a.push(k);save();beep("tap")},
-  sok:v=>{const [id,k]=v.split(":"),s=S.salons.find(x=>x.id===+id);if(!s)return;s.ok.includes(k)?s.ok.splice(s.ok.indexOf(k),1):s.ok.push(k);save();beep("tap")},
-  sdone:v=>{const s=S.salons.find(x=>x.id===+v);if(s){s.at=Date.now();save();beep("good")}},
-  msg:v=>{const [id,i]=v.split(":"),s=S.salons.find(x=>x.id===+id);copy(say(+i,s?.name))}
+  sok:v=>{const [id,k]=v.split(":"),s=S.salons.find(x=>x.id===+id);if(!s)return;s.ok.includes(k)?s.ok.splice(s.ok.indexOf(k),1):s.ok.push(k);save();beep("tap")}
 });
 
 /* ---------- colour planner (Salon tab): rules of thumb from the lessons, worked out for one head ---------- */

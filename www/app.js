@@ -35,7 +35,7 @@ function clean(p){
   for(const k in d.stars)d.stars[k]=Math.min(3,Math.max(0,d.stars[k]|0));
   d.weak=Array.isArray(p.weak)?p.weak.filter(x=>typeof x==="string").slice(-60):[];
   d.days=Array.isArray(p.days)?[...new Set(p.days.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)))].sort():[];
-  d.salons=(Array.isArray(p.salons)?p.salons:[]).filter(s=>s&&typeof s.name==="string").map((s,i)=>({id:Number(s.id)||i+1,name:str(s.name,120),note:str(s.note,180),status:STATUSES.includes(s.status)?s.status:"to_contact",at:Math.min(Math.max(0,+s.at||0),Date.now()),ok:[...MUSTS,...SIGNS].map(m=>m[0]).filter(k=>Array.isArray(s.ok)&&s.ok.includes(k))}));
+  d.salons=(Array.isArray(p.salons)?p.salons:[]).filter(s=>s&&typeof s.name==="string").map((s,i)=>({id:Number(s.id)||i+1,name:str(s.name,120),note:str(s.note,180),status:STATUSES.includes(s.status)?s.status:"to_contact",at:Math.min(Math.max(0,+s.at||0),Date.now()),ok:[...MUSTS,...SIGNS].map(m=>m[0]).filter(k=>Array.isArray(s.ok)&&s.ok.includes(k)),when:/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(s.when)&&!isNaN(new Date(s.when))?s.when:""}));
   return d;
 }
 // First launch of v4: keep her profile, streak and own salons from the old app (its pre-filled salons are dropped).
@@ -51,6 +51,7 @@ function load(){
 }
 let S=load(), tab="learn", run=null;
 const save=()=>{try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);lastSaveBytes=raw.length}catch(e){toast(T("Couldn’t save: storage is full","Sauvegarde impossible : mémoire pleine"))}};
+const first=()=>S.name.trim().split(/\s+/)[0];
 const T=(en,fr)=>S.lang==="fr"?fr:en;
 const t=p=>p[S.lang==="fr"?1:0]??p[0];
 
@@ -117,8 +118,10 @@ function render(){
   $top.innerHTML=`<span class="logo">Salon30</span><span class="pill" aria-label="${T("Day streak","Jours de suite")} ${streak()}">🔥${streak()}</span><span class="pill">✨${S.xp}</span><button class="pill" data-a="tab" data-v="book" aria-label="${T("Handbook","Aide-mémoire")}">🔎</button>`;
   const tabs=[["learn","🗺️",T("Learn","Apprendre")],["practice","💇",T("Salon","Salon")],["job","💼",T("Job","Emploi")],["me","👑",T("Me","Moi")]];
   $nav.innerHTML=tabs.map(([k,i,n])=>`<button data-a="tab" data-v="${k}" class="${tab===k?"on":""}" ${tab===k?'aria-current="page"':""}><b>${i}</b>${n}</button>`).join("");
+  beforeJob();
   $view.innerHTML={learn:learnView,practice:practiceView,job:jobView,me:meView,book:bookView,micro:microView}[tab]();
   if(tab==="book")search();
+  afterJob();
 }
 // The one lesson, exam or confirmation that moves her forward now.
 function nextUp(){
@@ -141,11 +144,12 @@ function learnView(){
   const next=ALL.find(x=>!done(x.id)),steps=plan(),now=todo();
   const at=next?next.wi:-1,open=openW||new Set([at,S.ready?-1:0].filter(i=>i>=0&&(i===at||at<0)));
   const ms=microSummary();
-  let h=`<div class="hero today">${heroArt()}${mascot(now?"happy":"wow",112,false,now?"✂️":"💖")}<h1>${now?T("Today","Aujourd’hui"):T("Done for today!","C’est fait pour aujourd’hui !")}${S.name?", "+esc(S.name):""}</h1>
+  let h=`<div class="hero today">${heroArt()}<span class="herobox" aria-hidden="true">${shopArt(S.name?"Chez "+first():"Salon30",0,now?"open":"offer",140)}${mascot(now?"happy":"wow",86,false,now?"✂️":"💖")}</span><h1>${now?T("Today","Aujourd’hui"):T("Done for today!","C’est fait pour aujourd’hui !")}${S.name?", "+esc(first()):""}</h1>
   ${steps.map(x=>`<button class="todo ${x[3]?"ok":x===now?"now":""}" data-a="${x[0]}" data-v="${x[1]}"><i>${x[3]?"✓":""}</i>${x[2]}</button>`).join("")}
   ${now?`<button class="btn wide" data-a="${now[0]}" data-v="${now[1]}">${S.log.lesson||S.log.review||S.log.client?T("Continue","Continuer"):T("Start","Commencer")}</button>`:`<button class="btn wide" data-a="salon">💇 ${T("Play a full salon day","Jouer une journée au salon")}</button>`}</div>
   <div class="card ready ${S.ready?"ok":""}"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong>${S.ready?"":`<div class="trail">${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>`<span class="${ok?"ok":""}">${n}</span>`).join("")}</div>`}${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>`;
-  const due=S.salons.filter(followDue);
+  const due=S.salons.filter(followDue),up=upcoming();
+  if(up)h+=`<button class="card quest" data-a="tojob" data-v="meet"><b>📅</b>${esc(up.name)} · ${whenText(up)}</button>`;
   if(due.length)h+=`<button class="card quest" data-a="tojob"><b>🔁</b>${T("Follow up:","À relancer :")} ${esc(due[0].name)}${due.length>1?` +${due.length-1}`:""}</button>`;
   WORLDS.forEach((w,wi)=>{
     const n=w.lessons.filter(l=>done(l.id)).length;
@@ -199,10 +203,12 @@ function search(){
     ||`<p class="muted">${words.length||bFilter!=="all"?T("Nothing learned on that yet.","Rien d’appris là-dessus encore."):T("Finish a lesson and its key points land here.","Termine une leçon : ses points clés arrivent ici.")}</p>`)
     +(more.length?`<h3>${T("In lessons to come","Dans les leçons à venir")}</h3>${more.map(({x})=>`<button class="card quest" data-a="lesson" data-v="${x.id}"><b>${x.l.icon}</b>${title(x.id)}</button>`).join("")}`:"");
 }
-function saveField(k,v){const [a,i,f]=k.split(".");if(k==="name")S.name=v;else if(f)S.cv[a][i][f]=v;else S.cv[a]=v;save()}
+function saveField(k,v){const [a,i,f]=k.split(".");if(k==="name"||k==="link")S[k]=v;else if(f)S.cv[a][i][f]=v;else S.cv[a]=v;save()}
 document.addEventListener("input",e=>{
   if(e.target.id==="find")search();
-  if(e.target.dataset.cv)saveField(e.target.dataset.cv,e.target.value); // the app may be closed before the field loses focus
+  if(e.target.dataset.cv){saveField(e.target.dataset.cv,e.target.value);const d=$("#docPrev");if(d)d.innerHTML=docSvg(DOCS[jobOpen]())} // the app may be closed before the field loses focus
+  if(e.target.dataset.zoom){BA.z[e.target.dataset.zoom]=+e.target.value;drawBA()}
+  if(e.target.dataset.note){const s=S.salons.find(x=>x.id===+e.target.dataset.note);if(s){s.note=e.target.value;save()}}
   if(e.target.form?.id==="addSalon")draft[e.target.name]=e.target.value;
   if(e.target.id==="mdrng"){microState().depth=+e.target.value;save();render()}
 });
@@ -210,7 +216,6 @@ document.addEventListener("input",e=>{
 const opened=new Set();
 const fold=(id,title,body,cls="fold")=>`<details class="${cls}" data-fold="${id}" ${opened.has(id)?"open":""}><summary>${title}</summary>${body}</details>`;
 document.addEventListener("toggle",e=>{const k=e.target.dataset?.fold;if(k)e.target.open?opened.add(k):opened.delete(k)},true);
-let sFilter="all";
 // the 10 competencies of the professional standard, in its order; COVERS links each to its lessons
 const SKILLS=[["🤝",["Work with people","Interagir au travail"]],["💬",["Advise clients","Conseiller la clientèle"]],["🧴",["Shampoo & treatments","Shampoing et soins"]],["✂️",["Cut","Couper"]],["💨",["Style","Coiffer"]],["➰",["Change texture","Modifier la texture"]],["🎨",["Change colour","Modifier la couleur"]],["📒",["Admin tasks","Tâches administratives"]],["🧔",["Beard & shave","Barbe et rasage"]],["📊",["Management","Gestion"]]];
 const SKILL_IDS=SKILLS.map((_,i)=>[...new Set(Object.keys(COVERS).filter(k=>k.startsWith((i+1)+".")).flatMap(k=>COVERS[k].split(" ")))]);
@@ -547,7 +552,7 @@ function openExt(u){const b=window.Capacitor?.Plugins?.Browser;if(b)b.open({url:
 async function copy(text){try{await navigator.clipboard.writeText(text);toast(T("Copied!","Copié !"))}catch(e){toast(T("Select the text and copy it","Sélectionne le texte et copie-le"))}}
 const ACT={...JOB_ACT,
   tab:v=>{tab=v;scrollTo(0,0)},
-  tojob:()=>{tab="job";sFilter="all";jobTab="plan";opened.add("s"+S.salons.find(followDue)?.id);scrollTo(0,0)},
+  tojob:v=>{tab="job";jobTab=v||"plan";jobOpen="";sel=S.salons.find(followDue)?.id||sel;scrollTo(0,0)},
   world:v=>{openW=openW||new Set([...document.querySelectorAll(".world[aria-expanded=true]")].map(b=>+b.dataset.v));openW.has(+v)?openW.delete(+v):openW.add(+v)},
   salon:()=>startSalon(3),
   client:()=>startSalon(1),
@@ -567,7 +572,6 @@ const ACT={...JOB_ACT,
   mission:v=>{S.missions[v]=!S.missions[v];if(S.missions[v]){beep("win");confetti(20);touchDay()}save()},
   del:v=>{if(confirm(T("Remove this salon?","Retirer ce salon ?"))){S.salons=S.salons.filter(s=>s.id!==+v);save()}},
   copy:v=>copy($("#"+v).textContent),
-  sfilter:v=>{sFilter=v},
   bfilter:v=>{bFilter=v},
   mtab:v=>{microTab=v;scrollTo(0,0)},
   mset:v=>{const [k,val]=v.split(":");microState()[k]=val;save();beep("tap")},
@@ -600,7 +604,7 @@ document.addEventListener("click",e=>{
   const ext=e.target.closest("[data-ext]");if(ext){e.preventDefault();openExt(ext.href);return}
   const el=e.target.closest("[data-a]");if(!el||el.disabled)return;
   ACT[el.dataset.a](el.dataset.v);
-  if(!run&&!["copy","msg","doc","help","export","dlbk","share","quit","pledge"].includes(el.dataset.a)){
+  if(!run&&!["copy","doc","export","ai","post","dlbk","share","quit","pledge"].includes(el.dataset.a)){
     render();
     if(el.dataset.v!==undefined)document.querySelector(`[data-a="${el.dataset.a}"][data-v="${CSS.escape(el.dataset.v)}"]`)?.focus({preventScroll:true}); // keyboard and TalkBack keep their place
   }
@@ -618,12 +622,15 @@ document.addEventListener("change",e=>{
   }
   const pk=e.target.dataset.plan;if(pk){plan1[pk]=pk==="hair"?e.target.value:+e.target.value;$("#planOut").innerHTML=planResult();return}
   if(e.target.dataset.cv){saveField(e.target.dataset.cv,e.target.value.trim());return}
-  const s=S.salons.find(x=>x.id===+e.target.dataset.sid);
-  if(s){s.status=e.target.value;s.at=Date.now();save();if(s.status==="offer"){confetti();beep("win")}render()}
+  if(e.target.dataset.photo){const f=e.target.files?.[0];if(f)pickPhoto(+e.target.dataset.photo,f);return}
+  const s=S.salons.find(x=>x.id===+e.target.dataset.when);
+  if(s){s.when=e.target.value;save()}
+  // new phone or date: show its buttons, but not in the middle of a tap or while she types in another field
+  if(s||e.target.dataset.note)setTimeout(()=>{if(!run&&!document.activeElement?.matches("input,textarea"))render()},350);
 });
 document.addEventListener("submit",e=>{
   e.preventDefault();const f=e.target.elements;
-  if(e.target.id==="addSalon"){const n=f.n.value.trim();if(!n)return;S.salons.unshift({id:Date.now(),name:n,note:f.c.value.trim(),status:"to_contact",at:0,ok:[]});sFilter="all";draft={n:"",c:""};save()}
+  if(e.target.id==="addSalon"){const n=f.n.value.trim();if(!n)return;S.salons.unshift({id:Date.now(),name:n,note:f.c.value.trim(),status:"to_contact",at:0,ok:[],when:""});sel=S.salons[0].id;lot=false;streetX=0;draft={n:"",c:""};save()}
   else{S.name=f.n.value.trim();S.link=f.l.value.trim();save();toast(T("Saved","Enregistré"))}
   render();
 });
