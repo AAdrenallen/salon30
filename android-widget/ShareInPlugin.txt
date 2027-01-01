@@ -1,0 +1,76 @@
+package ca.lachute.salon30;
+
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.OpenableColumns;
+import android.util.Base64;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+
+// What other apps share to Salon30 (Maps, Instagram, a CV from Files): the page asks for it with take().
+@CapacitorPlugin(name = "ShareIn")
+public class ShareInPlugin extends Plugin {
+    private static final int MAX = 15_000_000;
+    private Intent pending;
+
+    @Override
+    public void load() {
+        Intent i = getActivity().getIntent();
+        // reopening from the recent apps list replays the old share: ignore it
+        if (i != null && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) pending = i;
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent i) {
+        super.handleOnNewIntent(i);
+        if (!Intent.ACTION_SEND.equals(i.getAction())) return;
+        pending = i;
+        notifyListeners("share", new JSObject());
+    }
+
+    @PluginMethod
+    public void take(PluginCall call) {
+        Intent i = pending;
+        pending = null;
+        JSObject out = new JSObject();
+        if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) { call.resolve(out); return; }
+        getActivity().setIntent(new Intent(Intent.ACTION_MAIN));
+        try {
+            Uri uri = i.getParcelableExtra(Intent.EXTRA_STREAM);
+            // only files another app hands over, never a path into this app's own storage
+            if (uri != null && "content".equals(uri.getScheme())) {
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                try (InputStream in = getContext().getContentResolver().openInputStream(uri)) {
+                    byte[] b = new byte[16384];
+                    int n;
+                    while ((n = in.read(b)) > 0) {
+                        buf.write(b, 0, n);
+                        if (buf.size() > MAX) { call.reject("too big"); return; }
+                    }
+                }
+                String name = "cv";
+                try (Cursor c = getContext().getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (c != null && c.moveToFirst() && c.getString(0) != null) name = c.getString(0);
+                }
+                out.put("name", name);
+                out.put("type", i.getType());
+                out.put("data", Base64.encodeToString(buf.toByteArray(), Base64.NO_WRAP));
+            } else {
+                String subject = i.getStringExtra(Intent.EXTRA_SUBJECT), text = i.getStringExtra(Intent.EXTRA_TEXT);
+                String all = (subject == null || (text != null && text.contains(subject)) ? "" : subject + "\n") + (text == null ? "" : text);
+                out.put("text", all.length() > 30000 ? all.substring(0, 30000) : all);
+            }
+            call.resolve(out);
+        } catch (Exception e) {
+            call.reject("unreadable");
+        }
+    }
+}

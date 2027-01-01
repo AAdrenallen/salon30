@@ -150,6 +150,7 @@ function learnView(){
   <div class="card ready ${S.ready?"ok":""}"><strong>${S.ready?"✅ "+T("Cleared to sign up for PAMT","Prête à t’inscrire au PAMT"):"🔒 "+T("PAMT sign-up","Inscription au PAMT")}</strong>${S.ready?"":`<div class="trail">${[[worldDone(0),T("Briefing","Survol")],[S.boss.pamt,T("Exam","Examen")],[S.ready,T("Confirm","Confirmer")]].map(([ok,n])=>`<span class="${ok?"ok":""}">${n}</span>`).join("")}</div>`}${!S.boss.pamt&&waitMs(0)?`<small>⏳ ${T("Next exam in","Prochain examen dans")} ${hm(waitMs(0))}</small>`:""}</div>`;
   const due=S.salons.filter(followDue),up=upcoming();
   if(up)h+=`<button class="card quest" data-a="tojob" data-v="meet"><b>📅</b>${esc(up.name)} · ${whenText(up)}</button>`;
+  const fresh=freshAds();if(fresh.length)h+=`<button class="card quest" data-a="toads"><b>💼</b>${fresh.length} ${T(fresh.length>1?"new job ads":"new job ad",fresh.length>1?"nouvelles offres":"nouvelle offre")} · ${esc(fresh[0].c)}</button>`;
   if(due.length)h+=`<button class="card quest" data-a="tojob"><b>🔁</b>${T("Follow up:","À relancer :")} ${esc(due[0].name)}${due.length>1?` +${due.length-1}`:""}</button>`;
   WORLDS.forEach((w,wi)=>{
     const n=w.lessons.filter(l=>done(l.id)).length;
@@ -180,7 +181,6 @@ function practiceView(){
   <button data-a="numbers"><b>🧮</b>${T("Numbers","Chiffres")}</button>${any?`<button data-a="mix"><b>🎲</b>${T("Random 10","10 au hasard")}</button>`:""}${due?`<button data-a="review"><b>🧠</b>${T("Review","Révision")} (${due})</button>`:""}${n?`<button data-a="weak"><b>🩹</b>${T("My mistakes","Mes erreurs")} (${n})</button>`:""}</div>`;
 }
 /* Handbook: pre-indexed accent-insensitive instant search across learned PAMT + Microneedling cards. */
-const plain=s=>s.normalize("NFD").replace(/[\u0300-\u036f’']/g,"").toLowerCase();
 const SEARCH_INDEX=ALL.map(x=>({x,hay:[plain([x.l.t[0],...x.l.cards.flatMap(c=>[c.h[0],...c.b.map(b=>b[0])])].join(" ")),plain([x.l.t[1],...x.l.cards.flatMap(c=>[c.h[1],...c.b.map(b=>b[1])])].join(" "))],cards:x.l.cards.map(c=>({c,hay:[plain([x.l.t[0],c.h[0],...c.b.map(b=>b[0])].join(" ")),plain([x.l.t[1],c.h[1],...c.b.map(b=>b[1])].join(" "))]}))}));
 let bFilter="all";
 function bookView(){
@@ -244,6 +244,7 @@ function meView(){
     missions.length?missions.map(x=>`<button class="card quest ${S.missions[x.id]?"ok":""}" data-a="mission" data-v="${x.id}" aria-pressed="${!!S.missions[x.id]}"><b>${S.missions[x.id]?"✅":x.l.icon}</b>${t(x.l.mission)}</button>`).join(""):`<p class="muted">${T("Finish a lesson to unlock one.","Termine une leçon pour en débloquer.")}</p>`)}
   ${fold("profile",T("Profile","Profil"),`<form id="profile" class="card"><input name="n" maxlength="60" value="${esc(S.name)}" placeholder="${T("First name","Prénom")}" aria-label="${T("First name","Prénom")}"><input name="l" maxlength="220" value="${esc(S.link)}" placeholder="${T("Portfolio link","Lien portfolio")}" aria-label="${T("Portfolio link","Lien portfolio")}"><button class="btn small">${T("Save","Enregistrer")}</button></form>`)}
   <h3>${T("Settings","Réglages")}</h3><div class="set"><button class="btn ghost small" data-a="lang">💬 ${S.lang==="fr"?"English":"Français"}</button><button class="btn ghost small" data-a="sound" aria-pressed="${S.sound}">${S.sound?"🔊":"🔇"} ${T("Sound","Son")}</button></div>
+  ${fold("ai","🤖 "+T("AI helper","Aide IA"),aiCard())}
   ${fold("backup",T("Backup","Sauvegarde"),`<div class="card"><p class="muted" style="margin:0 0 8px">💾 ${T("Local storage","Stockage local")} : ${kb} KB</p><textarea id="bk" rows="3" aria-label="${T("Backup","Sauvegarde")}" placeholder="${T("Paste a backup here to restore","Colle une sauvegarde ici")}"></textarea><div class="row-gap"><button class="btn small" data-a="export">${T("Copy","Copier")}</button><button class="btn small ghost" data-a="dlbk">↓ .json</button><label class="btn small ghost" style="cursor:pointer">↑ .json<input id="bkfile" type="file" accept=".json,application/json" hidden></label><button class="btn small ghost" data-a="import">${T("Restore","Restaurer")}</button><button class="btn small ghost" data-a="share">${T("Share summary","Partager résumé")}</button></div></div>`)}`;
 }
 
@@ -553,6 +554,7 @@ async function copy(text){try{await navigator.clipboard.writeText(text);toast(T(
 const ACT={...JOB_ACT,
   tab:v=>{tab=v;scrollTo(0,0)},
   tojob:v=>{tab="job";jobTab=v||"plan";jobOpen="";sel=S.salons.find(followDue)?.id||sel;scrollTo(0,0)},
+  toads:()=>{tab="job";jobTab="find";jobOpen="";JOB_ACT.fkind("ads")},
   world:v=>{openW=openW||new Set([...document.querySelectorAll(".world[aria-expanded=true]")].map(b=>+b.dataset.v));openW.has(+v)?openW.delete(+v):openW.add(+v)},
   salon:()=>startSalon(3),
   client:()=>startSalon(1),
@@ -604,7 +606,7 @@ document.addEventListener("click",e=>{
   const ext=e.target.closest("[data-ext]");if(ext){e.preventDefault();openExt(ext.href);return}
   const el=e.target.closest("[data-a]");if(!el||el.disabled)return;
   ACT[el.dataset.a](el.dataset.v);
-  if(!run&&!["copy","doc","export","ai","post","dlbk","share","quit","pledge"].includes(el.dataset.a)){
+  if(!run&&!["copy","doc","export","ai","post","dlbk","share","quit","pledge","cvpaste"].includes(el.dataset.a)){
     render();
     if(el.dataset.v!==undefined)document.querySelector(`[data-a="${el.dataset.a}"][data-v="${CSS.escape(el.dataset.v)}"]`)?.focus({preventScroll:true}); // keyboard and TalkBack keep their place
   }
@@ -650,6 +652,8 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!run&&tab
 render();
 syncWidget();
 if(!S.hi)start("hello",[{hello:true}]);
+loadAds();checkShare();
+window.Capacitor?.Plugins?.ShareIn?.addListener?.("share",checkShare);
 // A new version installs in the background, then shows at the next quiet moment, never in the middle of a lesson.
 let stale=false;
 if("serviceWorker" in navigator&&!window.Capacitor&&location.protocol!=="file:"){

@@ -13,7 +13,7 @@ const QUESTS=[
 ["✅",["Check the offer: employee, qualified mentor, 21 h, in writing","Vérifier l’offre : salariée, compagne admissible, 21 h, par écrit"]],
 ["🎉",["Sign the PAMT agreement","Signer l’entente PAMT"]]];
 // where the app helps with each step: tab, page inside it
-const QUEST_HELP=[["kit","folio"],["kit","folio"],["kit","folio"],["kit","cv"],["papers","links"],["kit","msg"],["plan",""],["kit","letter"],["meet",""],["plan",""],["plan",""],["papers","pamt"]];
+const QUEST_HELP=[["kit","folio"],["kit","folio"],["kit","folio"],["kit","cv"],["papers","links"],["kit","msg"],["find",""],["kit","letter"],["meet",""],["plan",""],["plan",""],["papers","pamt"]];
 const NEEDS_READY=[5,10,11]; // call about PAMT, check the offer, sign
 
 /* ---------- salons ---------- */
@@ -40,7 +40,7 @@ const reach=s=>{const mail=(s.note.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/)||[])[0]
 const town=()=>S.cv.town||"Lachute";
 const mapsUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 // the message that fits where things stand with this salon
-const nextMsg=s=>followDue(s)?2:{to_contact:0,visited:4,trial:4,offer:5}[s.status];
+const nextMsg=s=>followDue(s)?2:{to_contact:/#\d{6,}/.test(s.note)?9:0,visited:4,trial:4,offer:5}[s.status];
 const whenText=s=>new Date(s.when).toLocaleString(S.lang==="fr"?"fr-CA":"en-CA",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false});
 const calUrl=s=>{const z=d=>`${dayKey(d).replace(/-/g,"")}T${pad(d.getHours())}${pad(d.getMinutes())}00`,a=new Date(s.when),b=new Date(+a+HOUR);return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent((s.status==="trial"?"Essai : ":"Rencontre : ")+s.name)+`&dates=${z(a)}/${z(b)}&ctz=America/Toronto&location=`+encodeURIComponent(s.name+", "+town())+"&details="+encodeURIComponent("CV, page PAMT, portfolio, peigne, pinces, deux questions.")};
 const upcoming=()=>S.salons.filter(s=>s.when&&new Date(s.when)>Date.now()-HOUR&&new Date(s.when)-Date.now()<3*24*HOUR).sort((a,b)=>a.when<b.when?-1:1)[0];
@@ -51,7 +51,7 @@ function salonCard(s){
   return `<section class="card salon-card" aria-label="${esc(s.name)}"><div class="row-sb"><h2>${esc(s.name)}</h2><button class="x" data-a="del" data-v="${s.id}" aria-label="${T("Remove","Retirer")}">✕</button></div>
   <div class="stepper">${STATUSES.map(k=>`<button data-a="sst" data-v="${s.id}:${k}" class="${k===s.status?"on":STATUSES.indexOf(k)<STATUSES.indexOf(s.status)?"past":""}" aria-pressed="${k===s.status}"><b>${ST_ICON[k]}</b>${sts[k]}</button>`).join("")}</div>
   ${m===undefined?"":`<p class="grp-lbl">${due?"⏰ "+T("Time to follow up","C’est le temps de relancer"):t(SCRIPTS[m][0])}</p><p class="say" lang="fr" id="m${s.id}">${esc(say(m,s.name))}</p><div class="acts">${c.ph?via("sms","💬",T("Text","Texto")):""}${c.mail?via("mail","✉️",T("Email","Courriel")):""}${c.ig?via("ig","📸","Instagram"):""}${via("copy","📋",T("Copy","Copier"))}</div>`}
-  <div class="acts quick">${c.ph?`<a href="tel:${c.ph}"><b>📞</b>${T("Call","Appeler")}</a>`:""}<a href="${mapsUrl(s.name+" "+town())}" data-ext><b>🧭</b>${T("Directions","Itinéraire")}</a>${s.when?`<a href="${esc(calUrl(s))}" data-ext><b>📅</b>${T("Calendar","Agenda")}</a>`:""}</div>
+  <div class="acts quick">${c.ph?`<a href="tel:${c.ph}"><b>📞</b>${T("Call","Appeler")}</a>`:""}<a href="${mapsUrl(s.name+" "+((s.note.match(/📍\s*([^📍]+)$/)||[])[1]||town()))}" data-ext><b>🧭</b>${T("Directions","Itinéraire")}</a>${s.when?`<a href="${esc(calUrl(s))}" data-ext><b>📅</b>${T("Calendar","Agenda")}</a>`:""}${(s.note.match(/#(\d{6,})/)||[])[1]?`<a href="${AD_PAGE+s.note.match(/#(\d{6,})/)[1]}" data-ext><b>💼</b>${T("Ad","Offre")}</a>`:""}</div>
   <div class="plan"><label class="fld">${T("Meeting or trial","Rencontre ou essai")}<input type="datetime-local" data-when="${s.id}" value="${s.when}"></label><label class="fld">${T("Phone, email, @instagram, note","Téléphone, courriel, @instagram, note")}<input data-note="${s.id}" maxlength="180" value="${esc(s.note)}"></label></div>
   ${fold("saw"+s.id,`👀 ${T("What you saw","Ce que tu as vu")} ${SIGNS.filter(x=>s.ok.includes(x[0])).length}/${SIGNS.length}`,chips(SIGNS))}
   ${fold("deal"+s.id,`🕵️ ${T("Check the offer","Vérifier l’offre")} ${MUSTS.length-miss.length}/${MUSTS.length}`,chips(MUSTS)+(miss.length?late?`<div class="verdict warn"><strong>${T("Don’t say yes yet. Ask:","Ne dis pas oui tout de suite. Demande :")}</strong><p id="ask${s.id}">${miss.map(m=>m[2]).join("<br>")}</p><button class="btn small" data-a="copy" data-v="ask${s.id}">📋 ${T("Copy","Copier")}</button></div>`:"":`<div class="verdict ok"><strong>${T("Everything PAMT needs is there.","Tout ce que le PAMT exige est là.")}</strong></div>`))}</section>`;
@@ -67,8 +67,10 @@ const SCRIPTS=[
 [["✍️ Get the offer in writing","✍️ Obtenir l’offre par écrit"],"Merci beaucoup pour votre offre ! Avant de commencer, pourriez-vous me confirmer par courriel : la date de début, le salaire horaire, les heures par semaine, les pourboires, qui me formera, et la demande de PAMT ? Merci, {name}"],
 [["👋 Saying no","👋 Refuser"],"Bonjour, merci pour votre offre et votre confiance. Après réflexion, je cherche un poste salarié admissible au PAMT, alors je dois refuser. Au plaisir de se recroiser ! {name}"],
 [["📞 Services Québec","📞 Services Québec"],"Bonjour, je veux devenir apprentie au PAMT « coiffeuse ou coiffeur ». Connaissez-vous des salons participants près de chez moi ? Et quand un salon accepte de m’embaucher, qui doit-il appeler, et que doit-il préparer ?"],
-[["📗 Asking for a sign-off","📗 Demander une signature"],"J’ai pratiqué cette compétence plusieurs fois et je me sens prête. Quand pourriez-vous m’évaluer sur une vraie cliente, avec les critères du carnet ? J’aimerais savoir ce qu’il me manque."]];
-const say=(i,salon)=>SCRIPTS[i][1].replace("{name}",S.name||"[prénom]").replace("{link}",S.link||"[lien]").replace("{salon}",salon||"[salon]");
+[["📗 Asking for a sign-off","📗 Demander une signature"],"J’ai pratiqué cette compétence plusieurs fois et je me sens prête. Quand pourriez-vous m’évaluer sur une vraie cliente, avec les critères du carnet ? J’aimerais savoir ce qu’il me manque."],
+[["📣 Answering an ad","📣 Répondre à une offre"],"Bonjour ! J’ai vu votre offre d’emploi en coiffure. Je m’appelle {name}, j’apprends le métier et je cherche à devenir apprentie (PAMT). Voici mon travail : {link}. Le poste est-il ouvert à une débutante motivée ? Merci !"]];
+// no portfolio yet: the sentence about it goes
+const say=(i,salon)=>(S.link?SCRIPTS[i][1]:SCRIPTS[i][1].replace(/[^.!?]*\{link\}[^.!?]*[.!?]/,"")).replace("{name}",S.name||"[prénom]").replace("{link}",S.link||"[lien]").replace("{salon}",salon||"[salon]");
 
 /* ---------- CV ---------- */
 const CAN=[
@@ -80,7 +82,7 @@ const SOFT=[
 ["serv",["Customer service","Service à la clientèle"],"Service à la clientèle"],["cash",["Cash & cards","Caisse"],"Caisse et paiements"],["book",["Phone & bookings","Téléphone et rendez-vous"],"Téléphone et prise de rendez-vous"],["sell",["Sales","Vente"],"Vente et conseil"],
 ["tidy",["Cleaning","Entretien"],"Entretien et propreté des lieux"],["team",["Teamwork","Travail d’équipe"],"Travail d’équipe"],["rush",["Calm in a rush","Calme sous pression"],"Calme pendant les périodes occupées"],["kids",["Caring for people","Soin des personnes"],"Patience et écoute auprès de tous les âges"]];
 const CV_FIELDS=[["phone",["Phone","Téléphone"],30,"tel"],["mail",["Email","Courriel"],80,"email"],["town",["Town","Ville"],60],["langs",["Languages (in French)","Langues parlées"],80],["avail",["Availability (in French)","Disponibilités"],120],["edu",["Education (in French)","Études"],160]];
-const JOB_FIELDS=[["t",["Job title (in French)","Poste"],80],["p",["Where","Où"],80],["d",["Years","Années"],30],["w",["One thing you did well (in French)","Une chose que tu faisais bien"],160]];
+const JOB_FIELDS=[["t",["Job title (in French)","Poste"],80],["p",["Where","Où"],80],["d",["Years","Années"],30],["w",["What you did well (in French). Split with ;","Ce que tu faisais bien. Sépare avec ;"],300]];
 const cleanCv=p=>{
   const o=p&&typeof p==="object"?p:{},str=(v,n)=>typeof v==="string"?v.slice(0,n):"",pick=(v,l)=>l.map(x=>x[0]).filter(k=>Array.isArray(v)&&v.includes(k)),r={};
   for(const [k,,n] of CV_FIELDS)r[k]=str(o[k],n);
@@ -98,7 +100,7 @@ const DOCS={
     return{title:S.name||"Prénom Nom",sub:"Apprentie coiffeuse",contact:[c.phone,c.mail,c.town].filter(Boolean).join("   •   "),qr:S.link,
       side:[...(can.length?[["h2","Coiffure"],...can.map(x=>["li",x])]:[]),...(soft.length?[["h2","Forces"],...soft.map(x=>["li",x])]:[]),...(c.langs?[["h2","Langues"],["p",c.langs]]:[]),...(c.avail?[["h2","Disponibilités"],["p",c.avail]]:[])],
       body:[["h2","Objectif"],["p","Poste d’assistante ou d’apprentie en coiffure, avec inscription au Programme d’apprentissage en milieu de travail (PAMT)."],
-      ...(jobs.length?[["h2","Expérience"],...jobs.flatMap(j=>[["b",[j.t,j.p].filter(Boolean).join(", ")],...(j.d?[["sub",j.d]]:[]),...(j.w?[["li",j.w]]:[]),["gap"]])]:[]),
+      ...(jobs.length?[["h2","Expérience"],...jobs.flatMap(j=>[["b",[j.t,j.p].filter(Boolean).join(", ")],...(j.d?[["sub",j.d]]:[]),...j.w.split(/\s*;\s*/).filter(Boolean).map(x=>["li",x]),["gap"]])]:[]),
       ["h2","Formation"],...(c.edu?[["p",c.edu]]:[]),["p","Autoformation en coiffure : hygiène, sécurité chimique, coupe, couleur et normes du travail (en cours)."]]};
   },
   letter(){
@@ -392,10 +394,9 @@ function planView(){
   if(!S.salons.some(s=>s.id===sel))sel=(S.salons.find(followDue)||S.salons[0])?.id||0;
   const n=QUESTS.filter((_,i)=>S.quests[i]).length,cur=S.salons.find(s=>s.id===sel);
   const quest=k=>{const [i,q]=QUESTS[k],lock=!S.ready&&NEEDS_READY.includes(k);return `<div class="qrow"><button class="card quest ${S.quests[k]?"ok":""}" data-a="quest" data-v="${k}" aria-pressed="${!!S.quests[k]}" ${lock?"disabled":""}><b>${lock?"🔒":S.quests[k]?"✅":i}</b>${t(q)}</button><button class="pill" data-a="help" data-v="${k}" aria-label="${T("Help with this","Aide pour ceci")} : ${t(q)}">→</button></div>`};
-  const next=QUESTS.findIndex((_,k)=>!S.quests[k]),q=encodeURIComponent;
-  const find=[["🗺️","Google Maps",mapsUrl("salon de coiffure "+town())],["💼","Indeed",`https://emplois.ca.indeed.com/emplois?q=${q("assistante coiffure")}&l=${q(town()+", QC")}`],["🏢","Guichet-Emplois",`https://www.guichetemplois.gc.ca/jobsearch/rechercheemplois?searchstring=coiffeur&locationstring=${q(town()+", QC")}`]];
+  const next=QUESTS.findIndex((_,k)=>!S.quests[k]);
   return `${street()}
-  ${lot||!S.salons.length?`<form id="addSalon" class="card"><input name="n" value="${esc(draft.n)}" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" value="${esc(draft.c)}" maxlength="180" placeholder="${T("Phone, email or @instagram","Téléphone, courriel ou @instagram")}" aria-label="${T("Phone, email or @instagram","Téléphone, courriel ou @instagram")}"><button class="btn small">+ ${T("Put it on my street","L’ajouter à ma rue")}</button><div class="acts quick">${find.map(([i,n,u])=>`<a href="${u}" data-ext><b>${i}</b>${n}</a>`).join("")}</div></form>`:""}
+  ${lot||!S.salons.length?`<form id="addSalon" class="card"><input name="n" value="${esc(draft.n)}" required maxlength="120" placeholder="${T("Salon name","Nom du salon")}" aria-label="${T("Salon name","Nom du salon")}"><input name="c" value="${esc(draft.c)}" maxlength="180" placeholder="${T("Phone, email or @instagram","Téléphone, courriel ou @instagram")}" aria-label="${T("Phone, email or @instagram","Téléphone, courriel ou @instagram")}"><button class="btn small">+ ${T("Put it on my street","L’ajouter à ma rue")}</button><button type="button" class="btn wide find-btn" data-a="jtab" data-v="find">🔎 ${T("Find salons near me","Trouver des salons près de moi")}</button></form>`:""}
   ${cur?salonCard(cur):""}
   <div class="row-sb"><h3>${T("Next step","Prochaine étape")}</h3><em>${n}/${QUESTS.length}</em></div><div class="dots" aria-hidden="true">${QUESTS.map((_,k)=>`<i class="${S.quests[k]?"ok":k===next?"now":""}"></i>`).join("")}</div>
   ${next<0?`<div class="card ready ok"><strong>🎉 ${T("All done. Go be brilliant.","Tout est fait. Va briller.")}</strong></div>`:quest(next)}
@@ -408,14 +409,15 @@ function kitView(){
   if(!jobOpen)return `<button class="studio" data-a="open" data-v="folio"><span class="strip">${[1,0,4,2].map(k=>SHOT_ART(k)).join("")}</span><b>📸 ${T("Photo studio","Studio photo")}</b><small>${T("Before/after for Instagram","Avant/après pour Instagram")} · ${SHOTS.filter((_,i)=>S.ticks["shot"+i]).length}/${SHOTS.length}</small></button>
   <div class="gallery">${KIT().map(([k,n])=>`<button data-a="open" data-v="${k}">${docSvg(DOCS[k]())}<b>${n}</b></button>`).join("")}<button data-a="open" data-v="msg"><span class="paper msgs">${[0,1,2].map(k=>`<i class="${k%2?"me":""}"></i>`).join("")}${mascot("happy",64,true)}</span><b>${T("Ready messages","Messages prêts")}</b></button></div>`;
   if(jobOpen==="folio")return folioView();
+  if(jobOpen==="cvread")return cvReadView();
   if(jobOpen==="msg")return back(T("What to write and say","Quoi écrire et dire"))+SCRIPTS.map(([h],i)=>fold("sc"+i,t(h),`<p id="sc${i}" class="say" lang="fr">${esc(say(i))}</p><button class="btn small" data-a="copy" data-v="sc${i}">📋 ${T("Copy","Copier")}</button>${i===7?` <a class="btn small ghost" href="tel:4505628533">📞 Lachute 450 562-8533</a>`:""}`,"card")).join("");
   const form=jobOpen==="cv"?`<div class="card">${field("name",["First and last name","Prénom et nom"],60,"text",S.name)}<div class="plan">${CV_FIELDS.slice(0,3).map(([k,n,m,ty])=>field(k,n,m,ty,c[k])).join("")}${field("link",["Instagram or portfolio","Instagram ou portfolio"],220,"text",S.link)}</div>
     <p class="grp-lbl">${T("Only what you’ve really done","Seulement ce que tu as vraiment fait")}</p><div class="chips">${CAN.map(([k,n])=>pick("cvpick","can:"+k,t(n),c.can.includes(k))).join("")}</div>
     <p class="grp-lbl">${T("From any job or from life","De tes emplois ou de la vie")}</p><div class="chips">${SOFT.map(([k,n])=>pick("cvpick","soft:"+k,t(n),c.soft.includes(k))).join("")}</div>
-    ${c.jobs.map((j,i)=>fold("job"+i,`${T("Job","Emploi")} ${i+1}${j.t?" · "+esc(j.t):""}`,JOB_FIELDS.map(([k,n,m])=>field(`jobs.${i}.${k}`,n,m,"text",j[k])).join(""))).join("")}
+    ${c.jobs.map((j,i)=>fold("job"+i,`${T("Job","Emploi")} ${i+1}${j.t?" · "+esc(j.t):""}`,JOB_FIELDS.map(([k,n,m])=>field(`jobs.${i}.${k}`,n,m,"text",j[k])).join("")+dutyChips(i))).join("")}
     ${CV_FIELDS.slice(3).map(([k,n,m,ty])=>field(k,n,m,ty,c[k])).join("")}</div>`
     :jobOpen==="letter"?`<div class="card">${field("salon",["Salon name","Nom du salon"],120,"text",c.salon)}${field("why",["What you like about it (in French)","Ce que tu aimes chez eux"],300,"text",c.why)}<p class="muted">${T("The rest comes from your CV.","Le reste vient de ton CV.")}</p></div>`:"";
-  return `${back(name)}<div id="docPrev" class="preview">${docSvg(DOCS[jobOpen]())}</div>${docBtns(jobOpen)}${form}`;
+  return `${back(name)}${jobOpen==="cv"?`<div class="acts top"><label class="btn small">📂 ${T("Open my CV","Ouvrir mon CV")}<input class="sr" type="file" data-cvfile accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"></label><button class="btn small ghost" data-a="open" data-v="cvread">📋 ${T("Paste it","Coller")}</button></div>`:""}<div id="docPrev" class="preview">${docSvg(DOCS[jobOpen]())}</div>${docBtns(jobOpen)}${jobOpen==="cv"?cvHelp():jobOpen==="letter"?`<div class="card helper">${helpBtns()}</div>`:""}${form}`;
 }
 function folioView(){
   const both=BA.img[0]&&BA.img[1];
@@ -432,9 +434,10 @@ function folioView(){
 }
 const aiPrompt=()=>`Joue le rôle d’une propriétaire de salon de coiffure au Québec qui me fait passer une entrevue pour un poste d’assistante et d’apprentie (PAMT). Mon expérience : ${listFr([...picked(S.cv.can,CAN),...picked(S.cv.soft,SOFT)].map(low))||"débutante"}. Pose une seule question à la fois, en français québécois, et attends ma réponse. Après chaque réponse, dis-moi en deux phrases ce qui était bon et comment l’améliorer. Glisse une question difficile et une question interdite par la Charte pour voir comment je réagis. Après huit questions, donne-moi mes trois priorités.`;
 function meetView(){
+  if(jobOpen==="coach")return coachView();
   const w=WEAR[vibe],v=VISITS.find(x=>x[0]===visit),can=picked(S.cv.can,CAN).slice(0,2).map(low),soft=picked(S.cv.soft,SOFT).slice(0,2).map(low),up=upcoming();
   return `<div class="scene-card">${deskArt()}<div>${up?`<strong>📅 ${esc(up.name)} · ${whenText(up)}</strong>`:""}<button class="btn wide" data-a="interview">🎤 ${T("Practise an interview","Pratiquer une entrevue")}</button></div></div>
-  <button class="link" data-a="ai">${T("Talk it out with an AI app: copy my prompt","En parler avec une IA : copier ma consigne")}</button>
+  <button class="card quest" data-a="open" data-v="coach"><b>🤖</b>${T("Real talk: an AI plays the owner","En vrai : une IA joue la patronne")}</button>
   <h3>${T("What to wear","Quoi porter")}</h3><div class="card look" id="look"><div class="chips">${VIBES.map(([k,i,n])=>pick("vibe",k,i+" "+t(n),vibe===k)).join("")}</div><div class="chips">${VISITS.map(([k,n])=>pick("visit",k,t(n),visit===k)).join("")}</div>
   <div class="fitting">${outfitArt(vibe,visit)}<div>${[["👗",visit==="trial"?VISITS[2][2]:w[0]],["💇",visit==="trial"?["Tied back, off your face.","Attachés, dégagés du visage."]:w[1]],["👜",visit==="trial"?["Comb, clips, notebook, water, snack.","Peigne, pinces, carnet, eau, collation."]:v[2]]].map(([i,x])=>`<p><b>${i}</b>${t(x)}</p>`).join("")}</div></div></div>
   <h3>${T("Before you leave home","Avant de partir")} ${leaving.size}/${LEAVE.length}</h3><div class="chips">${LEAVE.map((n,i)=>tick(String(i),n,"leave")).join("")}</div>
@@ -451,10 +454,10 @@ function papersView(){
 }
 const WAGE_UNTIL=Date.UTC(2027,4,1,4); // the rate in the lessons changes each May 1
 function jobView(){
-  const tabs=[["plan","📍",T("My street","Ma rue")],["kit","💼",T("My kit","Ma trousse")],["meet","🤝",T("Meet","Rencontre")],["papers","🧾",T("Papers","Papiers")]];
+  const tabs=[["find","🔎",T("Find","Trouver")],["plan","📍",T("Street","Ma rue")],["kit","💼",T("Kit","Trousse")],["meet","🤝",T("Meet","Rencontre")],["papers","🧾",T("Papers","Papiers")]];
   return `<div class="subtabs">${tabs.map(([k,i,n])=>`<button data-a="jtab" data-v="${k}" class="${jobTab===k?"on":""}" aria-pressed="${jobTab===k}">${i}${n}</button>`).join("")}</div>
   ${Date.now()>WAGE_UNTIL?`<a class="card link" href="https://www.cnesst.gouv.qc.ca/fr/conditions-travail/salaire-paye/salaire/salaire-minimum" data-ext>💵 ${T("Minimum wage goes up each May 1. Check today’s rate ↗","Le salaire minimum change chaque 1er mai. Vérifie le taux actuel ↗")}</a>`:""}
-  ${{plan:planView,kit:kitView,meet:meetView,papers:papersView}[jobTab]()}`;
+  ${{find:findView,plan:planView,kit:kitView,meet:meetView,papers:papersView}[jobTab]()}`;
 }
 let streetX=0; // where she had scrolled on the street
 const beforeJob=()=>{const e=$("#street .lane");if(e)streetX=e.scrollLeft};

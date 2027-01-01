@@ -3,6 +3,8 @@ on:
   push:
     branches: [ main, master ]
   workflow_dispatch:
+  schedule:
+    - cron: "23 10,20 * * *" # job ads, twice a day
 permissions:
   contents: write
   pages: write
@@ -15,6 +17,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Read the job ads
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          LIVE_URL: https://aadrenallen.github.io/salon30/live/jobs.json
+        run: node tools/jobs.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -23,7 +31,7 @@ jobs:
         uses: actions/deploy-pages@v4
   build-apk:
     # web preview only: side branches, or a main commit tagged [preview only]
-    if: github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[preview only]')
+    if: github.event_name != 'schedule' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[preview only]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -63,6 +71,7 @@ jobs:
           fi
           mkdir -p android/app/src/main/java/ca/lachute/salon30 android/app/src/main/res/layout android/app/src/main/res/drawable android/app/src/main/res/xml
           cp android-widget/Salon30StreakWidget.txt android/app/src/main/java/ca/lachute/salon30/Salon30StreakWidget.java
+          for c in MainActivity ShareInPlugin; do cp android-widget/$c.txt android/app/src/main/java/ca/lachute/salon30/$c.java; done
           cat << 'EOF' > android/app/src/main/res/drawable/widget_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -87,8 +96,11 @@ jobs:
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
           r = '<receiver android:name=".Salon30StreakWidget" android:exported="true" android:label="Salon30 Streak"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/salon30_widget_info" /></receiver>'
+          types = ["text/plain", "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
+          share = '<intent-filter android:label="Salon30"><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />' + "".join(f'<data android:mimeType="{t}" />' for t in types) + "</intent-filter>"
           if "Salon30StreakWidget" not in s:
-              open(p, "w").write(s.replace("</application>", r + "\n</application>"))
+              assert s.count("</activity>") == 1
+              open(p, "w").write(s.replace("</activity>", share + "\n</activity>").replace("</application>", r + "\n</application>"))
           PY
       - name: Build Debug APK
         run: |
