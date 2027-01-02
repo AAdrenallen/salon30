@@ -2,7 +2,7 @@
 
 Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. English / French, works offline.
 
-- **Learn:** 68 lessons in 6 worlds starting with a PAMT briefing, mini-games, 12 hands-on labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
+- **Learn:** 68 lessons in 6 worlds starting with a PAMT briefing, mini-games, 17 hands-on labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
 - **Today:** the home card lines up review, the next lesson or exam, and one client, behind one button.
 - **Salon** (`www/salon.js`, drawings in `www/scenes.js`): the appointment book shows the next three clients; each arrives, she checks skin, strand and history, then starts, tests first, refuses or refers, does the hands-on part and lives with the result. Every risk comes from a lesson. The money is play money and buys decor.
 - **Handbook** (magnifier): searches the key points of finished lessons.

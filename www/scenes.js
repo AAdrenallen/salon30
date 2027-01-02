@@ -24,6 +24,7 @@ function scalpShot(key,skin,hair){
     bald:()=>`<path d="M68 50q22-14 48-6" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".4"/>`,
     sore:()=>`<ellipse cx="74" cy="65" rx="38" ry="15" fill="${red}" opacity=".5"/><ellipse cx="142" cy="66" rx="24" ry="13" fill="${red}" opacity=".5"/>${[[46,70,58,-9],[52,77,46,-7],[126,70,34,-8]].map(([x,y,w,h])=>`<path d="M${x} ${y}q${w/2} ${h-7} ${w} ${h}q-${w/2} 5 -${w} ${-h}Z" fill="#b3122c" stroke="#ff8e96" stroke-width="1.800"/><path d="M${x+w*.3} ${y+h*.55}l${w*.25}-2" stroke="#fff" stroke-width="1.800" stroke-linecap="round" opacity=".8"/>`).join("")}`,
     ring:()=>`<ellipse cx="100" cy="64" rx="39" ry="28" fill="none" stroke="${red}" stroke-width="8" opacity=".85"/><ellipse cx="100" cy="64" rx="31" ry="21" fill="${tone(skin,70,"#fff")}" opacity=".55"/>${[[78,58,1],[98,50,1.1],[120,60,1],[108,74,1.2],[84,74,.9],[132,70,.8],[70,66,.8]].map(([x,y,r],n)=>flake(x,y,r,n*40)).join("")}<g stroke="${tone(hair,80,"#000")}" stroke-width="2.600" stroke-linecap="round">${[[86,66],[93,58],[104,62],[114,68],[98,72],[122,72],[110,54],[80,66]].map(([x,y],n)=>`<path d="M${x} ${y}l${n%2?2:-2}-5"/>`).join("")}</g>`,
+    traction:()=>`<path d="M0 50Q100 44 200 50V92Q100 100 0 92Z" fill="url(#${i[0]}s)"/><g stroke="${tone(hair,70,"#fff")}" stroke-width="1.600" stroke-linecap="round" opacity=".85">${[...Array(22)].map((_,n)=>{const x=8+n*8.600,y=60+rnd(n,6)*28;return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q2-5 ${(rnd(n,7)*6-3).toFixed(1)}-9"/>`}).join("")}</g><g stroke="#ffd257" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".9"><path d="M60 78V60M55 65l5-5 5 5M100 78V60M95 65l5-5 5 5M140 78V60M135 65l5-5 5 5"/></g>`,
     flakes:()=>[[24,62,1],[48,70,1.3],[72,57,.9],[96,68,1.2],[122,60,1],[150,70,1.3],[176,60,.9],[60,34,1],[134,30,1.1],[104,104,1],[40,100,.9],[162,98,1]].map(([x,y,r],n)=>flake(x,y,r,n*53)).join("")+`<g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M118 88l7 8M110 90l4 8"/></g>`,
     plaques:()=>`<path d="M34 66q4-22 36-22 20-8 44 2 38-2 42 20-2 20-36 20-24 8-46 0-36 2-40-20Z" fill="${red}" opacity=".85"/>${[0,1,2].map(n=>`<path transform="translate(${n*6-4} ${n*2-2})" d="M${46+n*6} ${64-n*3}q8-15 30-13 20-6 36 2 20 2 ${24-n*8} 14-8 11-28 9-24 6-38-2-20-1-24-10Z" fill="url(#${i[0]}p)" stroke="#9c98ad" stroke-width="1" opacity=".${92-n*6}"/>`).join("")}<path d="M66 62l12-6M92 70l14-4M116 60l12 3" stroke="#9c98ad" stroke-width="1.800" stroke-linecap="round"/>`,
     lice:()=>{const h=[[34,92,-8,-96],[70,88,6,-98],[106,90,-5,-98],[142,88,9,-96],[170,90,-4,-96]];return `<g fill="none" stroke="${tone(hair,55,"#ffd9b0")}" stroke-width="4.200" stroke-linecap="round">${h.map(([x,y,a,b])=>`<path d="M${x} ${y-14}q${a*.2} ${b/2} ${a} ${b}"/>`).join("")}</g>${[[33,60,-4],[30,42,-6],[71,64,4],[73,46,6],[105,58,-3],[143,62,6],[146,42,8],[169,56,-3]].map(([x,y,r])=>`<g transform="translate(${x+4.500} ${y}) rotate(${r})"><ellipse rx="4.600" ry="8.200" fill="url(#${i[0]}n)" stroke="#a8946a" stroke-width="1"/><path d="M-5 5q3 6 8 3" stroke="#cfc3a2" stroke-width="2" fill="none"/><ellipse cx="-1.200" cy="-3" rx="1.300" ry="2.600" fill="#fff"/></g>`).join("")}<circle cx="74" cy="56" r="21" fill="none" stroke="#ffd257" stroke-width="2.500" stroke-dasharray="5 4"/>`},
@@ -52,18 +53,18 @@ function strandShot(key,skin,hair){
 }
 // her history read along one hair: the root is recent, the tip is old
 const PAST={ // colour of the treated part, where it starts (0 root, 1 tip), what she used
-  mystery:["#7d2b4e",.3,"📦"],henna:["#b04a1e",.35,"🌿"],lye:["#8d78c9",.4,"🧪"],grown:[null,1,"✂️"],pink:[null,1,"✂️"],
-  roots:["#5b3320",.16,"🎨"],toner:["#e9963e",.16,"🌟"],rescue:["#3b1f14",.2,"📦"],ok:[null,1,""]};
+  mystery:["#7d2b4e",.3,"📦"],henna:["#b04a1e",.35,"🌿"],lye:["#8d78c9",.4,"🧪"],allergy:[null,1,"🚨"],dark:["#33271f",.12,"🧴"],thio:["#8a6a4a",.3,"➰"],fume:[null,1,"🧴"],grown:[null,1,"✂️"],pink:[null,1,"✂️"],
+  roots:["#5b3320",.16,"🎨"],toner:["#e9963e",.16,"🌟"],rescue:["#3b1f14",.2,"📦"],refill:["#f0d98f",.1,"🌟"],ok:[null,1,""]};
 function pastShot(key,hair){
   const i=lensDefs(hair),[c,at,badge]=PAST[key]||PAST.ok,x=36+at*150;
   return lens(`<path d="M0 0H200V130H0Z" fill="#2c2046"/><path d="M0 0H34Q46 65 34 130H0Z" fill="#e3a98a"/><path d="M34 20q7 45 0 92" stroke="#b9775e" stroke-width="3" fill="none"/><g fill="none" stroke-width="15" stroke-linecap="round"><path d="M36 72Q100 48 188 74" stroke="${hair}"/>${c?`<path d="M${x} ${72-Math.sin(at*Math.PI)*11}Q${(x+188)/2} ${62-at*4} 188 74" stroke="${c}"/>`:""}<path d="M44 64Q100 44 180 66" stroke="#fff" stroke-width="3" opacity=".35"/></g><g stroke="#8f7bb0" stroke-width="2.500" stroke-linecap="round">${[0,1,2,3,4].map(n=>`<path d="M${44+n*35} 98v${n%4?6:11}"/>`).join("")}</g><path d="M44 98H184" stroke="#8f7bb0" stroke-width="2"/>${badge?`<foreignObject x="${c?Math.min(146,x+34):118}" y="24" width="34" height="34" font-size="26">${icon(badge)}</foreignObject>`:""}<g fill="#c9b6e6" font-size="9.500" font-weight="700"><text x="42" y="94">${T("new","récent")}</text><text x="184" y="94" text-anchor="end">${T("old","ancien")}</text></g>`,i);
 }
-const SHOT={sun:0,pus:0,bald:0,sore:0,lice:0,ring:0,flakes:0,plaques:0,snap:1,gummy:1}; // drawn findings: 0 skin, 1 strand
+const SHOT={traction:0,sun:0,pus:0,bald:0,sore:0,lice:0,ring:0,flakes:0,plaques:0,snap:1,gummy:1}; // drawn findings: 0 skin, 1 strand
 const keyOf=(o,v)=>Object.keys(o).find(k=>o[k]===v)||"";
 const lookShot=(key,skin=SKINS[1],hair="#5c3820")=>key==="spring"?strandShot("ok",skin,hair):SHOT[key]===1?strandShot(key,skin,hair):["cuts","scars"].includes(key)?jawShot(key,skin,hair):scalpShot(key,skin,hair);
 // picture for check i of client c: what is wrong, what only looks wrong, or healthy
 function findShot(c,i){
-  const k=c.risk?.at===i?keyOf(RISKS,c.risk):!c.risk&&c.calm?.at===i?keyOf(CALM,c.calm):"";
+  const k=c.risk?.at===i?keyOf(RISKS,c.risk):!c.risk&&c.calm?.at===i?c.calm.pic||keyOf(CALM,c.calm):"";
   if(i===2)return pastShot(k||c.key,c.k.hair);
   if(i===1)return strandShot(k||"ok",c.k.skin,c.k.hair);
   return c.key==="shave"?jawShot(k||"ok",c.k.skin,c.k.hair):scalpShot(k||"ok",c.k.skin,c.k.hair);
@@ -119,7 +120,9 @@ function roomArt(have,k){
 const stationArt=()=>{const i="t"+(++gid);return `<svg class="scene" viewBox="0 0 400 230" preserveAspectRatio="xMinYMax slice" aria-hidden="true"><defs>${roomDefs(i)}</defs>${wallArt(230,i)}<path d="M0 196H400V230H0Z" fill="#432a5c"/><path d="M0 192H400V198H0Z" fill="#7d5a9c"/>${arch(100,92,132,112,i)}${jars(262,198,[[0,13,24,"#b896f8"],[17,15,18,"#7fdcc6"],[38,12,28,"#ff86b3"],[56,14,17,"#ffd36b"]])}</svg>`};
 
 /* ---------- pictures on the practice tiles ---------- */
+const mark=(w,n)=>()=>`<svg viewBox="-20 0 120 80" aria-hidden="true">${MARKS[w][n]}</svg>`;
 const LAB_ART={
+  mix:mark("chem",0),head:mark("cut",1),snip:mark("cut",2),suds:mark("advise",2),till:mark("salon",0),
   look:()=>lookShot("lice"),
   foils:()=>`<svg viewBox="0 0 120 80">${[5,7,9].map((n,k)=>`<g transform="translate(${10+k*35} 8)"><rect width="30" height="62" rx="4" fill="#c9cfe2"/><path d="M4 4h22v50H4Z" fill="${UNDER[n]}"/><path d="M10 6v46M16 6v46M21 6v46" stroke="#fff" stroke-width="1.500" opacity=".35"/><path d="M0 54h30v4q0 4-4 4H4q-4 0-4-4Z" fill="#eef1fb"/></g>`).join("")}</svg>`,
   elev:()=>profile(90),zones:()=>zonesSvg(["#fbbf24","#7a4a6b","#7a4a6b"]),wheel:()=>wheelArt(),

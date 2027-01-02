@@ -78,7 +78,7 @@ elev:c("🧮",["From wish to angle","Du souhait à l’angle"],["“One solid li
 wheel:c("🧮",["Worked example","Exemple"],["Highlights came out orange. Opposite of orange: blue. So: a blue-based toner.","Les mèches sont orange. L’opposé de l’orange : le bleu. Donc : une patine à base bleue."]),
 dev:c("🧮",["Mixing maths","Calcul du mélange"],["Ratio 1:1.5: multiply the colour by the second number.","Ratio 1:1,5 : multiplie la couleur par le deuxième chiffre."],["50 g of colour × 1.5 = 75 g of developer.","50 g de couleur × 1,5 = 75 g de développeur."]),
 bleach:c("🧮",["Read the strand test","Lire le test sur mèche"],["Lifts evenly, stays springy: go ahead.","Éclaircit également, reste élastique : vas-y."],["Gummy, hot or smoking: rinse, stop, no bleach.","Gommeux, chaud ou fumant : rince, arrête, pas de décoloration."]),
-fix:c("🗒️",["What good sounds like","Un bon exemple"],["“About three visits. Strand test first, then I’ll give you a price per visit.”","« Environ trois visites. Test sur mèche d’abord, puis je te donne un prix par visite. »"]),
+fix:c("🗒️",["What good sounds like","Un bon exemple"],["“About three visits. Strand test first, then I’ll give you a price per visit.”","« Environ trois visites. Test sur mèche d’abord, puis je vous donne un prix par visite. »"]),
 manage:c("🧮",["Worked example","Exemple de calcul"],["$70 cut: GST $3.50, QST $6.98. Total $80.48.","Coupe à 70 $ : TPS 3,50 $, TVQ 6,98 $. Total 80,48 $."])
 };
 

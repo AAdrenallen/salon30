@@ -156,20 +156,18 @@ function learnView(){
     const n=w.lessons.filter(l=>done(l.id)).length;
     h+=`<section style="--w:${w.color}"><h2><button class="world" data-a="world" data-v="${wi}" aria-expanded="${open.has(wi)}">${bannerArt(w.id,w.color)}<span class="ico">${S.boss[w.id]?"🏅":w.icon}</span><b>${t(w.t)}<i class="mini"><i style="width:${n/w.lessons.length*100}%"></i></i></b><em>${n}/${w.lessons.length}</em></button></h2>`;
     if(!open.has(wi)){h+="</section>";return}
-    h+=`<div class="path">`;
+    const R=w.lessons.length,H=mapH(R);
+    h+=`<div class="path" style="aspect-ratio:360/${H}">${mapArt(w,R,w.lessons.filter(l=>done(l.id)).length,w.lessons.findIndex(l=>next&&l.id===next.id))}`;
     w.lessons.forEach((l,li)=>{
-      const st=S.stars[l.id]||0;
-      const off=n=>Math.round(Math.sin(n*1.25)*76);
-      if(li)h+=`<span class="steps" style="--o:${(off(li)+off(li-1))/2}px;--t:${off(li)>off(li-1)?-32:32}deg"></span>`;
-      const pal=li%4===1?`<span class="pal" style="${off(li)>0?"right":"left"}:150px">${li===1?mascot(["happy","wow"][wi%2],78,false,w.icon):`<i class="big">${PROPS[w.id][(li>>2)%2]}</i>`}</span>`:"";
-      h+=`<button class="node ${st?"done":next&&next.id===l.id?"open now":"open"}" style="--o:${off(li)}px" data-a="lesson" data-v="${l.id}">${pal}<span class="dot">${l.icon}</span><span class="lbl">${t(l.t)}</span>${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:""}</button>`;
+      const st=S.stars[l.id]||0,now=next&&next.id===l.id,[x,y]=mapAt(li);
+      h+=`<button class="node ${x<180?"l":"r"} ${st?"done":now?"open now":"open"}" style="left:${x/3.6}%;top:${y/H*100}%" data-a="lesson" data-v="${l.id}"><span class="dot">${l.icon}</span><span class="lbl">${t(l.t)}${st?`<span class="st">${"★".repeat(st)}${"☆".repeat(3-st)}</span>`:now?`<em>${T("Next","Suivante")}</em>`:""}</span></button>`;
     });
     const won=S.boss[w.id],can=examOpen(wi),left=toStudy(wi).length,note=won||can?"":left?`🔁 ${left}`:`⏳ ${hm(waitMs(wi))}`;
-    h+=`<button class="node boss ${won?"done":can?"open":"locked"}" data-a="boss" data-v="${wi}"><span class="dot">${won?"🏅":can?"🎓":"🔒"}</span><span class="lbl">${wi?T("Test out","Passer le test"):T("PAMT exam","Examen PAMT")}</span>${note?`<span class="st">${note}</span>`:""}</button></div></section>`;
+    h+=`<button class="node boss ${won?"done":can?"open":"locked"}" style="left:50%;top:${(H-66)/H*100}%" data-a="boss" data-v="${wi}"><span class="dot">${won?"🏅":can?"🎓":"🔒"}</span><span class="lbl">${wi?T("Test out","Passer le test"):T("PAMT exam","Examen PAMT")}</span>${note?`<span class="st">${note}</span>`:""}</button></div></section>`;
   });
   return h+`<button class="card side-track" data-a="tab" data-v="micro"><b>💉</b><span><strong>${T("Microneedling QC","Micro-aiguillage QC")}</strong><small>${T("Optional side track","Module facultatif")}</small></span><em class="micro-badge ${ms.tone}">${ms.checked}/${ms.total}</em></button>`;
 }
-const LAB_TILES=[["look","🔎","What’s this?","C’est quoi ?"],["foils","🌟","Foils","Papiers"],["elev","📐","Angles","Angles"],["zones","🖌️","Where it goes","Où ça va"],["wheel","🌈","Tone fixer","Reflets"],["lift","🧪","Developer","Révélateur"],["repair","🩹","Fix-it bench","Réparations"],["reset","🧼","Station reset","Poste propre"],["rods","➰","Rods","Bigoudis"],["grain","🪒","Shave","Rasage"],["offer","🕵️","Job offers","Offres d’emploi"],["pay","💵","Pay check","Paie"]];
+const LAB_TILES=[["look","🔎","What’s this?","C’est quoi ?"],["foils","🌟","Foils","Papiers"],["elev","📐","Angles","Angles"],["zones","🖌️","Where it goes","Où ça va"],["wheel","🌈","Tone fixer","Reflets"],["lift","🧪","Developer","Révélateur"],["mix","⚖️","Colour scale","Balance"],["head","🧭","Head map","Repères"],["snip","✂️","Centimetres","Centimètres"],["suds","🫧","Shampoo","Shampoing"],["till","💵","Cash change","Monnaie"],["repair","🩹","Fix-it bench","Réparations"],["reset","🧼","Station reset","Poste propre"],["rods","➰","Rods","Bigoudis"],["grain","🪒","Shave","Rasage"],["offer","🕵️","Job offers","Offres d’emploi"],["pay","💵","Pay check","Paie"]];
 function practiceView(){
   const n=S.weak.filter(findGame).length, any=ALL.some(x=>done(x.id)), due=dueReviews().length;
   const nudge=due?`<button class="card ready" data-a="review"><div class="row-sb"><strong>🧠 ${due} ${T("review due","à réviser")}</strong><em>→</em></div></button>`:n?`<button class="card ready" data-a="weak"><div class="row-sb"><strong>🩹 ${n} ${T("to sharpen","à revoir")}</strong><em>→</em></div></button>`:"";
@@ -338,12 +336,28 @@ function showExam(s){
   $("#go").onclick=()=>{s.ok=all.every((b,i)=>on(b)===list[i].ok);markExam();next()};
 }
 function footer(html){$("#foot").innerHTML=html}
+// drag a card aside: left is the first choice, right the second
+function swipe(el,cb){
+  let x0=null,dx=0;el.style.touchAction="pan-y";
+  el.onpointerdown=e=>{x0=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.style.transition="none"};
+  el.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`};
+  el.onpointerup=el.onpointercancel=e=>{if(x0===null)return;x0=null;el.style.transition="";el.style.transform="";if(e.type==="pointerup"&&Math.abs(dx)>70)cb(dx>0?1:0)};
+}
 function showCard(card){
-  $("#stage").innerHTML=`<div class="lcard learn">${mascot("happy",72,true)}${card.art?`<div class="art">${card.art()}</div>`:`<div class="icon">${card.icon}</div>`}<h2>${t(card.h)}</h2>${card.b.map(b=>`<p>${t(b)}</p>`).join("")}</div>`;
-  footer(`<button class="btn wide" id="go">${T("Got it","Compris")}</button>`);
+  const id=ALL.find(x=>x.l.cards.includes(card))?.id,gap=GUESS[id+":"+(id?LESSON_MAP[id].l.cards.indexOf(card):"")],li=S.lang==="fr"?1:0,hole=gap&&card.b.find(b=>b[0].includes(gap[0][0])&&b[1].includes(gap[0][1]));
+  $("#stage").innerHTML=`<div class="lcard learn">${mascot("happy",72,true)}${card.art?`<div class="art">${card.art()}</div>`:`<div class="icon">${card.icon}</div>`}<h2>${t(card.h)}</h2>${card.b.map(b=>`<p>${b===hole?t(b).replace(gap[0][li],()=>`<b class="gap">?</b>`):t(b)}</p>`).join("")}</div>${hole?`<div class="chips">${shuffle([0,1,2]).map(i=>`<button data-g="${i}">${gap[i][li]}</button>`).join("")}</div>`:""}`;
+  footer(`<button class="btn wide" id="go" ${hole?"disabled":""}>${hole?T("Fill the gap","Complète"):T("Got it","Compris")}</button>`);
   $("#go").onclick=()=>{beep("tap");next()};
   // she can go straight to the questions, except on the first PAMT briefing: that one must be read
   if(run.kind==="lesson"&&(run.x.wi||done(run.x.id))&&run.i===0){$("#foot").insertAdjacentHTML("beforeend",`<button class="link" id="quiz">${T("I know this: quiz me","Je connais ça : questions")}</button>`);$("#quiz").onclick=()=>{run.i=run.steps.findIndex(s=>!s.card);step()}}
+  // guess first: a wrong guess costs nothing, the first right one earns a little
+  let first=true;
+  if(hole)$("#stage").querySelectorAll("[data-g]").forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    if(+b.dataset.g){first=false;beep("bad");b.disabled=true;b.classList.add("shake");return}
+    $(".gap").textContent=gap[0][li];$(".gap").classList.add("full");$(".chips").remove();beep("good");if(first){run.xp+=4;S.xp+=4}
+    $(".learn .mascot").outerHTML=mascot(first?"wow":"happy",72,true);$("#go").disabled=false;$("#go").textContent=T("Got it","Compris");$("#go").focus({preventScroll:true});
+  });
   $("#stage").onclick=()=>$("#go").click(); // the whole card is the button, not just the bottom bar
 }
 // Every game ends here. A miss is re-queued so she sees it again before finishing.
@@ -363,19 +377,21 @@ function answer(ok,why){
   $("#go").onclick=next;
   if(keys)$("#why").onclick=e=>{$(".keys").hidden=false;e.currentTarget.remove()};
 }
-function choices(prompt,options,why,correct){
+function choices(prompt,options,why,deck){
   $("#stage").innerHTML=prompt+`<div class="opts">${options.map((o,i)=>`<button class="opt" data-i="${i}">${o.label}</button>`).join("")}</div>`;
   $("#stage").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
     if($("#stage").classList.contains("answered"))return;
     $("#stage").querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(options[x.dataset.i].ok)x.classList.add("right")});
     const ok=options[b.dataset.i].ok;if(!ok)b.classList.add("wrong");answer(ok,why);
   });
+  // true or false: throw the card right for true, left for false
+  if(deck){$("#stage .opts").classList.add("tf");const c=$("#stage .lcard");c.classList.add("toss");swipe(c,s=>$(`#stage .opt[data-i="${s?0:1}"]`).click())}
 }
 const opts=a=>shuffle(a.map((v,i)=>({label:t(v),ok:i===0})));
 const GAMES={
   mc:g=>choices(`<h2 class="q">${t(g.q)}</h2>`,opts(g.a),g.why),
-  client:g=>choices(`<div class="client">${extra()}<p>${t(g.q)}</p></div><h3>${T("You say…","Tu réponds…")}</h3>`,opts(g.a),g.why),
-  tf:g=>choices(`<div class="lcard"><div class="icon">🤔</div><h2>${t(g.q)}</h2></div>`,[{label:"👍 "+T("True","Vrai"),ok:g.v},{label:"👎 "+T("False","Faux"),ok:!g.v}],g.why),
+  client:g=>choices(`<div class="client">${run.steps[run.i].c?person(run.steps[run.i].c.s.after(run.steps[run.i].c.k),"happy",96):extra()}<p>${t(g.q)}</p></div><h3>${T("You say…","Tu réponds…")}</h3>`,opts(g.a),g.why),
+  tf:g=>choices(`<div class="lcard"><div class="icon">🤔</div><h2>${t(g.q)}</h2></div>`,[{label:"👍 "+T("True","Vrai"),ok:g.v},{label:"👎 "+T("False","Faux"),ok:!g.v}],g.why,1),
   order:g=>{
     let pool=shuffle(g.items.map((v,i)=>i));if(pool.every((v,i)=>v===i))pool.reverse();
     const picked=[];let slip=false;
@@ -398,18 +414,18 @@ const GAMES={
       sel=null;
     });
   },
-  // tap an item, then the bin it belongs in
+  // one card at a time: throw it, or tap its box
   sort:g=>{
-    let sel=null,left=g.items.length,slip=false;
-    $("#stage").innerHTML=`<h2 class="q">${t(g.q)}</h2><p class="muted">${T("Tap a card, then its box","Touche une carte, puis sa boîte")}</p><div class="opts">${shuffle(g.items.map((_,i)=>i)).map(i=>`<button class="opt" data-i="${i}">${t(g.items[i][0])}</button>`).join("")}</div><div class="bins">${g.bins.map((n,i)=>`<button class="bin" data-b="${i}"><b>${t(n)}</b></button>`).join("")}</div>`;
-    $("#stage").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{sel?.classList.remove("sel");sel=b;b.classList.add("sel");beep("tap")});
-    $("#stage").querySelectorAll(".bin").forEach(bin=>bin.onclick=()=>{
-      if(!sel)return;
-      const item=g.items[sel.dataset.i];
-      if(item[1]!==+bin.dataset.b){slip=true;beep("bad");const el=sel;el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),400);return}
-      bin.insertAdjacentHTML("beforeend",`<span>${t(item[0])}</span>`);sel.remove();sel=null;beep("good");
-      if(--left===0)answer(!slip,null);
-    });
+    const deck=shuffle(g.items.map((_,i)=>i));let slip=false;
+    $("#stage").innerHTML=`<h2 class="q">${t(g.q)}</h2><div class="deck"></div><div class="bins">${g.bins.map((n,i)=>`<button class="bin" data-b="${i}"><b>${g.bins.length===2?["← ",""][i]:""}${t(n)}${g.bins.length===2?[""," →"][i]:""}</b></button>`).join("")}</div>`;
+    const put=b=>{
+      if(!deck.length)return;const item=g.items[deck[0]],el=$(".deck .opt");
+      if(item[1]!==b){slip=true;beep("bad");el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");return}
+      $(`.bin[data-b="${b}"]`).insertAdjacentHTML("beforeend",`<span>${t(item[0])}</span>`);deck.shift();beep("good");top();
+      if(!deck.length)answer(!slip,null);
+    };
+    const top=()=>{$(".deck").innerHTML=deck.length?`<i></i><div class="opt toss" data-i="${deck[0]}">${t(g.items[deck[0]][0])}</div><em>${deck.length}</em>`:"";if(deck.length&&g.bins.length===2)swipe($(".deck .opt"),put)};
+    top();$("#stage").querySelectorAll(".bin").forEach(b=>b.onclick=()=>put(+b.dataset.b));
   },
   // select every item that applies, then check
   spot:g=>{

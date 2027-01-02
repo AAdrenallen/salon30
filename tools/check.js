@@ -1,7 +1,7 @@
 // Plays the whole app in a headless browser, answering correctly. Run: node tools/check.js
 // Before a release: node tools/check.js --stamp writes the new version into sw.js, or phones keep the old files.
 const {chromium}=require("playwright"),assert=require("assert"),path=require("path");
-const {COVERS,PLEDGES}=require("../www/content.js"),{WORLDS,GEN}=require("../www/more.js"),{EXAM}=require("../www/exam.js");
+const {COVERS,PLEDGES}=require("../www/content.js"),{WORLDS,GEN}=require("../www/more.js"),{EXAM}=require("../www/exam.js"),{GUESS}=require("../www/guess.js");
 const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
 (async()=>{
   // the offline cache lists every shipped file and its version matches them
@@ -37,6 +37,9 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   }
   // every lesson has enough spare questions for a different replay
   for(const l of lessons){assert(l.games.length>=l.ask+2||l.games.some(g=>g.type==="lab"),l.id+": too few practice questions");const q=l.games.filter(g=>g.q).map(g=>g.q[0]+(g.a||""));assert.strictEqual(new Set(q).size,q.length,l.id+": repeated practice question")}
+  // guess-first gaps: three choices, and the right words stand in the same bullet of that card in both languages
+  for(const [k,o] of Object.entries(GUESS)){const [id,i]=k.split(":"),card=lessons.find(l=>l.id===id)?.cards[i];assert(card?.b.some(b=>b[0].includes(o[0][0])&&b[1].includes(o[0][1])),"gap not in its card: "+k);for(const l of [0,1])assert(new Set(o.map(x=>x[l])).size===3&&o.every(x=>x[l]),"gap choices: "+k)}
+  for(const l of lessons)assert(Object.keys(GUESS).some(k=>k.startsWith(l.id+":")),"no gap in "+l.id);
   // exam bank: every lesson examined, every answer taught, nothing copied from practice, no giveaway by length
   assert.deepStrictEqual(Object.keys(EXAM).sort(),[...ids].sort());
   const en=v=>Array.isArray(v)?v.length===2&&typeof v[0]==="string"?v[0]:v.map(en).join("\n"):v&&typeof v==="object"?Object.values(v).map(en).join("\n"):"";
@@ -65,11 +68,11 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   assert.deepStrictEqual(await p.evaluate(()=>[S.lang,S.name,S.days,S.salons.map(s=>[s.name,s.status])]),["fr","Test",["2026-01-01"],[["Mine","trial"]]]);
   const unfold=()=>p.evaluate(()=>{openW=new Set([0,1,2,3,4,5]);render()});await unfold();
   // miss: exam question numbers to answer wrong; stop: leave after that many answers
-  const solve=({miss=[],stop=1e9}={})=>p.evaluate(({miss,stop})=>{
+  const solve=({miss=[],stop=1e9}={},on=p)=>on.evaluate(async({miss,stop})=>{
     let guard=2000;for(const k of ["spot","mc"])if(!GAMES[k].real){const real=GAMES[k];GAMES[k]=g=>{GAMES[k].g=g;real(g)};GAMES[k].real=real}
     while(run&&document.querySelector("#stage")&&guard--){
       const s=run.steps[run.i],$=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
-      if($("#stage").classList.contains("answered")||s.card){$("#go").click();continue}
+      if($("#stage").classList.contains("answered")||s.card){$('[data-g="0"]')?.click();$("#go").click();continue}
       if(s.pledge||s.lobby!==undefined||run.i>=stop&&s.x)break;
       if(s.x){
         if(s.x.items){all(".opt").forEach(o=>{if(s.x.items.find(x=>t(x[0])===o.textContent)[1]!==miss.includes(run.i))o.click()});if($(".right,.wrong,.fb"))throw Error("exam reveals the answer");$("#go").click();continue}
@@ -79,17 +82,22 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
       }
       if(s.play){const c=s.c;if(!$("[data-p]")){$("#go").click();continue}all("[data-c]").forEach(b=>b.click());all("[data-p]")[c.risk?c.risk.plan:0].click();continue}
       const g=s.g||{type:"lab",lab:"reset"},H=HANDS.want;
+      if(g.lab==="mix"){for(let i=0;i<H/5;i++)$("#pour").click();$("#go").click();continue}
+      if(g.lab==="head"){for(let i=0;i<3;i++)$(`#stage g[data-i="${HANDS.want}"]`).onclick();continue}
+      if(g.lab==="snip"){$("#rng").value=H;$("#rng").dispatchEvent(new Event("input"));$("#go").click();continue}
+      if(g.lab==="suds"){if(!$(".suds"))$('.opt[data-ok="1"]').click();all(".suds g[data-i]").forEach(x=>x.onclick?.());await new Promise(r=>setTimeout(r,300));continue}
+      if(g.lab==="till"){let c=H;for(const d of [2000,1000,500,200,100,25,10,5])while(c>=d){c-=d;$(`[data-m="${d}"]`).click()}$("#go").click();continue}
       if(g.lab==="repair"){$(`#viz g[data-i="${H.at}"]`).onclick();all("#how .opt").find(o=>o.textContent===H.say).click();continue}
       if(g.lab==="foils"){const i=H.findIndex(Boolean);if(i<0)$("#go").click();else $(`.foil[data-i="${i}"]`).click();continue}
       if(g.lab==="reset"){for(const i of H)$(`.tool[data-i="${i}"]`).click();for(let n=0;$(`[data-n="${n}"]`);n++)$(`[data-n="${n}"]`).click();continue}
       if(g.lab==="zones"){for(const i of H)$(`#stage g[data-i="${i}"]`).onclick();$("#go").click();continue}
-      if(["grain","nozzle","rods","grey","look"].includes(g.lab)){all(".opt").find(o=>o.textContent.trim().endsWith(H)).click();continue}
-      if(g.lab==="perm"){for(let i=0;i<5;i++)$(`.opt[data-i="${i}"]`).click();continue}
+      if(["grain","nozzle","rods","grey","look","refill"].includes(g.lab)){all(".opt").find(o=>o.textContent.trim().endsWith(H)).click();continue}
+      if(["perm","fade","extend"].includes(g.lab)){for(let i=0;$(`.opt[data-i="${i}"]`);i++)$(`.opt[data-i="${i}"]`).click();continue}
       if(g.type==="mc"||g.type==="client")all(".opt").find(o=>o.textContent===t(g.a[0])).click();
       else if(g.type==="tf")all(".opt")[g.v?0:1].click();
       else if(g.type==="order")g.items.forEach((_,i)=>$(`.opt[data-i="${i}"]`).click());
       else if(g.type==="match")g.pairs.forEach((_,i)=>[0,1].forEach(s=>$(`.opt[data-s="${s}"][data-i="${i}"]`).click()));
-      else if(g.type==="sort")g.items.forEach((x,i)=>{$(`.opt[data-i="${i}"]`).click();$(`.bin[data-b="${x[1]}"]`).click()});
+      else if(g.type==="sort")while($(".deck .opt"))$(`.bin[data-b="${g.items[$(".deck .opt").dataset.i][1]}"]`).click();
       else if(g.type==="spot"){g.items.forEach((x,i)=>{if(x[1])$(`.opt[data-i="${i}"]`).click()});$("#go").click()}
       else if(GEN[g.lab])all(".opt").find(o=>o.textContent===t(GAMES.mc.g.a[0])).click();
       else if(g.lab==="offer"){GAMES.spot.g.items.forEach((x,i)=>{if(x[1])$(`.opt[data-i="${i}"]`).click()});$("#go").click()}
@@ -186,24 +194,34 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
     await p.evaluate(k=>{start("mix",[{g:{type:"lab",lab:"repair",arg:{fix:k}}}]);const w=HANDS.want.at,g=[...document.querySelectorAll("#viz g[data-i]")];g[(w+1)%g.length].onclick();g[w].onclick();document.querySelector('#how [data-ok="1"]').click()},k);assert(await p.locator(".fb.bad").count(),k);await p.evaluate(()=>quit());
   }
   // every skin and strand finding has its own picture, and a client picked from the book is the one who sits down
-  assert(await p.evaluate(()=>{const ks=[...Object.entries(RISKS),...Object.entries(CALM)].filter(([,r])=>r.at<2).map(x=>x[0]),pics=ks.map(k=>lookShot(k).replace(/l\d+/g,""));return ks.every(k=>NAMED[k]||["cuts","scars"].includes(k))&&new Set(pics).size===ks.length&&!/undefined|NaN/.test(pics.join()+DECOR_ART.join())&&DECOR_ART.length===DECOR.length}),"finding pictures");
+  assert(await p.evaluate(()=>{const ks=[...Object.entries(RISKS),...Object.entries(CALM)].filter(([,r])=>r.at<2&&!r.pic).map(x=>x[0]),pics=ks.map(k=>lookShot(k).replace(/l\d+/g,""));return ks.every(k=>NAMED[k]||["cuts","scars"].includes(k))&&new Set(pics).size===ks.length&&!/undefined|NaN/.test(pics.join()+DECOR_ART.join())&&DECOR_ART.length===DECOR.length}),"finding pictures");
   assert(await p.evaluate(()=>{const c=dayBook()[1];seatOne(1);const ok=run.cs.length===1&&run.cs[0]===c&&book[1]!==c&&new Set(book.map(b=>b.name)).size===3;quit();return ok}),"appointment book");
   // looks worrying but is fine: starting is right, and the reason names the fact she saw
   for(const k of await p.evaluate(()=>Object.keys(CALM))){
     await p.evaluate(k=>{const s=Object.keys(SERVICES).find(x=>SERVICES[x].calm?.includes(k)),c=makeClient(s,false);c.calm=CALM[k];start("salon",[{play:()=>arrive(c),c}],{cs:[c]});document.querySelectorAll("[data-c]").forEach(b=>b.click())},k);
     assert(await p.evaluate(k=>document.querySelector("#finds").textContent.includes(t(CALM[k].see))&&(document.querySelector('[data-p="2"]').click(),document.querySelector(".fb.bad").textContent.includes(t(CALM[k].why))),k),k);await p.evaluate(()=>quit());
   }
-  for(const lang of ["en","fr"]){
+  await Promise.all(["en","fr","en","fr"].map(async(lang,part)=>{
+    const q=await b.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});q.on("pageerror",e=>{errors.push(e.message)});await q.goto(p.url());
     // salon days: careful play earns three stars, for every service and every risk
-    await p.evaluate(l=>{S.lang=l;render()},lang);const cases=await p.evaluate(()=>Object.keys(SERVICES).flatMap(k=>[null,...SERVICES[k].risks].map(r=>[k,r])));
-    for(const [k,r] of cases){
-      await p.evaluate(([k,r])=>{const c=makeClient(k,false);c.risk=r&&RISKS[r];start("salon",[{play:()=>arrive(c),c}],{cs:[c]})},[k,r]);
-      assert.strictEqual((await solve()).mistakes,0,k+r);assert(await p.evaluate(()=>run.cs[0].stars===3&&run.cs[0].pay>0&&!/undefined|NaN/.test(document.body.innerText)),k+r);await close();
+    await q.evaluate(l=>{S.lang=l;render()},lang);const cases=await q.evaluate(()=>Object.keys(SERVICES).flatMap(k=>[null,...SERVICES[k].risks].map(r=>[k,r])));
+    for(const [k,r] of cases.filter((_,i)=>i%2===(part>>1))){
+      await q.evaluate(([k,r])=>{const c=makeClient(k,false);c.risk=r&&RISKS[r];start("salon",[{play:()=>arrive(c),c}],{cs:[c]})},[k,r]);
+      assert.strictEqual((await solve({},q)).mistakes,0,k+r);assert(await q.evaluate(()=>run.cs[0].stars===3&&run.cs[0].pay>0&&!/undefined|NaN/.test(document.body.innerText)),k+r);await q.evaluate(()=>quit());
       // starting on a risky client costs everything; skipping the checks costs a star
-      await p.evaluate(([k,r])=>{const c=makeClient(k,false);c.risk=r&&RISKS[r];start("salon",[{play:()=>arrive(c),c}],{cs:[c]});document.querySelector('[data-p="0"]').click()},[k,r]);await solve();
-      assert.deepStrictEqual(await p.evaluate(()=>run.cs[0].stars),r?0:2,k+r);await close();
+      await q.evaluate(([k,r])=>{const c=makeClient(k,false);c.risk=r&&RISKS[r];start("salon",[{play:()=>arrive(c),c}],{cs:[c]});document.querySelector('[data-p="0"]').click()},[k,r]);await solve({},q);
+      assert.deepStrictEqual(await q.evaluate(()=>run.cs[0].stars),r?0:2,k+r);await q.evaluate(()=>quit());
     }
-  }
+    await q.close()}));
+  // real gestures: a wrong guess costs nothing, a thrown card answers, holding pours, rubbing lathers
+  await p.evaluate(()=>{S.lang="en";ACT.lesson("clean")});assert(await p.locator("#go").isDisabled());await p.click('[data-g="1"]');assert(await p.locator("#go").isDisabled());await p.click('[data-g="0"]');assert(await p.evaluate(()=>!document.querySelector("#go").disabled&&!run.mistakes));await p.evaluate(()=>quit());
+  const drag=async(sel,dx)=>{const b=await p.locator(sel).boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx,y,{steps:4});await p.mouse.up()};
+  for(const v of [true,false]){await p.evaluate(v=>start("mix",[{g:{type:"tf",q:["a","b"],v,why:["c","d"]}}]),v);await drag("#stage .lcard",v?140:-140);assert(!await p.evaluate(()=>run.mistakes)&&await p.locator("#stage.answered").count(),"swipe "+v);await p.evaluate(()=>quit())}
+  await p.evaluate(()=>start("mix",[{g:{type:"sort",q:["a","b"],bins:[["x","x"],["y","y"]],items:[[["1","1"],0],[["2","2"],1]]}}]));for(let i=0;i<2;i++)await drag(".deck .opt",await p.locator(".deck .opt").getAttribute("data-i")==="1"?140:-140);assert(await p.locator("#stage.answered").count()&&!await p.evaluate(()=>run.mistakes),"swipe sort");await p.evaluate(()=>quit());
+  await p.evaluate(()=>start("mix",[{g:{type:"lab",lab:"mix"}}]));await p.locator("#pour").hover();await p.mouse.down();await p.waitForTimeout(700);await p.mouse.up();const poured=await p.textContent("#viz text");await p.waitForTimeout(150);assert(parseInt(poured)>33&&poured===await p.textContent("#viz text"),"pour stops on release");await p.evaluate(()=>quit());
+  await p.evaluate(()=>start("mix",[{g:{type:"lab",lab:"suds"}}]));await p.click('.opt[data-ok="1"]');
+  for(let n=0;n<2;n++){const b=await p.locator(".suds").boundingBox();await p.mouse.move(b.x+b.width*.15,b.y+20);await p.mouse.down();for(let y=.08;y<.75;y+=.08){await p.mouse.move(b.x+b.width*.12,b.y+b.height*y,{steps:2});await p.mouse.move(b.x+b.width*.88,b.y+b.height*y,{steps:14})}await p.mouse.up();await p.waitForTimeout(300)}
+  assert(await p.locator("#stage.answered").count(),"lather and rinse by rubbing");await p.evaluate(()=>quit());
   await p.click("#nav [data-v=practice]");await p.click("[data-a=salon]");await solve();
   const earned=await p.evaluate(()=>run.cs.reduce((a,c)=>a+c.pay,0));await close();
   assert(await p.evaluate(n=>S.salon.best===n&&S.salon.days===1&&S.log.client,earned));
