@@ -2,6 +2,12 @@
 // Rules (the PAMT and law worlds) must rest on qc or ca sources: tools/check.js enforces it.
 const _Q="https://cdn-contenu.quebec.ca/cdn-contenu/emploi/Qualification_professionnelle/",_E="https://educaloi.qc.ca/capsules/",_O="https://www.opc.gouv.qc.ca/en/consumer/topic/",_C="https://www.cai.gouv.qc.ca/protection-renseignements-personnels/information-entreprises-privees/",_A="https://www.aubasdelechelle.ca/vos-droits-au-travail/";
 const SRC={
+maison:["qc",["Lachute: zoning bylaw, 3.3.1","Lachute : règlement de zonage, 3.3.1"],"https://lachute.ca/cont/uploads/2022/06/zonage-version-administrative-20261103.pdf"],
+zones:["qc",["Lachute: zone grids","Lachute : grilles des zones"],"https://lachute.ca/cont/uploads/2022/05/annexe-B-grilles-version-geomatique-20261103.pdf"],
+certif:["qc",["Lachute: certificates","Lachute : certificats"],"https://lachute.ca/cont/uploads/2025/01/Lachute-Application-des-reglements-version-administrative-20250716.pdf"],
+reclam:["qc",["CNESST claim form (Sherbrooke copy)","Formulaire CNESST (copie de Sherbrooke)"],"https://sst.vss.ca/storage/app/media/reclamation-du-travailleur-cnesst.pdf"],
+refus:["qc",["FTQ: right to refuse","FTQ : droit de refus"],"https://ftq.qc.ca/wp-content/uploads/2022/12/Le-droit-de-refuser-un-travail-dangereux_Guide-pratique_2022.pdf"],
+rac:["qc",["School centre: skills recognition","Centre de services scolaire : RAC"],"https://maviemonmetier.cssc.gouv.qc.ca/services/reconnaissance-des-acquis-et-des-competences/"],
 guide:["qc",["Mentor’s guide, hairdressing","Guide du compagnon, coiffure"],_Q+"GUICOM_coiffure.pdf"],
 carnet:["qc",["Apprentice booklet","Carnet d’apprentissage"],_Q+"CARAPP_coiffure.pdf"],
 norme:["qc",["Professional standard","Norme professionnelle"],_Q+"NO_coiffure.pdf"],
@@ -55,7 +61,7 @@ guide:"pamt_how pamt_mentor pamt_book pamt_pay pamt_exit pamt_fit calls scalp pr
 carnet:"pamt_how pamt_mentor pamt_book chem clipper cuts colourplan perm permpro products foils grad",
 norme:"desk manage sell consult clients morph grad",cqp:"pamt_how pamt_fit pamt_exit grad",metier:"pamt_pay hired",sceau:"redseal",red:"redseal",
 abe:"pamt_pay pamt_rights pamt_law pamt_exit papers trial",salaire:"pamt_pay pamt_law trial",forme:"pamt_pay trial",malade:"pamt_law",fin:"pamt_rights pamt_exit",motifs:"pamt_law pamt_rights",embauche:"hired",enceinte:"pamt_health",
-decret:"calls clean",neq:"law",tvq:"law",consent:"law rights",incident:"rights",langue:"rights",discri:"rights",prix:"prices desk",carte:"prices",pourb:"prices desk",cadeau:"prices desk",garantie:"prices redo",absence:"prices clients",
+decret:"calls clean",neq:"law",maison:"homesalon law",zones:"homesalon",certif:"homesalon",reclam:"pamt_health",refus:"pamt_health",rac:"pamt_exit",tvq:"law",consent:"law rights",incident:"rights",langue:"rights",discri:"rights",prix:"prices desk",carte:"prices",pourb:"prices desk",cadeau:"prices desk",garantie:"prices redo",absence:"prices clients",
 oeil:"safe firstaid chem",brulure:"safe",sang:"firstaid react clean",secours:"firstaid",registre:"firstaid",dechets:"firstaid beard",poux:"calls scalp tricho",teigne:"calls tricho scalp",chum:"body pamt_health",ccohs:"chem body pamt_health safe",teint:"chem react dev",liste:"relax",infect:"clean",derm:"heat care ext tricho",
 coul:"levels wheel dev grey foils colourplan",barb:"beard clipper",igora:"dev grey levels colourplan",blond:"bleach foils fix rescue",permch:"perm permpro",jaguar:"tools clipper"}))for(const id of ids.split(" "))(LESSON_SRC[id]=LESSON_SRC[id]||[]).push(k);
 const SRC_KIND={qc:["⚜️",["Quebec","Québec"]],ca:["🍁",["Canada","Canada"]],pro:["🛠️",["Know-how","Savoir-faire"]]};

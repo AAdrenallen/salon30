@@ -169,14 +169,14 @@ function learnView(){
   });
   return h+`<button class="card side-track" data-a="tab" data-v="micro"><b>💉</b><span><strong>${T("Microneedling QC","Micro-aiguillage QC")}</strong><small>${T("Optional side track","Module facultatif")}</small></span><em class="micro-badge ${ms.tone}">${ms.checked}/${ms.total}</em></button>`;
 }
-const LAB_TILES=[["foils","🌟","Foils","Papiers"],["elev","📐","Angles","Angles"],["zones","🖌️","Where it goes","Où ça va"],["wheel","🌈","Tone fixer","Reflets"],["lift","🧪","Developer","Révélateur"],["repair","🩹","Fix-it bench","Réparations"],["reset","🧼","Station reset","Poste propre"],["rods","➰","Rods","Bigoudis"],["grain","🪒","Shave","Rasage"],["offer","🕵️","Job offers","Offres d’emploi"],["pay","💵","Pay check","Paie"]];
+const LAB_TILES=[["look","🔎","What’s this?","C’est quoi ?"],["foils","🌟","Foils","Papiers"],["elev","📐","Angles","Angles"],["zones","🖌️","Where it goes","Où ça va"],["wheel","🌈","Tone fixer","Reflets"],["lift","🧪","Developer","Révélateur"],["repair","🩹","Fix-it bench","Réparations"],["reset","🧼","Station reset","Poste propre"],["rods","➰","Rods","Bigoudis"],["grain","🪒","Shave","Rasage"],["offer","🕵️","Job offers","Offres d’emploi"],["pay","💵","Pay check","Paie"]];
 function practiceView(){
   const n=S.weak.filter(findGame).length, any=ALL.some(x=>done(x.id)), due=dueReviews().length;
   const nudge=due?`<button class="card ready" data-a="review"><div class="row-sb"><strong>🧠 ${due} ${T("review due","à réviser")}</strong><em>→</em></div></button>`:n?`<button class="card ready" data-a="weak"><div class="row-sb"><strong>🩹 ${n} ${T("to sharpen","à revoir")}</strong><em>→</em></div></button>`:"";
   return `${roomView()}
   <div class="till"><strong>💵 ${S.salon.cash}</strong><span>${T("Days","Journées")} ${S.salon.days}</span><span>${T("Best","Record")} ${S.salon.best}</span></div>
-  <button class="btn wide" data-a="salon">💇 ${T("Open the salon","Ouvrir le salon")}</button>${nudge}${plannerFold()}${shopView()}
-  <h3>${T("Hands-on","Avec les mains")}</h3><div class="tiles">${LAB_TILES.map(([v,i,a,b])=>`<button data-a="lab" data-v="${v}"><b>${i}</b>${T(a,b)}</button>`).join("")}</div>
+  <button class="btn wide" data-a="salon">💇 ${T("Open the salon","Ouvrir le salon")}</button>${bookView3()}${nudge}${shopView()}${plannerFold()}
+  <h3>${T("Hands-on","Avec les mains")}</h3><div class="tiles labs">${LAB_TILES.map(([v,i,a,b])=>`<button data-a="lab" data-v="${v}">${LAB_ART[v]?`<span class="pic">${LAB_ART[v]()}</span>`:`<b>${i}</b>`}${T(a,b)}</button>`).join("")}</div>
   <h3>${T("Questions","Questions")}</h3><div class="tiles">
   <button data-a="numbers"><b>🧮</b>${T("Numbers","Chiffres")}</button>${any?`<button data-a="mix"><b>🎲</b>${T("Random 10","10 au hasard")}</button>`:""}${due?`<button data-a="review"><b>🧠</b>${T("Review","Révision")} (${due})</button>`:""}${n?`<button data-a="weak"><b>🩹</b>${T("My mistakes","Mes erreurs")} (${n})</button>`:""}</div>`;
 }
@@ -556,9 +556,9 @@ const ACT={...JOB_ACT,
   tojob:v=>{tab="job";jobTab=v||"plan";jobOpen="";sel=S.salons.find(followDue)?.id||sel;scrollTo(0,0)},
   toads:()=>{tab="job";jobTab="find";jobOpen="";JOB_ACT.fkind("ads")},
   world:v=>{openW=openW||new Set([...document.querySelectorAll(".world[aria-expanded=true]")].map(b=>+b.dataset.v));openW.has(+v)?openW.delete(+v):openW.add(+v)},
-  salon:()=>startSalon(3),
+  salon:()=>startSalon(3),seat:v=>seatOne(+v),
   client:()=>startSalon(1),
-  buy:v=>{const d=DECOR[v];if(S.salon.items.includes(+v)||S.salon.cash<d[1])return;S.salon.cash-=d[1];S.salon.items.push(+v);save();beep("win");confetti(30)},
+  buy:v=>{const d=DECOR[v];if(S.salon.items.includes(+v)||S.salon.cash<d[0])return;S.salon.cash-=d[0];S.salon.items.push(+v);save();beep("win");confetti(30)},
   lang:()=>{S.lang=S.lang==="fr"?"en":"fr";save()},
   sound:()=>{S.sound=!S.sound;save()},
   lesson:startLesson,

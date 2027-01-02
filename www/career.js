@@ -315,6 +315,7 @@ const PAPERS=[
 ["hurt","🩹",["If you get hurt or sick from work","Blessée ou malade à cause du travail"],[
 ["Tell the salon right away and see a doctor: ask for the CNESST medical certificate.","Avise le salon tout de suite et vois un médecin : demande l’attestation médicale CNESST."],
 ["Send the worker’s claim on Mon Espace CNESST within 6 months of the injury, or of learning a disease comes from work. Sooner is better.","Envoie la réclamation du travailleur sur Mon Espace CNESST dans les 6 mois suivant la blessure, ou le jour où tu apprends que la maladie vient du travail. Le plus tôt est le mieux."],
+["Off work: that day is paid in full, then your employer pays 90% of net for up to 14 days. After that, CNESST.","En arrêt : la journée est payée au complet, puis l’employeur paie 90 % du net jusqu’à 14 jours. Ensuite, la CNESST."],
 ["Write down what, when, which product, who saw it.","Note quoi, quand, quel produit, qui l’a vu."]],"https://www.cnesst.gouv.qc.ca/"],
 ["bye","👋",["If you leave","Si tu pars"],[
 ["Ask for your last pay, vacation pay, and record of employment.","Demande ta dernière paie, tes vacances et ton relevé d’emploi."],

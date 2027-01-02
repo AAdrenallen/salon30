@@ -173,6 +173,14 @@ const HANDS={
     HANDS.want=tight?T("Small","Petit"):T("Large","Gros");
   },
   perm(){GAMES.order({q:["Do the perm.","Fais la permanente."],items:[["➰ Wrap on rods","➰ Enrouler sur les bigoudis"],["🛡️ Protective cream and cotton","🛡️ Crème protectrice et ouate"],["🧴 Lotion, check as directed","🧴 Lotion, vérifier selon la fiche"],["🚿 Rinse very well","🚿 Rincer à fond"],["🔒 Neutralizer, full time","🔒 Neutralisant, temps complet"]],why:["The neutralizer locks the curl.","Le neutralisant fixe la boucle."]})},
+  // name what the picture shows, or decide on it for the service booked
+  look(){
+    const k=any(Object.keys(NAMED)),[at,name]=NAMED[k],r=RISKS[k]||CALM[k]||{see:OKAY[1],why:["It springs back: sound hair.","Elle revient : cheveu sain."]},s=any(Object.values(SERVICES).filter(s=>(s.risks.concat(s.calm||[])).includes(k))),decide=s&&Math.random()<.5;
+    const q=decide?t(name)+". "+T("Booked: ","Prévu : ")+t(s.name).toLowerCase()+". "+T("You…","Tu…"):T("What do you see?","Que vois-tu ?"),right=r.plan??0;
+    const list=decide?PLANS.map((p,i)=>({label:p[0]+" "+T(p[1],p[2]),ok:i===right})):[k,...shuffle(Object.keys(NAMED).filter(x=>x!==k&&NAMED[x][0]===at)).slice(0,3)].map((x,i)=>({label:t(NAMED[x][1]),ok:i===0}));
+    HANDS.want=decide?T(PLANS[right][1],PLANS[right][2]):t(name);
+    choices(`<div class="shot">${lookShot(k,any(SKINS),L_(dark()))}</div><h2 class="q">${q}</h2>`,shuffle(list),r.see.map((x,i)=>x+" "+r.why[i]));
+  },
   grey(){
     choices(`<h2 class="q">${T("Mix the tint: cover her grey.","Prépare la teinture : couvrir ses blancs.")}</h2>`,shuffle([["Natural shade + 20 vol","Teinte naturelle + 20 vol"],["Fashion shade alone + 10 vol","Teinte mode seule + 10 vol"],["Natural shade + 40 vol","Teinte naturelle + 40 vol"]].map((x,n)=>({label:t(x),ok:n===0}))),["A natural shade gives cover; 20 vol is the usual pick for grey.","Le naturel couvre ; 20 vol est le choix habituel pour les blancs."]);
     HANDS.want=T("Natural shade + 20 vol","Teinte naturelle + 20 vol");
@@ -210,6 +218,8 @@ const CALM={
   pink:{at:2,see:["Pink three years ago, all cut off since. Patch test two days ago: no reaction.","Rose il y a trois ans, tout coupé depuis. Test il y a deux jours : rien."],why:["The pink is long gone and the test is done: nothing is unknown.","Le rose est parti depuis longtemps et le test est fait : rien d’inconnu."]},
   scars:{at:0,see:["Old acne marks, skin closed and smooth.","Vieilles marques d’acné, peau fermée et lisse."],why:["Closed skin can be shaved. Open skin can’t.","Une peau fermée se rase. Une plaie, non."]}
 };
+// the same findings as picture questions: [look-alike group, name]
+const NAMED={sun:["skin",["Sunburn","Coup de soleil"]],pus:["skin",["Infection, with pus","Infection, avec du pus"]],bald:["skin",["Smooth bald patch","Plaque lisse sans cheveux"]],sore:["skin",["Open scratches","Égratignures ouvertes"]],lice:["skin",["Nits","Lentes"]],ring:["skin",["Possible ringworm","Teigne possible"]],flakes:["skin",["Dandruff","Pellicules"]],plaques:["skin",["Psoriasis plaques","Plaques de psoriasis"]],snap:["hair",["Strand with no stretch left","Mèche sans élasticité"]],gummy:["hair",["Gummy strand","Mèche gommeuse"]],spring:["hair",["Healthy strand","Mèche saine"]]};
 const OKAY=[["Healthy, nothing to report.","Saine, rien à signaler."],["Stretches and springs back.","S’étire et revient."]];
 const dark=()=>any([2,3,4,5]),L_=n=>LEVEL_HEX[n];
 const SERVICES={
@@ -234,33 +244,48 @@ const SERVICES={
 };
 const CUT_SAY={0:["“One solid line, full at the bottom.”","« Une ligne pleine, lourde en bas. »"],45:["“A bob with shape and weight at the back.”","« Un carré avec du galbe et du poids à l’arrière. »"],90:["“Movement everywhere.”","« Du mouvement partout. »"],180:["“Keep my length, long layers.”","« Garde ma longueur, de longues couches. »"]};
 const NAMES=["Maya","Chloé","Sofia","Inès","Rose","Aïcha","Léa","Mia","Jade","Emma"],MEN=["Sam","Hugo","Omar","Léo"];
-function makeClient(key,risky){
+function makeClient(key,risky,taken=[]){
   const s=SERVICES[key],k={...LOOKS(),...s.look()};
-  return{key,s,k,name:any(key==="shave"?MEN:NAMES),risk:risky?RISKS[any(s.risks)]:null,calm:s.calm&&Math.random()<.5?CALM[any(s.calm)]:null,slips:0,seen:new Set()};
+  return{key,s,k,name:any((key==="shave"?MEN:NAMES).filter(n=>!taken.includes(n))),risk:risky?RISKS[any(s.risks)]:null,calm:s.calm&&Math.random()<.5?CALM[any(s.calm)]:null,slips:0,seen:new Set()};
 }
-function startSalon(n=3){
+// the next three clients, shown in the book before they sit down
+let book=[];
+function cast(n){
   const known=Object.keys(SERVICES).filter(k=>SERVICES[k].teach.some(done)),pool=known.length>n?known:Object.keys(SERVICES);
   // a full day always mixes safe and risky clients, so neither "always start" nor "always refuse" works
   const risky=n>1?shuffle([true,false,Math.random()<.5]):[Math.random()<.5];
-  const cs=shuffle(pool).slice(0,n).map((k,i)=>makeClient(k,risky[i])),steps=[];
+  const taken=book.map(c=>c.name);
+  return shuffle(pool).slice(0,n).map((k,i)=>{const c=makeClient(k,risky[i],taken);taken.push(c.name);return c});
+}
+const dayBook=()=>book.length?book:book=cast(3);
+function startSalon(n=3,cs=n>1?dayBook():cast(1)){
+  const steps=[];if(n>1)book=[];
   const calls=quizzable(ALL.filter(x=>["react","redo","cutfix","rescue","safe","clean"].includes(x.id))).filter(s=>["mc","client","order"].includes(s.g.type));
   cs.forEach((c,i)=>{steps.push({play:()=>arrive(c),c});if(i<n-1)steps.push({after:c});if(i===0&&n>1)steps.push({...any(calls)})});
   start("salon",steps,{cs});
 }
+// one client from the book; somebody else takes the free slot
+const seatOne=i=>{const c=dayBook()[i];book[i]=cast(1)[0];startSalon(1,[c])};
 function arrive(c){
   const say=c.s.say||CUT_SAY[c.k.deg].map(x=>x.replace(/^[“«]\s?|\s?[”»]$/g,""));
-  $("#stage").innerHTML=`<div class="seat">${person(c.k,"calm",140)}<div class="bubble"><b>${c.name}</b><p>${t(say)}</p><small>${c.s.icon} ${t(c.s.name)}</small></div></div>
-  <div class="checks">${CHECKS.map((x,i)=>`<button data-c="${i}" aria-pressed="false"><b>${x[0]}</b>${T(x[1],x[2])}</button>`).join("")}</div><div id="finds" aria-live="polite"></div>
+  $("#stage").innerHTML=`<div class="station">${stationArt()}${person(c.k,"calm",150)}<div class="bubble"><b>${c.name}</b><p>${t(say)}</p><small>${c.s.icon} ${t(c.s.name)}</small></div></div>
+  <div class="checks">${CHECKS.map((x,i)=>`<button data-c="${i}" aria-pressed="false"><span class="peek"><b>${x[0]}</b></span>${T(x[1],x[2])}</button>`).join("")}</div><div id="finds" aria-live="polite"></div>
   <h3>${T("Your call","À toi de décider")}</h3><div class="plans">${PLANS.map((x,i)=>`<button class="opt" data-p="${i}"><b>${x[0]}</b> ${T(x[1],x[2])}<small>${T(x[3],x[4])}</small></button>`).join("")}</div>`;
-  $("#stage").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.c;if(c.seen.has(i))return;c.seen.add(i);b.setAttribute("aria-pressed","true");beep("tap");
-    $("#finds").insertAdjacentHTML("beforeend",`<p>${CHECKS[i][0]} ${t(c.risk?.at===i?c.risk.see:!c.risk&&c.calm?.at===i?c.calm.see:i===2?c.s.past:OKAY[i])}</p>`);
-  });
+  const open=i=>{
+    if(!$(`#f${i}`)){
+      const pic=findShot(c,i);$(`[data-c="${i}"] .peek`).innerHTML=findShot(c,i);
+      $("#finds").insertAdjacentHTML("beforeend",`<figure id="f${i}">${pic}<figcaption>${t(c.risk?.at===i?c.risk.see:!c.risk&&c.calm?.at===i?c.calm.see:i===2?c.s.past:OKAY[i])}</figcaption></figure>`);
+    }
+    $("#finds").querySelectorAll("figure").forEach(f=>f.classList.toggle("on",f.id==="f"+i));
+    $("#stage").querySelectorAll("[data-c]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.c===i));
+  };
+  $("#stage").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const i=+b.dataset.c;if(!$("#stage").classList.contains("answered"))c.seen.add(i);beep("tap");open(i)});
   $("#stage").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{
     if($("#stage").classList.contains("answered"))return;
     const p=+b.dataset.p,want=c.risk?c.risk.plan:0,skipped=c.s.need.filter(i=>!c.seen.has(i)),ok=p===want&&!skipped.length;
     c.hurt=!!c.risk&&p===0;c.served=p===0&&!c.risk;c.right=p===want;
-    $("#stage").querySelectorAll("[data-p],[data-c]").forEach(x=>{x.disabled=true;if(+x.dataset.p===want)x.classList.add("right")});if(p!==want)b.classList.add("wrong");
+    $("#stage").querySelectorAll("[data-p]").forEach(x=>{x.disabled=true;if(+x.dataset.p===want)x.classList.add("right")});if(p!==want)b.classList.add("wrong");
+    const clue=c.risk||c.calm;if(clue){open(clue.at);$(`#f${clue.at}`).classList.add("clue")} // what decided it
     const show=()=>$(`[data-p="${want}"]`)?.scrollIntoView({block:"center"});setTimeout(show,50);
     c.slips+=c.right?+(skipped.length>0):2; // a wrong call costs two stars, a skipped check one
     const why=c.hurt?c.risk.bad:c.risk?c.risk.why:c.calm?.why||c.s.ok||["Skin whole, strand sound, history known: nothing blocks this service.","Peau intacte, mèche saine, historique connu : rien n’empêche ce service."];
@@ -275,14 +300,16 @@ function leave(c){
   const stars=c.hurt?0:Math.max(1,3-c.slips),mood=c.hurt?"sad":stars===3?"wow":stars===2?"happy":"calm";
   c.stars=stars;c.pay=c.hurt?0:c.served?c.s.pay+[0,0,8,20][stars]:c.right?25:0; // play money only
   const line=c.hurt?["I’m not coming back.","Je ne reviendrai pas."]:c.served?stars===3?["I love it! Six weeks, same time?","J’adore ! Dans six semaines, même heure ?"]:["Nice, thank you.","C’est beau, merci."]:c.right?["Thank you for being honest. I’ll be back.","Merci de ton honnêteté. Je reviens."]:["Oh. Okay then.","Ah bon. D’accord."];
-  $("#stage").innerHTML=`<div class="after">${c.served?`<div class="ba">${person(c.k,"calm",110)}<span>→</span>${person(c.s.after(c.k),mood,160)}</div>`:person(c.k,mood,170)}<div class="bubble"><b>${c.name}</b><p>${t(line)}</p></div><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><p class="cash">💵 +${c.pay}</p></div>`;
+  $("#stage").innerHTML=`<div class="after"><div class="station ba">${stationArt()}${c.served?`${person(c.k,"calm",104)}<span>→</span>${person(c.s.after(c.k),mood,160)}`:person(c.k,mood,165)}</div><div class="bubble"><b>${c.name}</b><p>${t(line)}</p></div><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><p class="cash">💵 +${c.pay}</p></div>`;
   beep(stars>1?"win":"bad");if(stars===3)confetti(24);
   footer(`<button class="btn wide" id="go">${T("Continue","Continuer")}</button>`);$("#go").onclick=next;
 }
 // your salon, decorated with what you earn
-const DECOR=[["🪴",120,"Plant","Plante"],["🖼️",200,"Art","Tableau"],["💡",300,"Lights","Lumières"],["🛋️",450,"Sofa","Divan"],["☕",600,"Coffee bar","Coin café"],["🎶",800,"Music","Musique"],["🐈",1100,"Salon cat","Chat du salon"],["🏆",1500,"Trophy","Trophée"]];
-const roomView=()=>`<div class="room">${roomArt(i=>S.salon.items.includes(i))}<b class="sign">${S.name?esc(first())+" · ":""}Salon</b></div>`;
+// price and name; drawn by DECOR_ART in the same order
+const DECOR=[[120,"Plant","Plante"],[200,"Art","Tableau"],[300,"Lights","Lumières"],[450,"Sofa","Divan"],[600,"Coffee bar","Coin café"],[800,"Music","Musique"],[1100,"Salon cat","Chat du salon"],[1500,"Trophy","Trophée"]];
+const roomView=()=>`<div class="room">${roomArt(i=>S.salon.items.includes(i),dayBook()[0].k)}<span class="host">${mascot("happy",88,false,"✂️")}</span><b class="sign">${S.name?esc(first())+" · ":""}Salon</b></div>`;
+const bookView3=()=>`<div class="book">${dayBook().map((c,i)=>`<button data-a="seat" data-v="${i}"><time>${[9,11,14][i]}${T(":00"," h")}</time><span class="face">${person(c.k,"happy",58)}</span><strong>${c.name}</strong><small>${c.s.icon} ${t(c.s.name)}</small></button>`).join("")}</div>`;
 const shopView=()=>{
   const left=DECOR.map((d,i)=>[d,i]).filter(([,i])=>!S.salon.items.includes(i)).slice(0,3);
-  return left.length?`<div class="shop">${left.map(([d,i])=>`<button data-a="buy" data-v="${i}" ${S.salon.cash<d[1]?"disabled":""} aria-label="${T(d[2],d[3])}, ${d[1]}"><b>${d[0]}</b>💵 ${d[1]}</button>`).join("")}</div>`:"";
+  return left.length?`<div class="shop">${left.map(([d,i])=>`<button data-a="buy" data-v="${i}" ${S.salon.cash<d[0]?"disabled":""}>${decorIcon(i)}<span>${T(d[1],d[2])}</span><i class="bar"><i style="width:${Math.min(100,S.salon.cash/d[0]*100)}%"></i></i>💵 ${d[0]}</button>`).join("")}</div>`:"";
 };

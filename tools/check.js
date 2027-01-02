@@ -82,8 +82,8 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
       if(g.lab==="repair"){$(`#viz g[data-i="${H.at}"]`).onclick();all("#how .opt").find(o=>o.textContent===H.say).click();continue}
       if(g.lab==="foils"){const i=H.findIndex(Boolean);if(i<0)$("#go").click();else $(`.foil[data-i="${i}"]`).click();continue}
       if(g.lab==="reset"){for(const i of H)$(`.tool[data-i="${i}"]`).click();for(let n=0;$(`[data-n="${n}"]`);n++)$(`[data-n="${n}"]`).click();continue}
-      if(g.lab==="zones"){for(const i of H)$(`g[data-i="${i}"]`).onclick();$("#go").click();continue}
-      if(["grain","nozzle","rods","grey"].includes(g.lab)){all(".opt").find(o=>o.textContent.trim().endsWith(H)).click();continue}
+      if(g.lab==="zones"){for(const i of H)$(`#stage g[data-i="${i}"]`).onclick();$("#go").click();continue}
+      if(["grain","nozzle","rods","grey","look"].includes(g.lab)){all(".opt").find(o=>o.textContent.trim().endsWith(H)).click();continue}
       if(g.lab==="perm"){for(let i=0;i<5;i++)$(`.opt[data-i="${i}"]`).click();continue}
       if(g.type==="mc"||g.type==="client")all(".opt").find(o=>o.textContent===t(g.a[0])).click();
       else if(g.type==="tf")all(".opt")[g.v?0:1].click();
@@ -185,6 +185,9 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
     await p.evaluate(k=>start("mix",[{g:{type:"lab",lab:"repair",arg:{fix:k}}}]),k);assert.strictEqual((await solve()).mistakes,0,k);await close();
     await p.evaluate(k=>{start("mix",[{g:{type:"lab",lab:"repair",arg:{fix:k}}}]);const w=HANDS.want.at,g=[...document.querySelectorAll("#viz g[data-i]")];g[(w+1)%g.length].onclick();g[w].onclick();document.querySelector('#how [data-ok="1"]').click()},k);assert(await p.locator(".fb.bad").count(),k);await p.evaluate(()=>quit());
   }
+  // every skin and strand finding has its own picture, and a client picked from the book is the one who sits down
+  assert(await p.evaluate(()=>{const ks=[...Object.entries(RISKS),...Object.entries(CALM)].filter(([,r])=>r.at<2).map(x=>x[0]),pics=ks.map(k=>lookShot(k).replace(/l\d+/g,""));return ks.every(k=>NAMED[k]||["cuts","scars"].includes(k))&&new Set(pics).size===ks.length&&!/undefined|NaN/.test(pics.join()+DECOR_ART.join())&&DECOR_ART.length===DECOR.length}),"finding pictures");
+  assert(await p.evaluate(()=>{const c=dayBook()[1];seatOne(1);const ok=run.cs.length===1&&run.cs[0]===c&&book[1]!==c&&new Set(book.map(b=>b.name)).size===3;quit();return ok}),"appointment book");
   // looks worrying but is fine: starting is right, and the reason names the fact she saw
   for(const k of await p.evaluate(()=>Object.keys(CALM))){
     await p.evaluate(k=>{const s=Object.keys(SERVICES).find(x=>SERVICES[x].calm?.includes(k)),c=makeClient(s,false);c.calm=CALM[k];start("salon",[{play:()=>arrive(c),c}],{cs:[c]});document.querySelectorAll("[data-c]").forEach(b=>b.click())},k);
