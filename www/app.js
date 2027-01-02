@@ -52,8 +52,10 @@ function load(){
 let S=load(), tab="learn", run=null;
 const save=()=>{try{const raw=JSON.stringify(S);localStorage.setItem(KEY,raw);lastSaveBytes=raw.length}catch(e){toast(T("Couldn’t save: storage is full","Sauvegarde impossible : mémoire pleine"))}};
 const first=()=>S.name.trim().split(/\s+/)[0];
-const T=(en,fr)=>S.lang==="fr"?fr:en;
-const t=p=>p[S.lang==="fr"?1:0]??p[0];
+// French spaces before ? ! : ; » never break the line
+const nb=s=>typeof s==="string"?s.replace(/ (?=[?!:;»])/g,"\u00a0").replace(/« /g,"«\u00a0"):s;
+const T=(en,fr)=>S.lang==="fr"?nb(fr):en;
+const t=p=>S.lang==="fr"?nb(p[1]??p[0]):p[0];
 
 function streak(){
   const set=new Set(S.days),d=new Date();d.setHours(12);let n=0;
@@ -102,14 +104,51 @@ function beep(kind){
     f.forEach((hz,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz;o.type=kind==="bad"?"triangle":"sine";
       g.gain.setValueAtTime(.09,n+i*.08);g.gain.exponentialRampToValueAtTime(.001,n+i*.08+.2);o.connect(g).connect(ac.destination);o.start(n+i*.08);o.stop(n+i*.08+.21)});
   }catch(e){}
-  if(kind==="bad")navigator.vibrate?.(60);
+  navigator.vibrate?.({tap:8,good:16,win:[20,50,20],bad:60}[kind]);
 }
+const still=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const slide=(el,x,y=0)=>{if(!still())el.animate([{opacity:x||y?0:1,transform:`translate(${x}px,${y}px)`},{}],{duration:220,easing:"cubic-bezier(.2,.8,.3,1)"})};
 function confetti(n=50){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  if(still())return;
   for(let i=0;i<n;i++){const e=document.createElement("i");e.className="cf";e.style.cssText=`left:${Math.random()*100}vw;background:${["#ff8fb8","#b79bff","#ffcf5c","#7fd8f0","#8be3c4"][i%5]};animation-delay:${Math.random()*.3}s;--x:${Math.random()*120-60}px`;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 }
 let tt;
 function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2000)}
+
+// the app's own yes/no sheet; Back, Escape or a tap outside all mean "no"
+function ask(q,yes,no){return new Promise(done=>{
+  const d=$("#sheet");d.returnValue="";
+  d.innerHTML=`<div>${mascot("calm",84,true)}<h2>${q}</h2><button class="btn wide" data-r="">${no}</button><button class="btn wide ghost" data-r="1">${yes}</button></div>`;
+  d.onclose=()=>done(d.returnValue==="1");
+  d.onclick=e=>{const b=e.target.closest("[data-r]");if(b)d.close(b.dataset.r);else if(e.target===d)d.close("")};
+  d.showModal();
+})}
+
+/* ---------- back ---------- */
+// Android asks goBack() first (MainActivity); a browser gets one history entry per layer she can go back through.
+const NATIVE=!!window.Capacitor?.isNativePlatform?.(),spots={};
+let depth=history.state?.d||0,mute=false,from="learn"; // from: the tab that opened the handbook or the side module
+const side=()=>["book","micro"].includes(tab),place=()=>tab+(tab==="job"?jobTab+jobOpen:"");
+const layers=()=>(tab!=="learn")+(side()&&from!=="learn")+(tab==="job"&&!!jobOpen)+(run?1+Math.min(run.i,run.cards):0);
+function sync(){
+  if(NATIVE||mute)return;const n=layers();
+  while(depth<n)history.pushState({d:++depth},"");
+  if(depth>n){mute=true;history.go(n-depth);depth=n}
+}
+// true when there was something to go back from
+function goBack(){
+  if($("#sheet").open){$("#sheet").close("");return true}
+  if(run){if(!run.over&&run.i&&run.steps[run.i].card){run.i--;step(-1)}else leaveRun();return true}
+  if(tab==="learn")return false;
+  spots[place()]=scrollY;
+  if(tab==="job"&&jobOpen)jobOpen="";else tab=side()?from:"learn";
+  render();scrollTo(0,spots[place()]||0);slide($view,-26);return true;
+}
+async function leaveRun(){
+  const exam=run.kind==="boss";
+  if(run.over||!run.i&&!exam)return quit();
+  const r=run;if(await ask(exam?T("Leave the exam? It counts as a failed attempt.","Quitter l’examen ? Ça compte comme un échec."):T("Stop here? This round won’t count.","On arrête ici ? Cette partie ne comptera pas."),T("Leave","Quitter"),T("Keep going","Je continue"))&&run===r)quit();
+}
 
 /* ---------- screens ---------- */
 const $top=$("#top"),$view=$("#view"),$nav=$("#nav"),$play=$("#play");
@@ -122,6 +161,7 @@ function render(){
   $view.innerHTML={learn:learnView,practice:practiceView,job:jobView,me:meView,book:bookView,micro:microView}[tab]();
   if(tab==="book")search();
   afterJob();
+  sync();
 }
 // The one lesson, exam or confirmation that moves her forward now.
 function nextUp(){
@@ -254,11 +294,12 @@ const quizzable=list=>list.flatMap(x=>x.l.games.map((g,i)=>({g,id:gameId(x,i)}))
 const lastSeen=list=>list.sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0));
 const drawExam=wi=>shuffle(WORLDS[wi].lessons.flatMap(l=>EXAM[l.id].map((vs,c)=>lastSeen(shuffle(vs.map((x,v)=>({x,id:`${l.id}:${c}:${v}`,lesson:l.id}))))[0]))).map(s=>typeof s.x==="function"?{...s,x:s.x()}:s);
 function start(kind,steps,extra={}){
-  run={kind,steps,i:0,mistakes:0,combo:0,xp:0,total:steps.length,...extra};
-  if($("#play").hidden){history.pushState({run:1},"");play(true)}
+  run={kind,steps,i:0,mistakes:0,combo:0,xp:0,total:steps.length,cards:Math.max(0,steps.findIndex(x=>!x.card)-1),open:new Set(),far:0,...extra};
+  play(true);$("#play").innerHTML="";
   step();
 }
 function play(on){
+  document.querySelectorAll(".cf").forEach(e=>e.remove()); // no confetti left over on the next screen
   $("#play").hidden=!on;document.body.classList.toggle("playing",on);
   for(const id of ["top","view","nav"])$("#"+id).inert=on;
 }
@@ -266,7 +307,15 @@ function startLesson(id){
   const x=LESSON_MAP[id];if(!x)return;
   start("lesson",[...x.l.cards.map(c=>({card:c})),...lastSeen(quizzable([x])).slice(0,x.l.ask),...handsStep(id)],{x});
 }
-function quit(){run=null;play(false);render()}
+function quit(){
+  const r=run;run=null;
+  if(r?.kind==="boss"&&!r.over)tab="learn";
+  if(!S.hi){S.hi=true;save()}
+  play(false);render();if(!r)return;
+  slide($view,0,18);
+  if(r.kind==="lesson"&&r.over&&tab==="learn")$(".node.now")?.scrollIntoView({block:"center",behavior:still()?"auto":"smooth"}); // the ribbon moved on: show where to
+  if(stale)location.reload();
+}
 function openExam(wi){start("lobby",[{lobby:wi}])}
 // The attempt is recorded as failed up front, so closing the app or going back can never reroll the questions.
 // shortcut: local data and the phone clock can be edited to skip the wait, use a server if that ever matters.
@@ -285,14 +334,27 @@ function markExam(){
   const missed=new Set(run.steps.filter(s=>!s.ok).map(s=>s.lesson));
   S.exam[WORLDS[run.world].id].redo=[...missed];save();
 }
-function step(){
+// Bouclette asks: a question that opens the screen goes in her speech bubble
+function asks(){
+  const q=$("#stage>.q:first-child");if(!q)return;
+  const d=document.createElement("div");d.className="asks";d.innerHTML=mascot("calm",70,true);q.before(d);d.append(q);
+}
+function progress(n){
+  run.far=Math.max(run.far,n/run.steps.length*100);$(".phead .bar i").style.width=run.far+"%";
+  $(".phead span").textContent=run.kind!=="boss"&&run.combo>1?"⚡"+run.combo:`${Math.min(run.i+1,run.steps.length)}/${run.steps.length}`;
+}
+function step(dir=1){
   const s=run.steps[run.i];if(!s)return finish();
   if(s.id)S.seen[s.id]=Date.now();
-  const pct=run.i/run.steps.length*100;
-  $("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:${pct}%"></i></div><span>${run.kind==="boss"||run.combo<=1?`${run.i+1}/${run.total}`:"⚡"+run.combo}</span></div><div id="stage" class="${s.card||s.g?.type==="tf"?"mid":""}" tabindex="-1"></div><div id="foot" aria-live="polite"></div>`;
+  // the header stays, so the bar glides instead of jumping
+  if(!$(".phead"))$("#play").innerHTML=`<div class="phead"><button data-a="quit" aria-label="${T("Close","Fermer")}">✕</button><div class="bar"><i style="width:0"></i></div><span></span></div><div id="stage"></div><div id="foot"></div>`;
+  $("#stage").outerHTML=`<div id="stage" class="${s.card||s.g?.type==="tf"?"mid":""} ${dir<0?"rev":""}" tabindex="-1"></div>`;
+  $("#foot").outerHTML='<div id="foot" aria-live="polite"></div>';
+  progress(run.i);sync();
   $("#play").scrollTop=0;
   if(s.after&&!s.after.served)return next();
   if(s.card)showCard(s.card);else if(s.hello)hello();else if(s.play)s.play();else if(s.after)HANDS.reset({blade:s.after.key==="shave"});else if(s.pledge)showPledge();else if(s.lobby!==undefined)showLobby(s.lobby);else if(s.bypass!==undefined)showBypass(s.bypass);else if(s.x)showExam(s);else GAMES[s.g.type](s.g);
+  asks();
   $("#stage").focus({preventScroll:true});
 }
 function next(){run.i++;step()}
@@ -336,16 +398,21 @@ function showExam(s){
   $("#go").onclick=()=>{s.ok=all.every((b,i)=>on(b)===list[i].ok);markExam();next()};
 }
 function footer(html){$("#foot").innerHTML=html}
-// drag a card aside: left is the first choice, right the second
-function swipe(el,cb){
-  let x0=null,dx=0;el.style.touchAction="pan-y";
-  el.onpointerdown=e=>{x0=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.style.transition="none"};
-  el.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`};
-  el.onpointerup=el.onpointercancel=e=>{if(x0===null)return;x0=null;el.style.transition="";el.style.transform="";if(e.type==="pointerup"&&Math.abs(dx)>70)cb(dx>0?1:0)};
+// drag a card aside: left is the first choice, right the second; a quick flick counts too
+function swipe(el,names,cb){
+  let x0=null,dx=0,at=0;el.style.touchAction="pan-y";
+  const say=()=>{const d=Math.abs(dx)>24?dx>0?1:0:-1;el.classList.toggle("to0",d===0);el.classList.toggle("to1",d===1);el.dataset.say=names[d]||""};
+  el.onpointerdown=e=>{if(!e.isPrimary)return;x0=e.clientX;dx=0;at=e.timeStamp;el.setPointerCapture(e.pointerId);el.style.transition="none"};
+  el.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;say()};
+  el.onpointerup=el.onpointercancel=e=>{
+    if(x0===null)return;x0=null;const d=dx,quick=Math.abs(d)/Math.max(1,e.timeStamp-at)>.5;
+    dx=0;say();el.style.transition="";el.style.transform="";
+    if(e.type==="pointerup"&&(Math.abs(d)>80||quick&&Math.abs(d)>30))cb(d>0?1:0);
+  };
 }
 function showCard(card){
-  const id=ALL.find(x=>x.l.cards.includes(card))?.id,gap=GUESS[id+":"+(id?LESSON_MAP[id].l.cards.indexOf(card):"")],li=S.lang==="fr"?1:0,hole=gap&&card.b.find(b=>b[0].includes(gap[0][0])&&b[1].includes(gap[0][1]));
-  $("#stage").innerHTML=`<div class="lcard learn">${mascot("happy",72,true)}${card.art?`<div class="art">${card.art()}</div>`:`<div class="icon">${card.icon}</div>`}<h2>${t(card.h)}</h2>${card.b.map(b=>`<p>${b===hole?t(b).replace(gap[0][li],()=>`<b class="gap">?</b>`):t(b)}</p>`).join("")}</div>${hole?`<div class="chips">${shuffle([0,1,2]).map(i=>`<button data-g="${i}">${gap[i][li]}</button>`).join("")}</div>`:""}`;
+  const id=ALL.find(x=>x.l.cards.includes(card))?.id,gap=GUESS[id+":"+(id?LESSON_MAP[id].l.cards.indexOf(card):"")],hole=gap&&!run.open.has(card)&&card.b.find(b=>b[0].includes(gap[0][0])&&b[1].includes(gap[0][1]));
+  $("#stage").innerHTML=`<div class="lcard learn">${mascot("happy",72,true)}${card.art?`<div class="art">${card.art()}</div>`:`<div class="icon">${card.icon}</div>`}<h2>${t(card.h)}</h2>${card.b.map(b=>`<p>${b===hole?t(b).replace(t(gap[0]),()=>`<b class="gap">?</b>`):t(b)}</p>`).join("")}</div>${hole?`<div class="chips">${shuffle([0,1,2]).map(i=>`<button data-g="${i}">${t(gap[i])}</button>`).join("")}</div>`:""}`;
   footer(`<button class="btn wide" id="go" ${hole?"disabled":""}>${hole?T("Fill the gap","Complète"):T("Got it","Compris")}</button>`);
   $("#go").onclick=()=>{beep("tap");next()};
   // she can go straight to the questions, except on the first PAMT briefing: that one must be read
@@ -355,7 +422,7 @@ function showCard(card){
   if(hole)$("#stage").querySelectorAll("[data-g]").forEach(b=>b.onclick=e=>{
     e.stopPropagation();
     if(+b.dataset.g){first=false;beep("bad");b.disabled=true;b.classList.add("shake");return}
-    $(".gap").textContent=gap[0][li];$(".gap").classList.add("full");$(".chips").remove();beep("good");if(first){run.xp+=4;S.xp+=4}
+    $(".gap").textContent=t(gap[0]);$(".gap").classList.add("full");$(".chips").remove();run.open.add(card);beep("good");if(first){run.xp+=4;S.xp+=4}
     $(".learn .mascot").outerHTML=mascot(first?"wow":"happy",72,true);$("#go").disabled=false;$("#go").textContent=T("Got it","Compris");$("#go").focus({preventScroll:true});
   });
   $("#stage").onclick=()=>$("#go").click(); // the whole card is the button, not just the bottom bar
@@ -372,9 +439,11 @@ function answer(ok,why){
   }
   save();
   const about=!ok&&ALL.find(x=>x.id===(s.id?.split(":")[0]||(run.kind==="lesson"&&run.x.id))),keys=about?about.l.cards.map(c=>`<strong>${t(c.h)}</strong>${c.b.map(b=>`<p>${t(b)}</p>`).join("")}`).join(""):"";
-  $("#stage").classList.add("answered");
-  footer(`<div class="fb ${ok?"good":"bad"}">${mascot(ok?"wow":"sad",56)}<div><strong>${ok?T("Yes!","Oui !"):T("Not quite","Pas tout à fait")}</strong><span>${why?t(why):""}</span></div></div>${keys?`<div class="keys" hidden>${keys}</div>`:""}<button class="btn wide" id="go">${T("Continue","Continuer")}</button>${keys?`<button class="link" id="why">${T("Show me the lesson","Montre-moi la leçon")}</button>`:""}`);
-  $("#go").onclick=next;
+  const st=$("#stage");st.style.minHeight=st.offsetHeight+"px";st.classList.add("answered");progress(run.i+1);
+  const kit=st.querySelector(".asks .mascot"),seen=kit?.getClientRects().length;if(kit)kit.outerHTML=mascot(ok?"wow":"sad",70,true);
+  footer(`<div class="fb ${ok?"good":"bad"}">${seen?"":mascot(ok?"wow":"sad",56)}<div><strong>${ok?T("Yes!","Oui !"):T("Not quite","Pas tout à fait")}</strong><span>${why?t(why):""}</span></div></div>${keys?`<div class="keys" hidden>${keys}</div>`:""}<button class="btn wide" id="go">${T("Continue","Continuer")}</button>${keys?`<button class="link" id="why">${T("Show me the lesson","Montre-moi la leçon")}</button>`:""}`);
+  $("#go").onclick=()=>next();
+  if(!s.play){const last=st.querySelector(".opt.right")||st.lastElementChild,over=last.getBoundingClientRect().bottom+12-$("#foot").getBoundingClientRect().top;if(over>0)$("#play").scrollBy({top:over,behavior:still()?"auto":"smooth"})}
   if(keys)$("#why").onclick=e=>{$(".keys").hidden=false;e.currentTarget.remove()};
 }
 function choices(prompt,options,why,deck){
@@ -385,7 +454,7 @@ function choices(prompt,options,why,deck){
     const ok=options[b.dataset.i].ok;if(!ok)b.classList.add("wrong");answer(ok,why);
   });
   // true or false: throw the card right for true, left for false
-  if(deck){$("#stage .opts").classList.add("tf");const c=$("#stage .lcard");c.classList.add("toss");swipe(c,s=>$(`#stage .opt[data-i="${s?0:1}"]`).click())}
+  if(deck){$("#stage .opts").classList.add("tf");const c=$("#stage .lcard");c.classList.add("toss");swipe(c,[T("False","Faux"),T("True","Vrai")],s=>$(`#stage .opt[data-i="${s?0:1}"]`).click())}
 }
 const opts=a=>shuffle(a.map((v,i)=>({label:t(v),ok:i===0})));
 const GAMES={
@@ -395,12 +464,16 @@ const GAMES={
   order:g=>{
     let pool=shuffle(g.items.map((v,i)=>i));if(pool.every((v,i)=>v===i))pool.reverse();
     const picked=[];let slip=false;
-    $("#stage").innerHTML=`<h2 class="q">${t(g.q)}</h2><p class="muted">${T("Tap in order","Touche dans l’ordre")}</p><ol id="seq"></ol><div class="opts">${pool.map(i=>`<button class="opt" data-i="${i}">${t(g.items[i])}</button>`).join("")}</div>`;
+    $("#stage").innerHTML=`<h2 class="q">${t(g.q)}</h2><p class="muted">${T("Tap in order","Touche dans l’ordre")}</p><div class="opts">${pool.map(i=>`<button class="opt" data-i="${i}">${t(g.items[i])}</button>`).join("")}</div>`;
     $("#stage").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
       const i=+b.dataset.i;
       if(i!==picked.length){slip=true;b.classList.add("shake");beep("bad");setTimeout(()=>b.classList.remove("shake"),400);return}
-      picked.push(i);b.remove();beep("tap");$("#seq").insertAdjacentHTML("beforeend",`<li>${t(g.items[i])}</li>`);
-      if(picked.length===g.items.length)answer(!slip,g.why);
+      picked.push(i);b.disabled=true;b.classList.add("right");b.insertAdjacentHTML("afterbegin",`<i class="nth">${i+1}</i>`);beep("tap");
+      if(picked.length<g.items.length)return;
+      const all=[...$("#stage").querySelectorAll(".opt")],was=all.map(x=>x.getBoundingClientRect().top);
+      all.sort((x,y)=>x.dataset.i-y.dataset.i).forEach(x=>x.parentNode.append(x));
+      if(!still())pool.forEach((n,k)=>{const x=all[n];x.animate([{transform:`translateY(${was[k]-x.getBoundingClientRect().top}px)`},{}],{duration:320,easing:"ease-out"})});
+      answer(!slip,g.why);
     });
   },
   match:g=>{
@@ -408,7 +481,7 @@ const GAMES={
     let sel=null,left=g.pairs.length,slip=false;
     $("#stage").innerHTML=`<h2 class="q">${t(g.q)}</h2><div class="match"><div>${col(0)}</div><div>${col(1)}</div></div>`;
     $("#stage").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
-      if(!sel||sel.dataset.s===b.dataset.s){sel?.classList.remove("sel");sel=b;b.classList.add("sel");return}
+      if(!sel||sel.dataset.s===b.dataset.s){sel?.classList.remove("sel");sel=b;b.classList.add("sel");beep("tap");return}
       if(sel.dataset.i===b.dataset.i){[sel,b].forEach(x=>{x.classList.remove("sel");x.classList.add("right");x.disabled=true});beep("tap");if(--left===0)answer(!slip,g.why)}
       else{slip=true;beep("bad");[sel,b].forEach(x=>{x.classList.add("shake");setTimeout(()=>x.classList.remove("shake"),400)});sel.classList.remove("sel")}
       sel=null;
@@ -421,10 +494,12 @@ const GAMES={
     const put=b=>{
       if(!deck.length)return;const item=g.items[deck[0]],el=$(".deck .opt");
       if(item[1]!==b){slip=true;beep("bad");el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");return}
-      $(`.bin[data-b="${b}"]`).insertAdjacentHTML("beforeend",`<span>${t(item[0])}</span>`);deck.shift();beep("good");top();
+      $(`.bin[data-b="${b}"]`).insertAdjacentHTML("beforeend",`<span>${t(item[0])}</span>`);deck.shift();beep("good");
+      const gone=document.createElement("div");gone.className="gone";gone.innerHTML=el.innerHTML;top();
+      if(!still()){$(".deck").append(gone);gone.animate([{},{transform:`translate(${g.bins.length===2?(b?60:-60):0}%,110%) scale(.3)`,opacity:0}],{duration:260,easing:"ease-in"}).onfinish=()=>gone.remove()}
       if(!deck.length)answer(!slip,null);
     };
-    const top=()=>{$(".deck").innerHTML=deck.length?`<i></i><div class="opt toss" data-i="${deck[0]}">${t(g.items[deck[0]][0])}</div><em>${deck.length}</em>`:"";if(deck.length&&g.bins.length===2)swipe($(".deck .opt"),put)};
+    const top=()=>{$(".deck").innerHTML=deck.length?`<i></i><div class="opt toss" data-i="${deck[0]}">${t(g.items[deck[0]][0])}</div><em>${deck.length}</em>`:"";if(deck.length&&g.bins.length===2)swipe($(".deck .opt"),g.bins.map(t),put)};
     top();$("#stage").querySelectorAll(".bin").forEach(b=>b.onclick=()=>put(+b.dataset.b));
   },
   // select every item that applies, then check
@@ -537,6 +612,7 @@ function finish(){
   run.over=true;touchDay(run.kind==="boss"&&"lesson");
   const now=todo(); // carry straight on with today's plan
   if(!cta&&now&&["lesson","review"].includes(kind)||!cta&&kind==="salon"&&run.cs.length===1&&now)cta=`<button class="btn wide" data-a="${now[0]}" data-v="${now[1]}">${T("Next:","Ensuite :")} ${now[2]}</button>`;
+  if(!cta&&run.again)cta=`<button class="btn wide" data-a="${run.again[0]}" data-v="${run.again[1]||""}">🔁 ${T("Play again","Rejouer")}</button>`;
   if(win){beep("win");confetti()}
   $("#play").innerHTML=`<div class="end">${mascot(win?"wow":"sad",150,false,win?"🏆":"")}<h1>${head}</h1><p>${run.xp?`+${run.xp} XP · `:""}🔥 ${streak()}</p>${extra}${cta}<button class="btn wide ${cta?"ghost":""}" data-a="quit">${cta?T("Home","Accueil"):T("Continue","Continuer")}</button></div>`;
 }
@@ -547,7 +623,7 @@ function hello(){
   footer(`<button class="btn wide" id="go">${T("Let’s go","C’est parti")}</button>`);
   const keep=()=>{S.name=$("#who").value.trim()};
   $("#stage").querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{keep();S.lang=b.dataset.l;document.documentElement.lang=S.lang;hello()});
-  $("#go").onclick=()=>{keep();S.hi=true;save();history.back()};
+  $("#go").onclick=()=>{keep();S.hi=true;save();quit()};
 }
 function pledge(){
   if(!S.boss.pamt||examState(0).redo.length)return openExam(0);
@@ -561,14 +637,14 @@ function showPledge(){
     const on=!ok.has(b.dataset.i);on?ok.add(b.dataset.i):ok.delete(b.dataset.i);
     b.classList.toggle("right",on);b.setAttribute("aria-pressed",on);beep("tap");$("#go").disabled=ok.size<PLEDGES.length;
   });
-  $("#go").onclick=()=>{S.ready=true;touchDay();beep("win");confetti(80);tab="job";history.back()};
+  $("#go").onclick=()=>{S.ready=true;touchDay();beep("win");confetti(80);tab="job";quit()};
 }
 
 /* ---------- events ---------- */
 function openExt(u){const b=window.Capacitor?.Plugins?.Browser;if(b)b.open({url:u});else window.open(u,"_blank","noopener")}
 async function copy(text){try{await navigator.clipboard.writeText(text);toast(T("Copied!","Copié !"))}catch(e){toast(T("Select the text and copy it","Sélectionne le texte et copie-le"))}}
 const ACT={...JOB_ACT,
-  tab:v=>{tab=v;scrollTo(0,0)},
+  tab:v=>{if(!side())from=tab;if(v===tab)scrollTo({top:0,behavior:still()?"auto":"smooth"});tab=v},
   tojob:v=>{tab="job";jobTab=v||"plan";jobOpen="";sel=S.salons.find(followDue)?.id||sel;scrollTo(0,0)},
   toads:()=>{tab="job";jobTab="find";jobOpen="";JOB_ACT.fkind("ads")},
   world:v=>{openW=openW||new Set([...document.querySelectorAll(".world[aria-expanded=true]")].map(b=>+b.dataset.v));openW.has(+v)?openW.delete(+v):openW.add(+v)},
@@ -581,14 +657,14 @@ const ACT={...JOB_ACT,
   boss:v=>openExam(+v),
   pledge,
   review:startReview,
-  numbers:()=>start("mix",shuffle(Object.keys(GEN)).slice(0,8).map(k=>({g:{type:"lab",lab:k}}))),
+  numbers:()=>start("mix",shuffle(Object.keys(GEN)).slice(0,8).map(k=>({g:{type:"lab",lab:k}})),{again:["numbers"]}),
   weak:()=>start("weak",shuffle(S.weak.filter(findGame)).slice(0,10).map(id=>({id,g:findGame(id)}))),
-  mix:()=>start("mix",lastSeen(shuffle(quizzable(ALL.filter(x=>done(x.id))))).slice(0,10)),
-  lab:v=>start("mix",[1,2,3,4,5].map(()=>({g:{type:"lab",lab:v}}))),
-  quit:()=>history.back(),
+  mix:()=>start("mix",lastSeen(shuffle(quizzable(ALL.filter(x=>done(x.id))))).slice(0,10),{again:["mix"]}),
+  lab:v=>start("mix",[1,2,3,4,5].map(()=>({g:{type:"lab",lab:v}})),{again:["lab",v]}),
+  quit:leaveRun,back:goBack,
   quest:v=>{if(!S.ready&&NEEDS_READY.includes(+v))return;S.quests[v]=!S.quests[v];if(S.quests[v]){beep("win");confetti(20);touchDay()}save()},
   mission:v=>{S.missions[v]=!S.missions[v];if(S.missions[v]){beep("win");confetti(20);touchDay()}save()},
-  del:v=>{if(confirm(T("Remove this salon?","Retirer ce salon ?"))){S.salons=S.salons.filter(s=>s.id!==+v);save()}},
+  del:async v=>{if(await ask(T("Remove this salon?","Retirer ce salon ?"),T("Remove","Retirer"),T("Keep it","Garder"))){S.salons=S.salons.filter(s=>s.id!==+v);save();render()}},
   copy:v=>copy($("#"+v).textContent),
   bfilter:v=>{bFilter=v},
   mtab:v=>{microTab=v;scrollTo(0,0)},
@@ -602,10 +678,10 @@ const ACT={...JOB_ACT,
   addhrs:v=>{S.pamtHours=Math.min(5000,Math.max(0,Math.round(((S.pamtHours||0)+Number(v))*10)/10));save();beep("tap")},
   dlbk:()=>saveFile(`salon30-backup-${dayKey()}.json`,"application/json",[...new TextEncoder().encode(JSON.stringify(S,null,2))].map(b=>String.fromCharCode(b)).join("")),
   export:()=>{$("#bk").value=JSON.stringify(S);copy($("#bk").value)},
-  import:()=>{
+  import:async()=>{
     let p;try{p=JSON.parse($("#bk").value)}catch(e){}
     if(!p||!p.stars||typeof p!=="object"){toast(T("That isn’t a Salon30 backup","Ce n’est pas une sauvegarde Salon30"));return}
-    if(confirm(T("Replace current progress with this backup?","Remplacer la progression par cette sauvegarde ?"))){
+    if(await ask(T("Replace current progress with this backup?","Remplacer la progression par cette sauvegarde ?"),T("Replace","Remplacer"),T("Cancel","Annuler"))){
       const old=S;S=clean(p);
       // an older backup must not wipe failed attempts, waits or the memory of questions already seen
       for(const k in old.exam){
@@ -614,22 +690,27 @@ const ACT={...JOB_ACT,
         S.exam[k].skips=skips;
       }
       for(const k in old.seen)S.seen[k]=Math.max(old.seen[k],S.seen[k]||0);
-      save();touchDay();
+      save();touchDay();render();
     }
   }
 };
 document.addEventListener("click",e=>{
   const ext=e.target.closest("[data-ext]");if(ext){e.preventDefault();openExt(ext.href);return}
   const el=e.target.closest("[data-a]");if(!el||el.disabled)return;
+  const was=place(),y=scrollY;spots[was]=y;
   ACT[el.dataset.a](el.dataset.v);
-  if(!run&&!["copy","doc","export","ai","post","dlbk","share","quit","pledge","cvpaste"].includes(el.dataset.a)){
+  if(!run&&!["copy","doc","export","ai","post","dlbk","share","quit","pledge","cvpaste","back"].includes(el.dataset.a)){
     render();
+    // a tab opens where she left it, a new page at its top
+    if(place()!==was){scrollTo(0,el.dataset.a==="tab"&&!side()?spots[place()]||0:0);slide($view,0,10)}
     if(el.dataset.v!==undefined)document.querySelector(`[data-a="${el.dataset.a}"][data-v="${CSS.escape(el.dataset.v)}"]`)?.focus({preventScroll:true}); // keyboard and TalkBack keep their place
   }
 });
+// the second tap of a double tap must not skip the screen that just appeared
+document.addEventListener("click",e=>{if(e.isTrusted&&e.detail>1&&e.target.closest("#go,#stage.mid")){e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("keydown",e=>{
-  if(!run||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
-  if(e.key==="Escape"&&run.kind!=="boss"){e.preventDefault();history.back();return}
+  if(!run||$("#sheet").open||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
+  if(e.key==="Escape"){e.preventDefault();leaveRun();return}
   if(e.key==="Enter"&&$("#go")&&!$("#go").disabled){e.preventDefault();$("#go").click();return}
   const n=+e.key;if(n>=1&&n<=4){const opt=$("#stage")?.querySelectorAll(".opt:not(:disabled)")[n-1];if(opt){e.preventDefault();opt.click()}}
 });
@@ -652,17 +733,12 @@ document.addEventListener("submit",e=>{
   else{S.name=f.n.value.trim();S.link=f.l.value.trim();save();toast(T("Saved","Enregistré"))}
   render();
 });
-// Android back button closes the lesson instead of the app.
-addEventListener("popstate",()=>{
-  if(!run)return;
-  if(run.kind==="boss"&&!run.over){
-    if(!confirm(T("Leave the exam? It counts as a failed attempt.","Quitter l’examen ? Ça compte comme un échec."))){history.pushState({run:1},"");return}
-    tab="learn";
-  }
-  if(!S.hi){S.hi=true;save()}
-  quit();
-  if(stale)location.reload();
+addEventListener("popstate",e=>{
+  const d=e.state?.d||0,was=depth;depth=d;
+  if(mute)mute=false;else if(d<was)goBack();
+  sync();
 });
+history.scrollRestoration="manual";
 // refresh the exam countdown when she comes back to the app
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!run&&tab==="learn")render()});
 render();

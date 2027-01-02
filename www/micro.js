@@ -208,7 +208,7 @@ function startMicroQuiz(){
 function microView(){
   const m=microState(),v=microVerdict(m),sum=microSummary();
   const subtabs=[["check","📋",T("Checker","Vérif.")],["depth","📏",T("Depth","Prof.")],["learn","🎓",T("Learn","Cours")],["scripts","✉️",T("Scripts","Scripts")]];
-  let h=`<div class="micro-head"><button class="pill" data-a="tab" data-v="learn">← ${T("Back","Retour")}</button><span class="pill micro-badge ${sum.tone}">${sum.checked}/${sum.total} ${T("ready","prêt")}</span></div>
+  let h=`<div class="micro-head"><button class="pill" data-a="back">← ${T("Back","Retour")}</button><span class="pill micro-badge ${sum.tone}">${sum.checked}/${sum.total} ${T("ready","prêt")}</span></div>
   <div class="hero micro-hero"><div class="micro-orb">💉</div><div><h1>${T("Microneedling QC","Micro-aiguillage QC")}</h1><p>${T("Optional side track · License checker","Module à côté · Vérificateur")}</p></div></div>
   <div class="subtabs">${subtabs.map(([k,i,l])=>`<button class="${microTab===k?"on":""}" data-a="mtab" data-v="${k}">${i} ${l}</button>`).join("")}</div>`;
 

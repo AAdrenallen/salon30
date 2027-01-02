@@ -59,7 +59,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"}),errors=[];
   p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>m.type()==="error"&&errors.push(m.text()));
   let cvPdf="";await p.route("https://**/*",r=>r.fulfill({json:{at:0,jobs:[]},headers:{"access-control-allow-origin":"*"}})); // tests never touch the real services
-  p.on("dialog",d=>d.accept());
+  p.setDefaultTimeout(8000);p.on("dialog",d=>d.accept());
   const url="file://"+path.join(__dirname,"../www/index.html");
   await p.goto(url);
   // old-app data is migrated, invented seed salons dropped
@@ -131,7 +131,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
     await p.reload();await unfold();e=await ex(w);assert(!e.open&&e.redo.length&&e.wait>3.9*36e5);await locked(w);
     if(!w){
       // an old backup, clean of attempts, does not lift the block
-      await p.evaluate(()=>{const x=JSON.parse(JSON.stringify(S));x.exam={};x.seen={};tab="me";render();document.querySelector("#bk").value=JSON.stringify(x);ACT.import();tab="learn";render()});
+      await p.evaluate(()=>{const x=JSON.parse(JSON.stringify(S));x.exam={};x.seen={};tab="me";render();document.querySelector("#bk").value=JSON.stringify(x);ACT.import()});await p.click('#sheet [data-r="1"]');await p.waitForSelector("#sheet[open]",{state:"hidden"});await p.evaluate(()=>{tab="learn";render()});
       e=await ex(0);assert(!e.open&&e.redo.length&&e.n===1);assert(await p.evaluate(()=>Object.keys(S.seen).filter(k=>k.split(":").length===3).length)===n);
       // sloppy study does not clear a topic
       await p.click(`.node[data-a=lesson][data-v="${e.redo[0]}"]`);await p.evaluate(()=>{run.mistakes=2});await solve();await close();assert.strictEqual((await ex(0)).redo.length,e.redo.length);
@@ -140,7 +140,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
     await later();
     // leaving mid-exam (Back, or killing the app) counts, with a longer wait; no question comes back
     const second=await exam(w,{stop:2});assert(second.every(id=>!first.includes(id)),"retake repeats questions");
-    if(w%2){await p.reload();await unfold()}else{await p.goBack();await p.waitForSelector("#play",{state:"hidden"})}
+    if(w%2){await p.reload();await unfold()}else{await p.goBack();await p.waitForSelector("#sheet[open]");await p.goBack();await p.waitForSelector("#sheet[open]",{state:"hidden"});assert(await p.evaluate(()=>run.kind==="boss"),"Back again means stay");await p.click("[data-a=quit]");await p.click('#sheet [data-r="1"]');await p.waitForSelector("#play",{state:"hidden"})}
     e=await ex(w);assert(e.n===2&&!e.won&&!e.open&&e.wait>19.9*36e5&&e.redo.length===WORLDS[w].lessons.filter(l=>second.slice(2).some(id=>id.startsWith(l.id+":"))).length);
     if(w%2){
       // skipping the lock: three deliberate taps, noted, attempt count kept, missed topics sent to review
@@ -239,6 +239,17 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   await p.click("#nav [data-v=practice]");await p.click("[data-a=mix]");await solve();await close();
   // back button leaves a lesson, not the app
   await p.click("[data-a=mix]");await p.goBack();await p.waitForSelector("#play",{state:"hidden"});
+  // Back undoes one layer at a time on every screen, keeps her place, and has nothing left to do on the map
+  const at=()=>p.evaluate(()=>[place(),run?run.i:-1,history.state?.d||0].join()),backTo=async(want,why)=>{await p.goBack();await p.waitForFunction(w=>!mute&&[place(),run?run.i:-1,history.state?.d||0].join()===w,want,{timeout:3000}).catch(async()=>{throw Error(`${why}: ${await at()} instead of ${want}`)})};
+  await p.evaluate(()=>{tab="learn";jobTab="plan";jobOpen="";render()});await p.waitForFunction(()=>!mute&&depth===0);assert.strictEqual(await p.evaluate(()=>goBack()),false);
+  await p.click("#nav [data-v=job]");await p.click('[data-a=jtab][data-v=kit]');const y0=await p.evaluate(()=>{scrollTo(0,120);return scrollY});await p.click('[data-a=open][data-v=letter]');assert.strictEqual(await p.evaluate(()=>scrollY),0);
+  await backTo("jobkit,-1,1","document to list");assert.strictEqual(await p.evaluate(()=>scrollY),y0,"place kept");
+  await p.click('#top [data-v=book]');await backTo("jobkit,-1,1","handbook to where it was opened");await backTo("learn,-1,0","tab to map");
+  await unfold();
+  await p.click('.node[data-a=lesson][data-v="clean"]');for(let i=0;i<2;i++){await p.evaluate(()=>document.querySelector('[data-g="0"]')?.click());await p.click("#go")}
+  await backTo("learn,1,2","card to card");assert(!await p.locator("[data-g]").count(),"a filled gap stays filled");await backTo("learn,0,1","first card");await backTo("learn,-1,0","lesson to map");
+  await p.click('.node[data-a=lesson][data-v="clean"]');await p.evaluate(()=>{run.i=run.steps.findIndex(s=>!s.card);step()});await p.goBack();await p.click('#sheet [data-r=""]');assert(await p.evaluate(()=>!!run));await p.keyboard.press("Escape");await p.click('#sheet [data-r="1"]');await p.waitForSelector("#play",{state:"hidden"});await p.waitForFunction(()=>!mute&&depth===0);
+  await p.evaluate(()=>{ACT.lab("rods");run.i=4;step();answer(true);next()});await p.click('.end [data-a=lab]');assert(await p.evaluate(()=>run.i===0&&!run.over),"play again");await p.evaluate(()=>{quit();jobTab="plan";render()});
   await p.click("#nav [data-v=job]");await p.click("[data-a=lot]");await p.fill("#addSalon [name=n]","<img src=x onerror=alert(1)>");await p.click("#addSalon button");
   assert.strictEqual(await p.locator("#view img[src=x]").count(),0);assert.match(await p.textContent(".salon-card h2"),/<img src=x/);
   // job kit: salon follow-up, offer check, documents and interview
@@ -297,7 +308,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   await p.evaluate(()=>{jobTab="plan";jobOpen="";S.salons=["offer","visited","visited"].map((status,i)=>({id:i+1,name:"S"+i,note:"",status,at:0,ok:[],when:""}));sel=0;render()});assert(await p.evaluate(()=>followDue(S.salons[1])&&!followDue(S.salons[0])&&sel===2),"old salons come due, and open first");
   await p.click("[data-a=lot]");await p.fill("#addSalon [name=n]","Typed");await p.click('[data-a=quest]:not([disabled])');assert.strictEqual(await p.inputValue("#addSalon [name=n]"),"Typed");
   await p.click("#addSalon button");assert.strictEqual(await p.locator(".shop-btn").count(),4);assert.strictEqual(await p.textContent(".salon-card h2"),"Typed");assert.strictEqual(await p.locator("#addSalon").count(),0);
-  await p.click('.shop-btn[data-v="1"]');await p.click("[data-a=del]");assert.strictEqual(await p.locator(".shop-btn").count(),3);assert(await p.locator(".salon-card").count());
+  await p.click('.shop-btn[data-v="1"]');await p.click("[data-a=del]");await p.click('#sheet [data-r="1"]');await p.waitForFunction(()=>document.querySelectorAll(".shop-btn").length===3);assert.strictEqual(await p.locator(".shop-btn").count(),3);assert(await p.locator(".salon-card").count());
   // find: salons from the map data, ads from the feed, one tap to her street
   const AD=(o={})=>({id:"51000001",t:"coiffeuse",e:"Salon <b>Test</b>",c:"Saint-Jérôme",prov:"QC",pay:"20 $",d:"2099-01-01",x:25,y:-14,exp:"Expérience un atout",edu:"Aucun certificat",duties:"Laver. Coiffer.",when:"",type:"",end:"2099-02-01",...o});
   assert(await p.evaluate(()=>NEAR.salons.length>800&&NEAR.salons.every(s=>s.length===10&&s[0]&&isFinite(s[1])&&isFinite(s[2])&&/^(\d{3} \d{3}-\d{4})?$/.test(s[5])&&/^(https?:|$)/.test(s[8]))&&kmTo(...NEAR.salons[0].slice(1,3))<1&&placeOf("st-jérôme")[0]==="Saint-Jérôme"),"salon data");

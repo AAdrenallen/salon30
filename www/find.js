@@ -339,7 +339,7 @@ async function checkShare(){
   if(P)got=await P.take().catch(()=>{toast(T("Couldn’t read what was shared","Impossible de lire ce partage"));return null});
   else{const q=new URLSearchParams(location.search);if(q.has("text")||q.has("url")||q.has("title")){got={text:[q.get("title"),q.get("text"),q.get("url")].filter(Boolean).join("\n")};history.replaceState(history.state,"",location.pathname)}}
   if(!got||!got.text&&!got.data)return;
-  if(run){if(run.kind==="boss"||run.kind==="hello"){toast(T("Finish this first, then share again","Finis d’abord ceci, puis partage encore"));return}history.back();await new Promise(r=>setTimeout(r,300))}
+  if(run){if(run.kind==="boss"||run.kind==="hello"){toast(T("Finish this first, then share again","Finis d’abord ceci, puis partage encore"));return}quit()}
   if(got.data)await readCv(new File([Uint8Array.from(atob(got.data),c=>c.charCodeAt(0))],got.name||"cv",{type:got.type||""}));
   else{takeShare(got.text);render();scrollTo(0,0)}
 }

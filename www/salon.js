@@ -108,6 +108,7 @@ const HANDS={
     const lvl=f=>Math.min(11,Math.floor(f.lv+1e-9)),draw=()=>{
       HANDS.want=foils.map(f=>!f.out&&lvl(f)>=to);
       $("#stage").innerHTML=`<h2 class="q">${T(`Rinse each foil at level ${to}.`,`Rince chaque papier à la hauteur ${to}.`)}</h2><p class="muted">⏱️ ${min} min</p><div class="foils">${foils.map((f,i)=>`<button data-i="${i}" class="foil ${f.out||""}" ${f.out?"disabled":""}><i style="background:${UNDER[lvl(f)]}"></i><b>${lvl(f)>10?"💥":lvl(f)}</b>${f.out?(f.out==="ok"?"✅":"⚠️"):"💧"}</button>`).join("")}</div>${strip([4,5,6,7,8,9,10].map(n=>UNDER[n]),4)}`;
+      asks();
       $("#stage").querySelectorAll(".foil").forEach(b=>b.onclick=()=>{
         const f=foils[b.dataset.i],ok=f.lv+1e-9>=to&&f.lv<to+1-1e-9;f.out=ok?"ok":"bad";if(!ok)slip=true;beep(ok?"good":"bad");
         if(!ok)toast(f.lv<to?T("Too early: still warm","Trop tôt : encore chaud"):T("Too late: lighter than asked","Trop tard : plus pâle que demandé"));draw();
@@ -196,6 +197,7 @@ const HANDS={
   suds(){
     const P=[[78,48],[110,38],[142,48],[62,76],[94,70],[126,70],[158,76],[58,106],[92,102],[128,102],[162,106],[74,134],[110,134],[146,134]];let phase=0,left,slip=false;
     const draw=()=>{left=new Set(P.keys());$("#stage").innerHTML=`<h2 class="q">${phase?T("Rinse until nothing feels slippery. Rub!","Rince jusqu’à ce que rien ne glisse. Frotte !"):T("Lather the whole scalp. Rub!","Fais mousser tout le cuir chevelu. Frotte !")}</h2><svg viewBox="24 10 172 190" class="head suds ${phase?"rinse":""}"><ellipse cx="110" cy="190" rx="84" ry="12" fill="#4db7de" opacity=".35"/>${ZONE_D.slice(0,2).map(d=>`<path d="${d}" fill="#5c3820"/>`).join("")}<path d="M72 48Q92 30 122 32" stroke="#fff" stroke-width="7" opacity=".25" fill="none" stroke-linecap="round"/>${P.map(([x,y],i)=>`<g data-i="${i}" role="button" tabindex="0" aria-label="${i+1}"><circle cx="${x}" cy="${y}" r="21" fill="#0000"/><g class="foam"><circle cx="${x-7}" cy="${y+3}" r="10"/><circle cx="${x+7}" cy="${y+4}" r="9"/><circle cx="${x}" cy="${y-6}" r="10"/></g></g>`).join("")}</svg>`;
+      asks();
       const svg=$(".suds"),hit=g=>{const i=+g.dataset.i;if(!left.delete(i))return;g.classList.add("on");if(left.size%3===0)beep("tap");if(!left.size)setTimeout(()=>{if(!$(".suds"))return;if(phase++)answer(!slip,["Pads, not nails: nails scratch the scalp. Leftover product dulls the hair.","La pulpe, pas les ongles : ils griffent. Un reste de produit ternit le cheveu."]);else draw()},250)};
       svg.onpointerdown=svg.onpointermove=e=>{if(!e.buttons)return;const g=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".suds g[data-i]");if(g)hit(g)};
       svg.querySelectorAll("g[data-i]").forEach(g=>onTap(g,()=>hit(g)));

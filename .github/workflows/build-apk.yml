@@ -100,7 +100,7 @@ jobs:
           share = '<intent-filter android:label="Salon30"><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />' + "".join(f'<data android:mimeType="{t}" />' for t in types) + "</intent-filter>"
           if "Salon30StreakWidget" not in s:
               assert s.count("</activity>") == 1
-              open(p, "w").write(s.replace("</activity>", share + "\n</activity>").replace("</application>", r + "\n</application>"))
+              open(p, "w").write(s.replace("</activity>", share + "\n</activity>").replace("</application>", r + "\n</application>\n<uses-permission android:name=\"android.permission.VIBRATE\" />"))
           PY
       - name: Build Debug APK
         run: |

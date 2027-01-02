@@ -2,6 +2,8 @@ package ca.lachute.salon30;
 
 import android.os.Bundle;
 
+import androidx.activity.OnBackPressedCallback;
+
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -9,5 +11,14 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ShareInPlugin.class);
         super.onCreate(savedInstanceState);
+        // Capacitor leaves Back to the system, which closes the app: ask the page first, then just step out
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                getBridge().getWebView().evaluateJavascript("goBack()", done -> {
+                    if (!"true".equals(done)) moveTaskToBack(true);
+                });
+            }
+        });
     }
 }
