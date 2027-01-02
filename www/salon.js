@@ -38,6 +38,35 @@ const zonesArt=()=>`<svg viewBox="0 0 160 170" width="150"><path d="M80 10Q140 1
 
 /* ---------- hands-on labs ---------- */
 const onTap=(el,fn)=>{el.onclick=fn;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fn(e)}}};
+// back of a cut, one bottom edge per side: l and r are lengths, gap a short patch at x, steps an edge cut in stairs
+const cutSvg=({l=150,r=150,gap,deep=34,steps,corner})=>{
+  const edge=steps?`L164 ${r}H142V${r-9}H122V${r+2}H98V${r-8}H76V${l+3}H56V${l-7}H36`:gap?`L164 ${r}L${gap+20} ${r+3}Q${gap} ${r+6-deep*2} ${gap-20} ${l+3}L36 ${l}`:`L164 ${r}Q100 ${(l+r)/2+8} 36 ${l}`;
+  return `<path d="M30 226Q36 198 84 194V150h32v44Q164 198 170 226Z" fill="#f472a8"/><path d="M84 150h32v46q-16 9-32 0Z" fill="#f0c09a"/><path d="M46 84Q44 24 100 24T154 84${edge}Z" fill="#8a5230"/>${corner?'<path d="M150 92l26 14-20 12Z" fill="#8a5230"/>':""}<g fill="none" stroke="#000" stroke-width="2" opacity=".18"><path d="M100 28V${Math.min(l,r)-12}M78 34Q62 80 60 ${l-14}M122 34Q138 80 140 ${r-14}"/></g><path d="M62 54Q80 34 112 36" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".3"/>`;
+};
+// forehead and fringe from the front
+const fringeSvg=(y,soft)=>`<path d="M30 226Q36 200 84 196h32Q164 200 170 226Z" fill="#f472a8"/><path d="M44 200Q34 30 100 26T156 200Z" fill="#8a5230"/><path d="M56 96Q56 52 100 52T144 96Q144 160 100 172Q56 160 56 96Z" fill="#f0c09a"/><path d="M52 92Q54 44 100 42T148 92L140 ${y}${soft?`l-9-5-7 6-9-6-8 6-8-6-8 6-8-6-8 6-8-6-6 5`:"H60"}Z" fill="#8a5230"/><g fill="#3b1c33"><ellipse cx="80" cy="116" rx="6" ry="8"/><ellipse cx="120" cy="116" rx="6" ry="8"/></g><path d="M90 146q10 7 20 0" stroke="#9b3350" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+const BROWN="#6b3a1f";
+// one fault each: what she sees, where to work (at), the move (first is right), the repaired drawing
+const FIXES={
+  side:()=>{const L=Math.random()<.5,a=L?{l:166,r:150}:{l:150,r:166};return{job:"cut",q:["One side is longer. Head is straight. Tap where you cut.","Un côté est plus long. Tête droite. Touche où tu coupes."],svg:cutSvg(a),spots:[[58,154,24,26,["Left","Gauche"]],[142,154,24,26,["Right","Droite"]]],at:L?0:1,
+    move:["How?","Comment ?"],a:[["Trim to match the short side, little by little","Couper au niveau du côté court, petit à petit"],["Cut 2 cm off both sides","Couper 2 cm des deux côtés"],["Thin it at the roots","Amincir aux racines"]],done:cutSvg({}),why:["Long side to short side, then compare again at the chin.","Le long au niveau du court, puis recompare au menton."]}},
+  gap:()=>{const L=Math.random()<.5;return{job:"cut",q:["You cut a hole. Tap the spot you must not cut again.","Tu as fait un trou. Touche l’endroit à ne plus couper."],svg:cutSvg({gap:L?66:134}),spots:[[58,142,26,26,["Left","Gauche"]],[100,154,15,18,["Middle","Milieu"]],[142,142,26,26,["Right","Droite"]]],at:L?0:2,
+    move:["And now?","Et maintenant ?"],a:[["Blend the hair around it","Fondre les cheveux autour"],["Cut the hole straight across","Couper le trou bien droit"],["Cut the other side the same way","Faire pareil de l’autre côté"]],done:cutSvg({gap:L?66:134,deep:10,l:144,r:144}),why:["You can’t add length. Soften around it; it grows out.","On ne rajoute pas de longueur. Adoucis autour ; ça repousse."]}},
+  steps:()=>({job:"cut",q:["Her blunt bob dried with steps. Tap where you work.","Son carré droit a séché avec des marches. Touche où tu travailles."],svg:cutSvg({steps:true}),spots:[[100,48,42,20,["Crown","Couronne"]],[100,102,44,20,["Lengths","Longueurs"]],[100,154,60,17,["Bottom line","Ligne du bas"]]],at:2,
+    move:["How do you hold it?","Comment tiens-tu la mèche ?"],a:[["Flat at 0°, trim the longest tips","À plat à 0°, couper les bouts longs"],["Lifted to 90°, cut across","Levée à 90°, couper droit"],["Twisted, then cut","Tordue, puis coupée"]],done:cutSvg({l:144,r:144}),why:["Lifting made the steps. Flat takes them out.","Lever a créé les marches. À plat, elles partent."]}),
+  corner:()=>({job:"cut",q:["A corner sticks out between two layers. Tap it.","Un coin dépasse entre deux couches. Touche-le."],svg:cutSvg({corner:true}),spots:[[48,104,20,22,["Left","Gauche"]],[100,60,30,20,["Crown","Couronne"]],[158,105,22,22,["Right","Droite"]]],at:2,
+    move:["What do you cut?","Que coupes-tu ?"],a:[["Lift it, cut only the corner","Lever, couper seulement le coin"],["The whole top layer","Toute la couche du dessus"],["All the length, to match","Toute la longueur, pour égaliser"]],done:cutSvg({}),why:["The corner goes, both lengths stay.","Le coin part, les deux longueurs restent."]}),
+  fringe:()=>({job:"cut",q:["The fringe is too short. Tap where you may still work.","La frange est trop courte. Touche où tu peux encore travailler."],svg:fringeSvg(70),spots:[[100,54,30,11,["Fringe roots","Racines"]],[100,78,42,10,["Fringe edge","Bord de la frange"]],[48,150,14,30,["Side","Côté"]]],at:1,
+    move:["What do you do?","Que fais-tu ?"],a:[["Soften the edge, tips up; reshape in a month","Adoucir, ciseaux verticaux ; refaire dans un mois"],["Cut it straight once more","La recouper bien droit"],["Cut the sides just as short","Couper les côtés aussi courts"]],done:fringeSvg(70,true),why:["No more length off. It grows about 1 cm a month.","On n’enlève plus de longueur. Ça pousse d’environ 1 cm par mois."]}),
+  hot:()=>({job:"colour",q:["Copper roots, brown lengths. Tap where the colour goes.","Racines cuivrées, longueurs brunes. Touche où va la couleur."],zones:["#c4601f",BROWN,BROWN],at:0,
+    move:["Which tone?","Quel reflet ?"],a:[["Cooler, same level","Plus froid, même hauteur"],["Warmer, same level","Plus chaud, même hauteur"],["Bleach","Décolorant"]],done:[BROWN,BROWN,BROWN],why:["Only the wrong zone. Scalp heat made it bright.","Seulement la zone ratée. La chaleur du cuir chevelu l’a avivée."]}),
+  ends:()=>({job:"colour",q:["Ends came out nearly black. Tap where you work.","Les pointes sont presque noires. Touche où tu travailles."],zones:[BROWN,BROWN,"#1c0f0a"],at:2,
+    move:["First step?","Premier geste ?"],a:[["Clarifying wash, then colour remover","Lavage clarifiant, puis décapant"],["A lighter tint on top","Une teinture plus pâle par-dessus"],["Dye the rest to match","Teindre le reste pareil"]],done:[BROWN,BROWN,BROWN],why:["Tint can’t lift tint. Porous ends drank too much.","La teinture n’éclaircit pas la teinture. Les pointes poreuses ont trop bu."]}),
+  orange:()=>({job:"colour",q:["Lengths turned orange; roots and ends are fine. Tap where the toner goes.","Longueurs orange ; racines et pointes correctes. Touche où va la patine."],zones:["#b98f5c","#f08a2c","#b98f5c"],at:1,
+    move:["Which base?","Quelle base ?"],a:[["Blue","Bleue"],["Gold","Dorée"],["Red","Rouge"]],done:["#b98f5c","#b98f5c","#b98f5c"],why:["Blue cancels orange. It tones, it doesn’t lighten.","Le bleu annule l’orange. Il nuance, il n’éclaircit pas."]}),
+  green:()=>({job:"colour",q:["A swimmer: pale ends gone green. Tap where you work.","Une nageuse : pointes pâles devenues vertes. Touche où tu travailles."],zones:["#e6cf95","#e6cf95","#a9c48a"],at:2,
+    move:["First step?","Premier geste ?"],a:[["Chelating shampoo","Shampoing chélateur"],["Violet toner","Patine violette"],["More bleach","Encore du décolorant"]],done:["#e6cf95","#e6cf95","#e6cf95"],why:["It’s metal from the water. Wash it out before any toner.","C’est du métal dans l’eau. Lave-le avant toute patine."]})
+};
 const HANDS={
   want:null, // the right answer of the lab on screen, read by tools/check.js
   elev(o={}){
@@ -88,6 +117,23 @@ const HANDS={
     };
     draw();
   },
+  // repair a mistake: where, then how
+  repair(o={}){
+    const f=FIXES[o.fix||any(Object.keys(FIXES).filter(k=>!o.job||FIXES[k]().job===o.job))](),Z=[T("Roots","Racines"),T("Lengths","Longueurs"),T("Ends","Pointes")];
+    const pic=(x,tap)=>f.zones?zonesSvg(x,tap&&Z):`<svg viewBox="10 10 180 216" class="head zones cutfix">${x}${tap?f.spots.map(([X,Y,a,b,n],i)=>`<g data-i="${i}" role="button" tabindex="0" aria-label="${t(n)}"><ellipse cx="${X}" cy="${Y}" rx="${a}" ry="${b}"/></g>`).join(""):""}</svg>`;
+    HANDS.want={at:f.at,say:t(f.a[0])};let slip=false;
+    $("#stage").innerHTML=`<h2 class="q" id="fixq">${t(f.q)}</h2><div id="viz">${pic(f.zones||f.svg,true)}</div><div id="how" class="opts"></div>`;
+    $("#stage").querySelectorAll("g[data-i]").forEach((g,i)=>onTap(g,()=>{
+      if($("#how").children.length)return;
+      if(i!==f.at){slip=true;beep("bad");g.classList.add("dim");return toast(T("Not there","Pas là"))}
+      beep("tap");g.classList.add("yes");$("#fixq").textContent=t(f.move);
+      $("#how").innerHTML=opts(f.a).map(x=>`<button class="opt" data-ok="${x.ok?1:""}">${x.label}</button>`).join("");$("#how").scrollIntoView({block:"nearest"});
+      $("#how").querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+        const ok=!!b.dataset.ok;$("#how").querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.ok)x.classList.add("right")});if(!ok)b.classList.add("wrong");
+        $("#viz").innerHTML=row(pic(f.zones||f.svg),"<span>→</span>",pic(f.done));answer(ok&&!slip,f.why);
+      });
+    }));
+  },
   // used tools: collect, then wash -> soak -> dry
   reset(o={}){
     const kit=[["🪮","Comb","Peigne"],["✂️","Shears","Ciseaux"],["🖌️","Tint brush","Pinceau"],["clips","Clips","Pinces"],["spray","Spray bottle","Vaporisateur"],["brush","Hairbrush","Brosse"]];
@@ -133,53 +179,71 @@ const HANDS={
   }
 };
 // a hands-on finish for these lessons, every visit
-const HANDS_ON={clean:"reset",wash:"zones:condition",beard:"grain",dry:"nozzle",grey:"zones:tint",foils:"foils",bleach:"zones:bleach",perm:"rods",relax:"zones:relax"};
+const HANDS_ON={clean:"reset",wash:"zones:condition",beard:"grain",dry:"nozzle",grey:"zones:tint",foils:"foils",bleach:"zones:bleach",perm:"rods",relax:"zones:relax",cutfix:"repair:cut",rescue:"repair:colour"};
 const handsStep=id=>{const [lab,job]=(HANDS_ON[id]||"").split(":");return lab?[{g:{type:"lab",lab,arg:job&&{job}}}]:[]};
 
 /* ---------- the salon game ---------- */
-const PLANS=[["✅","Start now","Commencer"],["🧪","Test first, book again","Tester, puis reporter"],["🛑","Say no today, offer something safe","Refuser, offrir une option sûre"],["🩺","Refer discreetly","Référer discrètement"]];
+const PLANS=[["✅","Start","Commencer","All checks clear","Tout est vérifié, rien à signaler"],["🧪","Test first, rebook","Tester, puis reporter","Something is unknown","Il manque une réponse"],["🛑","No today, offer a safe service","Refuser, offrir une option sûre","It would harm her skin or hair","Ça abîmerait sa peau ou ses cheveux"],["🩺","Refer discreetly","Référer discrètement","May spread, or needs a diagnosis","Contagieux, ou à diagnostiquer"]];
 const CHECKS=[["👀","Skin","Peau"],["〰️","Wet strand","Mèche mouillée"],["💬","History","Historique"]];
 // check that reveals it, what you see, right plan, why, what happens if you start anyway
+const PAMT_SRC="PAMT, guide du compagnon, 7.1",YORK_SRC="York Region Public Health";
 const RISKS={
-  patch:{at:2,see:["She has never had a patch test for this colour.","Aucun test d’allergie pour cette couleur."],plan:1,why:["Patch test before every colour, as far ahead as the label says.","Test avant chaque couleur, au délai indiqué sur l’étiquette."],bad:["That night her scalp swells. Even regulars can react.","Le soir, son cuir chevelu enfle. Même une habituée peut réagir."]},
-  sore:{at:0,see:["Fresh scratches, raw in two spots.","Égratignures fraîches, à vif à deux endroits."],plan:2,why:["No chemicals on broken or irritated skin.","Aucun produit chimique sur une peau abîmée."],bad:["“It burns!” You rinse in a hurry. No chemicals on broken skin.","« Ça brûle ! » Tu rinces en vitesse. Jamais de chimique sur une peau abîmée."]},
-  lice:{at:0,see:["Tiny white ovals near the nape. They don’t slide off.","Petits ovales blancs à la nuque. Ils ne glissent pas."],plan:3,why:["Glued on: probably nits. Send her kindly to a pharmacist.","Collés : sans doute des lentes. Réfère gentiment au pharmacien."],bad:["Those were nits. Now everything they touched must be treated.","C’étaient des lentes. Tout ce qui les a touchées est à traiter."]},
-  ring:{at:0,see:["A round scaly patch with broken hairs.","Une plaque ronde squameuse, cheveux cassés."],plan:3,why:["Could be ringworm: contagious. A doctor decides, not you.","Peut-être la teigne : contagieux. Un médecin tranche, pas toi."],bad:["It could be ringworm, which spreads. She should have seen a doctor first.","C’est peut-être la teigne, qui se transmet. Il fallait voir un médecin."]},
+  sun:{at:0,see:["Red and tender. Sunburned yesterday.","Rouge et sensible. Coup de soleil hier."],plan:2,src:PAMT_SRC,why:["A burned scalp takes no chemicals. Rebook once it’s healed.","Aucun chimique sur un cuir chevelu brûlé. Reporte après guérison."],bad:["She jumps: it stings at once. Sunburn is a burn.","Elle sursaute : ça pique aussitôt. Un coup de soleil est une brûlure."]},
+  pus:{at:0,see:["Yellow crusts and a little pus at the nape.","Croûtes jaunes et un peu de pus à la nuque."],plan:3,src:YORK_SRC,why:["Signs of infection: no service at all. A doctor looks first.","Signes d’infection : aucun service. Un médecin regarde d’abord."],bad:["Your comb went right through an infection. Pus or crusts: no service.","Ton peigne est passé dans une infection. Pus ou croûtes : aucun service."]},
+  bald:{at:0,see:["A smooth round bald spot. It wasn’t there last month.","Une plaque ronde, lisse, sans cheveux. Nouvelle depuis un mois."],plan:3,why:["A new bald spot needs a diagnosis. Chemicals wait.","Une nouvelle plaque demande un diagnostic. Les chimiques attendent."],bad:["More hair comes loose around the spot. A doctor should have seen it first.","D’autres cheveux tombent autour. Un médecin devait la voir d’abord."]},
+  snap:{at:1,see:["It snaps the moment you pull.","Elle casse dès que tu tires."],plan:2,why:["No stretch left: chemicals will break it. Offer a treatment.","Plus d’élasticité : un chimique la cassera. Offre un soin."],bad:["Ends break off in the towel. That strand had warned you.","Les pointes cassent dans la serviette. La mèche t’avait avertie."]},
+  mystery:{at:2,see:["A cousin dyed it in spring. She can’t say with what.","Une cousine l’a teinte au printemps. Elle ignore avec quoi."],plan:1,why:["Unknown dye = strand test. Metal salts can heat up under bleach.","Teinture inconnue = test sur mèche. Des sels métalliques peuvent chauffer."],bad:["The lengths turn a muddy orange and feel hot. Unknown dye, no test.","Les longueurs virent orange boueux et chauffent. Teinture inconnue, pas de test."]},
+  patch:{at:2,see:["She has never had a patch test for this colour.","Aucun test d’allergie pour cette couleur."],plan:1,why:["No patch test = unknown. Do it as far ahead as the label says.","Sans test, on ne sait pas. Fais-le au délai indiqué sur l’étiquette."],bad:["The next day her scalp swells. Even regulars can react.","Le lendemain, son cuir chevelu enfle. Même une habituée peut réagir."]},
+  sore:{at:0,see:["Fresh scratches, raw in two spots.","Égratignures fraîches, à vif à deux endroits."],plan:2,src:PAMT_SRC,why:["Broken skin: chemicals burn it. Nothing to diagnose, so rebook once healed.","Peau à vif : le produit la brûle. Rien à diagnostiquer, donc reporte après guérison."],bad:["“It burns!” You rinse in a hurry. No chemicals on broken skin.","« Ça brûle ! » Tu rinces en vitesse. Jamais de chimique sur une peau abîmée."]},
+  lice:{at:0,see:["Tiny white ovals near the nape. They don’t slide off.","Petits ovales blancs à la nuque. Ils ne glissent pas."],plan:3,src:YORK_SRC,why:["Glued on: probably nits, and they spread. No service; pharmacist.","Collés : sans doute des lentes, et ça se transmet. Aucun service ; pharmacien."],bad:["Those were nits. You served her anyway, and your comb, cape and towel all need cleaning.","C’étaient des lentes. Peigne, cape et serviette sont à nettoyer, et elle devait voir un pharmacien."]},
+  ring:{at:0,see:["A round scaly patch with broken hairs.","Une plaque ronde squameuse, cheveux cassés."],plan:3,src:YORK_SRC,why:["Could be ringworm: contagious. A doctor decides, not you.","Peut-être la teigne : contagieux. Un médecin tranche, pas toi."],bad:["It could be ringworm, which spreads. She should have seen a doctor first.","C’est peut-être la teigne, qui se transmet. Il fallait voir un médecin."]},
   gummy:{at:1,see:["It stretches like gum and stays long.","Elle s’étire comme une gomme et reste longue."],plan:2,why:["Gummy hair: no chemicals. Offer a repair treatment.","Cheveu gommeux : aucun chimique. Offre un soin."],bad:["Whole strands break off in the basin. Gummy hair means no chemicals.","Des mèches cassent au lavabo. Gommeux = aucun chimique."]},
   henna:{at:2,see:["Home henna, a few months ago.","Du henné maison, il y a quelques mois."],plan:1,why:["Henna with metal salts can heat and smoke. Strand test first.","Un henné à sels métalliques peut chauffer et fumer. Teste une mèche d’abord."],bad:["The foil heats up and smokes. Henna needs a strand test first.","Le papier chauffe et fume. Avec du henné, teste d’abord."]},
   lye:{at:2,see:["Hydroxide relaxer last spring, still on her lengths.","Défrisage à l’hydroxyde au printemps, encore sur les longueurs."],plan:2,why:["Hydroxide and perm lotion destroy hair together.","L’hydroxyde et la lotion à permanente détruisent le cheveu."],bad:["The hair breaks off at the rods. Hydroxide and thio never mix.","Le cheveu casse aux bigoudis. Hydroxyde et thio : jamais ensemble."]},
-  cuts:{at:0,see:["Open sores along the jaw.","Plaies ouvertes sur la mâchoire."],plan:2,why:["No shave on lesions.","Pas de rasage sur une lésion."],bad:["The razor reopens a sore. No shave on lesions.","Le rasoir rouvre une plaie. Pas de rasage sur une lésion."]}
+  cuts:{at:0,see:["Open sores along the jaw.","Plaies ouvertes sur la mâchoire."],plan:2,src:YORK_SRC,why:["Open cuts or sores: no shave, every time.","Plaie ouverte : pas de rasage, jamais."],bad:["The razor reopens a sore. No shave on lesions.","Le rasoir rouvre une plaie. Pas de rasage sur une lésion."]}
+};
+// looks worrying, is fine: the facts say start
+const CALM={
+  flakes:{at:0,see:["A few dry flakes. They slide right off.","Quelques pellicules sèches. Elles glissent."],why:["Flakes that slide off are dandruff, not nits. Serve her.","Ça glisse : des pellicules, pas des lentes. Sers-la."]},
+  plaques:{at:0,see:["Silvery plaques behind one ear, skin unbroken. “It’s my psoriasis.”","Plaques argentées derrière une oreille, peau intacte. « C’est mon psoriasis. »"],why:["Psoriasis isn’t contagious. Be gentle there; only chemicals would wait.","Le psoriasis n’est pas contagieux. Vas-y doucement ; seuls les chimiques attendraient."]},
+  grown:{at:2,see:["Permed two years ago, all cut off since. No colour.","Permanente il y a deux ans, toute coupée depuis. Aucune couleur."],why:["That perm is gone. What’s on her head today has no chemicals in it.","Cette permanente est partie. Les cheveux d’aujourd’hui n’ont aucun chimique."]},
+  pink:{at:2,see:["Pink three years ago, all cut off since. Patch test two days ago: no reaction.","Rose il y a trois ans, tout coupé depuis. Test il y a deux jours : rien."],why:["The pink is long gone and the test is done: nothing is unknown.","Le rose est parti depuis longtemps et le test est fait : rien d’inconnu."]},
+  scars:{at:0,see:["Old acne marks, skin closed and smooth.","Vieilles marques d’acné, peau fermée et lisse."],why:["Closed skin can be shaved. Open skin can’t.","Une peau fermée se rase. Une plaie, non."]}
 };
 const OKAY=[["Healthy, nothing to report.","Saine, rien à signaler."],["Stretches and springs back.","S’étire et revient."]];
 const dark=()=>any([2,3,4,5]),L_=n=>LEVEL_HEX[n];
 const SERVICES={
-  roots:{icon:"🎨",name:["Grey cover","Couvrir les blancs"],pay:85,need:[0,1,2],risks:["patch","sore","lice"],teach:["grey","chem","scalp"],say:["My greys are back! Same brown as always, please.","Mes blancs sont revenus ! Le même brun que d’habitude."],past:["Same brown for years. Patch test two days ago: no reaction.","Même brun depuis des années. Test il y a deux jours : rien."],
+  roots:{icon:"🎨",name:["Grey cover","Couvrir les blancs"],pay:85,need:[0,1,2],risks:["patch","sore","sun","lice"],teach:["grey","chem","scalp"],say:["My greys are back! Same brown as always, please.","Mes blancs sont revenus ! Le même brun que d’habitude."],past:["Same brown for years. Patch test two days ago: no reaction.","Même brun depuis des années. Test il y a deux jours : rien."],
     look:()=>({hair:L_(4),root:"#cbd5e1",style:any(["long","bob","even"])}),work:()=>[["grey"],["zones",{job:"tint"}]],after:k=>({...k,root:k.hair})},
-  blond:{icon:"🌟",name:["Highlights","Mèches"],pay:140,need:[0,1,2],risks:["henna","gummy","sore","ring"],teach:["bleach","foils","read"],say:["Make me blond, with foils!","Blonde, avec des papiers !"],past:["Never coloured. Patch test two days ago: no reaction.","Jamais coloré. Test il y a deux jours : rien."],
+  blond:{icon:"🌟",name:["Highlights","Mèches"],pay:140,need:[0,1,2],risks:["henna","mystery","gummy","sore","ring","bald"],calm:["pink"],teach:["bleach","foils","read"],say:["Make me blond, with foils!","Blonde, avec des papiers !"],past:["Never coloured. Patch test two days ago: no reaction.","Jamais coloré. Test il y a deux jours : rien."],
     look:()=>({hair:L_(5),style:any(["long","layers"])}),work:()=>[["foils"],["wheel",2]],after:k=>({...k,hair:"#f3dfa6",root:"#a9793f"})},
-  toner:{icon:"🌈",name:["Tone fix","Corriger le reflet"],pay:60,need:[0,1,2],risks:["patch","sore"],teach:["wheel","chem"],say:["Help, my highlights turned orange.","Au secours, mes mèches sont orange."],past:["Highlights last week. Patch test two days ago: no reaction.","Mèches la semaine passée. Test il y a deux jours : rien."],
+  toner:{icon:"🌈",name:["Blue-based toner, no bleach","Patine bleue, sans décoloration"],ok:["A toner adds colour, it doesn’t bleach again. Strand springs back, test done: go. A gummy strand would mean no.","Une patine ajoute du reflet, elle ne redécolore pas. Mèche élastique, test fait : vas-y. Gommeuse, ce serait non."],pay:60,need:[0,1,2],risks:["patch","sore","gummy"],teach:["wheel","chem"],say:["Help, my highlights turned orange.","Au secours, mes mèches sont orange."],past:["Highlights last week. Patch test two days ago: no reaction.","Mèches la semaine passée. Test il y a deux jours : rien."],
     look:()=>({hair:"#f08a2c",style:any(["long","bob","layers"])}),work:()=>[["wheel",1]],after:k=>({...k,hair:"#c9a06c"})},
-  perm:{icon:"➰",name:["Perm","Permanente"],pay:120,need:[0,1,2],risks:["lye","gummy","sore"],teach:["perm","read"],say:["I dream of curls!","Je rêve de boucles !"],past:["No relaxer, no bleach, no colour.","Aucun défrisant, décolorant ni couleur."],
+  perm:{icon:"➰",name:["Perm","Permanente"],pay:120,need:[0,1,2],risks:["lye","gummy","snap","sun"],calm:["grown"],teach:["perm","read"],say:["I dream of curls!","Je rêve de boucles !"],past:["No relaxer, no bleach, no colour.","Aucun défrisant, décolorant ni couleur."],
     look:()=>({hair:L_(dark()),style:any(["long","even"])}),work:()=>[["rods"],["perm"]],after:k=>({...k,curly:true})},
-  cut:{icon:"✂️",name:["Haircut","Coupe"],pay:50,need:[0],risks:["lice","ring"],teach:["elev","scalp"],past:["Regular trims, no colour.","Coupes régulières, aucune couleur."],
+  cut:{icon:"✂️",name:["Haircut","Coupe"],pay:50,need:[0],risks:["lice","ring","pus"],calm:["flakes","plaques"],teach:["elev","scalp"],past:["Regular trims, no colour.","Coupes régulières, aucune couleur."],
     look:()=>({hair:L_(dark()+any([0,3])),style:"long",deg:any([0,45,90,180])}),work:k=>[["elev",{deg:k.deg,say:CUT_SAY[k.deg]}]],after:k=>({...k,style:{0:"bob",45:"stack",90:"even",180:"layers"}[k.deg]})},
-  blow:{icon:"💨",name:["Wash & blow-dry","Shampoing et brushing"],pay:40,need:[0],risks:["lice"],teach:["wash","dry"],say:["Wash and blow-dry. I want shine!","Shampoing et brushing. Je veux que ça brille !"],past:["No colour, no chemicals.","Aucune couleur, aucun chimique."],
+  blow:{icon:"💨",name:["Wash & blow-dry","Shampoing et brushing"],pay:40,need:[0],risks:["lice","pus"],calm:["flakes","plaques"],teach:["wash","dry"],say:["Wash and blow-dry. I want shine!","Shampoing et brushing. Je veux que ça brille !"],past:["No colour, no chemicals.","Aucune couleur, aucun chimique."],
     look:()=>({hair:L_(dark()+2),style:"long"}),work:()=>[["zones",{job:"condition"}],["nozzle"]],after:k=>({...k,root:L_(8)})},
-  shave:{icon:"🪒",name:["Shave","Rasage"],pay:45,need:[0],risks:["cuts"],teach:["beard"],say:["Clean shave, please.","Un rasage complet, s’il vous plaît."],past:["Shaves every week.","Se rase chaque semaine."],
+  even:{icon:"📏",name:["Cut repair","Coupe à réparer"],pay:45,need:[0],risks:["lice","pus"],calm:["flakes"],teach:["cutfix"],say:["My last cut is all wrong. Can you save it?","Ma dernière coupe est ratée. Tu peux la sauver ?"],past:["Cut last week elsewhere. No colour.","Coupée la semaine passée ailleurs. Aucune couleur."],
+    look:()=>({hair:L_(dark()),style:"even"}),work:()=>[["repair",{job:"cut"}]],after:k=>({...k,style:"bob"})},
+  rescue:{icon:"🎯",name:["Colour repair, deposit only","Couleur à réparer, sans décoloration"],pay:80,need:[0,1,2],risks:["patch","sore","gummy"],teach:["rescue"],say:["I did my colour at home… look at my roots!","J’ai fait ma couleur à la maison… regarde mes racines !"],past:["One box dye last week, she brought the box. Patch test two days ago: no reaction.","Une teinture la semaine passée, elle a la boîte. Test il y a deux jours : rien."],
+    look:()=>({hair:"#6b3a1f",root:"#d2691e",style:any(["long","bob"])}),work:()=>[["repair",{fix:"hot"}]],after:k=>({...k,root:k.hair})},
+  shave:{icon:"🪒",name:["Shave","Rasage"],pay:45,need:[0],risks:["cuts"],calm:["scars"],teach:["beard"],say:["Clean shave, please.","Un rasage complet, s’il vous plaît."],past:["Shaves every week.","Se rase chaque semaine."],
     look:()=>({hair:L_(dark()),style:"short",beard:true}),work:()=>[["grain"]],after:k=>({...k,beard:false})}
 };
 const CUT_SAY={0:["“One solid line, full at the bottom.”","« Une ligne pleine, lourde en bas. »"],45:["“A bob with shape and weight at the back.”","« Un carré avec du galbe et du poids à l’arrière. »"],90:["“Movement everywhere.”","« Du mouvement partout. »"],180:["“Keep my length, long layers.”","« Garde ma longueur, de longues couches. »"]};
 const NAMES=["Maya","Chloé","Sofia","Inès","Rose","Aïcha","Léa","Mia","Jade","Emma"],MEN=["Sam","Hugo","Omar","Léo"];
 function makeClient(key,risky){
   const s=SERVICES[key],k={...LOOKS(),...s.look()};
-  return{key,s,k,name:any(key==="shave"?MEN:NAMES),risk:risky?RISKS[any(s.risks)]:null,slips:0,seen:new Set()};
+  return{key,s,k,name:any(key==="shave"?MEN:NAMES),risk:risky?RISKS[any(s.risks)]:null,calm:s.calm&&Math.random()<.5?CALM[any(s.calm)]:null,slips:0,seen:new Set()};
 }
 function startSalon(n=3){
   const known=Object.keys(SERVICES).filter(k=>SERVICES[k].teach.some(done)),pool=known.length>n?known:Object.keys(SERVICES);
   // a full day always mixes safe and risky clients, so neither "always start" nor "always refuse" works
   const risky=n>1?shuffle([true,false,Math.random()<.5]):[Math.random()<.5];
   const cs=shuffle(pool).slice(0,n).map((k,i)=>makeClient(k,risky[i])),steps=[];
-  const calls=quizzable(ALL.filter(x=>["pro","desk","clients","safe"].includes(x.id))).filter(s=>s.g.type==="client");
+  const calls=quizzable(ALL.filter(x=>["react","redo","cutfix","rescue","safe","clean"].includes(x.id))).filter(s=>["mc","client","order"].includes(s.g.type));
   cs.forEach((c,i)=>{steps.push({play:()=>arrive(c),c});if(i<n-1)steps.push({after:c});if(i===0&&n>1)steps.push({...any(calls)})});
   start("salon",steps,{cs});
 }
@@ -187,10 +251,10 @@ function arrive(c){
   const say=c.s.say||CUT_SAY[c.k.deg].map(x=>x.replace(/^[“«]\s?|\s?[”»]$/g,""));
   $("#stage").innerHTML=`<div class="seat">${person(c.k,"calm",140)}<div class="bubble"><b>${c.name}</b><p>${t(say)}</p><small>${c.s.icon} ${t(c.s.name)}</small></div></div>
   <div class="checks">${CHECKS.map((x,i)=>`<button data-c="${i}" aria-pressed="false"><b>${x[0]}</b>${T(x[1],x[2])}</button>`).join("")}</div><div id="finds" aria-live="polite"></div>
-  <h3>${T("Your call","À toi de décider")}</h3><div class="plans">${PLANS.map((x,i)=>`<button class="opt" data-p="${i}"><b>${x[0]}</b> ${T(x[1],x[2])}</button>`).join("")}</div>`;
+  <h3>${T("Your call","À toi de décider")}</h3><div class="plans">${PLANS.map((x,i)=>`<button class="opt" data-p="${i}"><b>${x[0]}</b> ${T(x[1],x[2])}<small>${T(x[3],x[4])}</small></button>`).join("")}</div>`;
   $("#stage").querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
     const i=+b.dataset.c;if(c.seen.has(i))return;c.seen.add(i);b.setAttribute("aria-pressed","true");beep("tap");
-    $("#finds").insertAdjacentHTML("beforeend",`<p>${CHECKS[i][0]} ${t(c.risk?.at===i?c.risk.see:i===2?c.s.past:OKAY[i])}</p>`);
+    $("#finds").insertAdjacentHTML("beforeend",`<p>${CHECKS[i][0]} ${t(c.risk?.at===i?c.risk.see:!c.risk&&c.calm?.at===i?c.calm.see:i===2?c.s.past:OKAY[i])}</p>`);
   });
   $("#stage").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{
     if($("#stage").classList.contains("answered"))return;
@@ -199,11 +263,12 @@ function arrive(c){
     $("#stage").querySelectorAll("[data-p],[data-c]").forEach(x=>{x.disabled=true;if(+x.dataset.p===want)x.classList.add("right")});if(p!==want)b.classList.add("wrong");
     const show=()=>$(`[data-p="${want}"]`)?.scrollIntoView({block:"center"});setTimeout(show,50);
     c.slips+=c.right?+(skipped.length>0):2; // a wrong call costs two stars, a skipped check one
-    const why=c.hurt?c.risk.bad:c.risk?c.risk.why:p?["She was fine to start. She leaves disappointed.","Rien n’empêchait de commencer. Elle repart déçue."]:["Checked and clear.","Vérifié, tout est beau."];
+    const why=c.hurt?c.risk.bad:c.risk?c.risk.why:c.calm?.why||c.s.ok||["Skin whole, strand sound, history known: nothing blocks this service.","Peau intacte, mèche saine, historique connu : rien n’empêche ce service."];
+    const src=c.risk?.src?`<small>📖 ${c.risk.src}</small>`:"";
     const miss=c.right&&skipped.length?[`You got lucky: check ${skipped.map(i=>CHECKS[i][1].toLowerCase()).join(", ")} first.`,`Coup de chance : vérifie d’abord ${skipped.map(i=>CHECKS[i][2].toLowerCase()).join(", ")}.`]:null;
     const more=(c.served?c.s.work(c.k):[]).map(([lab,arg])=>({g:{type:"lab",lab,arg},c}));
     run.steps.splice(run.i+1,0,...more,{play:()=>leave(c)});
-    answer(ok,miss||why);
+    answer(ok,miss||why.map(x=>x+src));
   });
 }
 function leave(c){

@@ -2,18 +2,21 @@
 
 Learn hairdressing and land a paid salon apprenticeship (PAMT) in Quebec. English / French, works offline.
 
-- **Learn:** 53 lessons in 6 worlds starting with a PAMT briefing, mini-games, 10 hands-on labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
+- **Learn:** 58 lessons in 6 worlds starting with a PAMT briefing, mini-games, 11 hands-on labs, test-outs. Every element of the Emploi-Québec hairdressing standard is mapped to a lesson (`COVERS`, checked by the test).
 - **Today:** the home card lines up review, the next lesson or exam, and one client, behind one button.
 - **Salon** (`www/salon.js`): clients arrive, she checks skin, strand and history, then starts, tests first, refuses or refers, does the hands-on part and lives with the result. Every risk comes from a lesson. The money is play money and buys decor.
 - **Handbook** (magnifier): searches the key points of finished lessons.
 - **PAMT skills** (Me): progress on each of the standard's 10 competencies; reviews fill the bars.
 - **PAMT gate:** briefing, exam and a consent checklist unlock the sign-up quests.
-- **Exams** (`www/exam.js`): their own bank of 285 questions, never used in lessons or practice, plus 9 number generators shared with practice. One question per concept, unseen variants first, shuffled, no answers shown.
+- **Exams** (`www/exam.js`): their own bank of 316 questions, never used in lessons or practice, plus 9 number generators shared with practice. One question per concept, unseen variants first, shuffled, no answers shown.
   PAMT needs 18/20, other test-outs 80%. A fail means redoing the missed lessons (1 mistake at most each) and waiting 4 h, then 20 h after later fails. Leaving counts as a fail. Missed PAMT topics must be redone even after a pass.
   After a fail she can lift the lock by accepting a warning that this isn’t the intended use. The pass mark stays, the skip shows in “Me”, and missed topics go to Review.
   Known limit: progress is stored on the phone, so editing it or changing the clock can skip the wait.
 - **Practice:** 382 questions (`www/more.js` holds the extra ones, the worked examples and the generators); replays ask the ones seen longest ago.
   Review brings finished lessons back after 1, 3, 7, then 21 days; a miss brings the lesson back the next day.
+- **Salon calls** (`PLANS`, `RISKS`, `CALM` in `www/salon.js`): start = all checks clear, test = something is unknown, no = it would harm her today, refer = it may spread or needs a diagnosis. Every client shows the facts that decide.
+- **Fix-it bench** (`FIXES`): drawn cut and colour mistakes to locate and repair.
+- **Sources for these rules:** PAMT companion guide (complaints 1.x, contraindications 2.1 and 7.1), Red Seal Occupational Standard (B-5.03 reactions, C-7 cross-check, F-14/F-15 toning and correction), York Region and Toronto public health sheets for hair salons, NHS (dye reactions), DermNet (scalp ringworm, alopecia areata), Québec.ca (lice). Cut-repair steps come from trade guides, not a standard.
 - **Find** (`www/find.js`): salons around her town on a map that works offline (`www/near.js`, data © OpenStreetMap contributors, ODbL), and live job ads from the federal Job Bank, read twice a day by `tools/jobs.js` in the workflow and served at `live/jobs.json`. GitHub pauses schedules after 60 days without a commit; any commit starts it again.
 - **CV reader and helper** (`www/find.js`): opens a PDF, Word or text CV on the phone (pdf.js 3.11, Apache 2.0) and fills in hers after she says yes. French check through LanguageTool and MyMemory, AI through her own free Gemini key, kept out of backups. Names and contacts are never sent.
 - **Share to Salon30** (`android-widget/ShareInPlugin.txt`): from Maps, Instagram, Indeed or Files.

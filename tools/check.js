@@ -75,6 +75,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
       }
       if(s.play){const c=s.c;if(!$("[data-p]")){$("#go").click();continue}all("[data-c]").forEach(b=>b.click());all("[data-p]")[c.risk?c.risk.plan:0].click();continue}
       const g=s.g||{type:"lab",lab:"reset"},H=HANDS.want;
+      if(g.lab==="repair"){$(`#viz g[data-i="${H.at}"]`).onclick();all("#how .opt").find(o=>o.textContent===H.say).click();continue}
       if(g.lab==="foils"){const i=H.findIndex(Boolean);if(i<0)$("#go").click();else $(`.foil[data-i="${i}"]`).click();continue}
       if(g.lab==="reset"){for(const i of H)$(`.tool[data-i="${i}"]`).click();for(let n=0;$(`[data-n="${n}"]`);n++)$(`[data-n="${n}"]`).click();continue}
       if(g.lab==="zones"){for(const i of H)$(`g[data-i="${i}"]`).onclick();$("#go").click();continue}
@@ -175,6 +176,16 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   await p.click("#nav [data-v=practice]");await p.click("[data-a=numbers]");assert.strictEqual((await solve()).mistakes,0);await close();
   // every hands-on lab, several times: it is random
   for(const v of await p.evaluate(()=>LAB_TILES.map(x=>x[0]))){await p.evaluate(v=>{start("mix",Array.from({length:12},()=>({g:{type:"lab",lab:v}})))},v);assert.strictEqual((await solve()).mistakes,0,v);await close()}
+  // the bench: every fault can be repaired, and a wrong spot or move counts as a miss
+  for(const k of await p.evaluate(()=>Object.keys(FIXES))){
+    await p.evaluate(k=>start("mix",[{g:{type:"lab",lab:"repair",arg:{fix:k}}}]),k);assert.strictEqual((await solve()).mistakes,0,k);await close();
+    await p.evaluate(k=>{start("mix",[{g:{type:"lab",lab:"repair",arg:{fix:k}}}]);const w=HANDS.want.at,g=[...document.querySelectorAll("#viz g[data-i]")];g[(w+1)%g.length].onclick();g[w].onclick();document.querySelector('#how [data-ok="1"]').click()},k);assert(await p.locator(".fb.bad").count(),k);await p.evaluate(()=>quit());
+  }
+  // looks worrying but is fine: starting is right, and the reason names the fact she saw
+  for(const k of await p.evaluate(()=>Object.keys(CALM))){
+    await p.evaluate(k=>{const s=Object.keys(SERVICES).find(x=>SERVICES[x].calm?.includes(k)),c=makeClient(s,false);c.calm=CALM[k];start("salon",[{play:()=>arrive(c),c}],{cs:[c]});document.querySelectorAll("[data-c]").forEach(b=>b.click())},k);
+    assert(await p.evaluate(k=>document.querySelector("#finds").textContent.includes(t(CALM[k].see))&&(document.querySelector('[data-p="2"]').click(),document.querySelector(".fb.bad").textContent.includes(t(CALM[k].why))),k),k);await p.evaluate(()=>quit());
+  }
   for(const lang of ["en","fr"]){
     // salon days: careful play earns three stars, for every service and every risk
     await p.evaluate(l=>{S.lang=l;render()},lang);const cases=await p.evaluate(()=>Object.keys(SERVICES).flatMap(k=>[null,...SERVICES[k].risks].map(r=>[k,r])));
