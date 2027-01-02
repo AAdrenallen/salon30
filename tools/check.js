@@ -244,7 +244,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   await p.evaluate(()=>{tab="learn";jobTab="plan";jobOpen="";render()});await p.waitForFunction(()=>!mute&&depth===0);assert.strictEqual(await p.evaluate(()=>goBack()),false);
   await p.click("#nav [data-v=job]");await p.click('[data-a=jtab][data-v=kit]');const y0=await p.evaluate(()=>{scrollTo(0,120);return scrollY});await p.click('[data-a=open][data-v=letter]');assert.strictEqual(await p.evaluate(()=>scrollY),0);
   await backTo("jobkit,-1,1","document to list");assert.strictEqual(await p.evaluate(()=>scrollY),y0,"place kept");
-  await p.click('#top [data-v=book]');await backTo("jobkit,-1,1","handbook to where it was opened");await backTo("learn,-1,0","tab to map");
+  await p.click('#top [data-v=book]');await p.click('#view [data-a=back]');assert.strictEqual(await p.evaluate(()=>place()),"jobkit");await p.click('#top [data-v=book]');await backTo("jobkit,-1,1","handbook to where it was opened");await backTo("learn,-1,0","tab to map");
   await unfold();
   await p.click('.node[data-a=lesson][data-v="clean"]');for(let i=0;i<2;i++){await p.evaluate(()=>document.querySelector('[data-g="0"]')?.click());await p.click("#go")}
   await backTo("learn,1,2","card to card");assert(!await p.locator("[data-g]").count(),"a filled gap stays filled");await backTo("learn,0,1","first card");await backTo("learn,-1,0","lesson to map");

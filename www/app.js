@@ -222,7 +222,7 @@ function practiceView(){
 const SEARCH_INDEX=ALL.map(x=>({x,hay:[plain([x.l.t[0],...x.l.cards.flatMap(c=>[c.h[0],...c.b.map(b=>b[0])])].join(" ")),plain([x.l.t[1],...x.l.cards.flatMap(c=>[c.h[1],...c.b.map(b=>b[1])])].join(" "))],cards:x.l.cards.map(c=>({c,hay:[plain([x.l.t[0],c.h[0],...c.b.map(b=>b[0])].join(" ")),plain([x.l.t[1],c.h[1],...c.b.map(b=>b[1])].join(" "))]}))}));
 let bFilter="all";
 function bookView(){
-  return `<div class="row-sb"><h1>🔎 ${T("Handbook","Aide-mémoire")}</h1><button class="pill" data-a="tab" data-v="learn">←</button></div>
+  return `<div class="row-sb"><h1>🔎 ${T("Handbook","Aide-mémoire")}</h1><button class="pill" data-a="back" aria-label="${T("Back","Retour")}">←</button></div>
   <input id="find" type="search" autocomplete="off" placeholder="${T("bleach, notice, grey…","décolorant, préavis, blancs…")}" aria-label="${T("Search what you learned","Chercher dans ce que tu as appris")}">
   <div class="filters">${[["all",T("All","Tout")],...WORLDS.map((w,i)=>[String(i),w.icon]),["micro","💉"]].map(([k,l])=>`<button class="pill ${bFilter===k?"on":""}" data-a="bfilter" data-v="${k}">${l}</button>`).join("")}</div>
   <div id="res" aria-live="polite"></div>`;
