@@ -268,7 +268,7 @@ IV("Are you planning to have children soon?","Prévoyez-vous avoir des enfants b
 IV("We rent chairs. $120 a week and you keep everything.","On loue des chaises. 120 $ par semaine, et vous gardez tout.","“Thank you, but I need an employee position for PAMT.”|“Great, when do I start?”|“Could I pay $80?”","« Merci, mais il me faut un poste de salariée pour le PAMT. »|« Super, je commence quand ? »|« Est-ce que 80 $, ça irait ? »","Chair rental makes you self-employed: no PAMT.","Louer une chaise, c’est être autonome : pas de PAMT."),
 IV("Where do you see yourself in five years?","Où vous voyez-vous dans cinq ans ?","“Certified, with my own regulars, in a salon like this one.”|“Running my own salon across the street.”|“I haven’t thought about it.”","« Certifiée, avec mes clientes fidèles, dans un salon comme le vôtre. »|« Patronne de mon salon, en face. »|« Je n’y ai pas pensé. »","Training you costs them time. Show you’ll stay.","Te former prend du temps. Montre que tu veux rester."),
 IV("Any questions for me?","Avez-vous des questions ?","“Who would mentor me, and what makes an apprentice succeed here?”|“No, all good.”|“How long are the breaks?”","« Qui me formerait, et qu’est-ce qui fait réussir une apprentie ici ? »|« Non, tout est beau. »|« Les pauses durent combien de temps ? »","Always have two ready.","Prépares-en toujours deux."),
-IV("Show me what you can do on this mannequin.","Montrez-moi ce que vous savez faire sur cette tête d’exercice.","“Of course. Which finish would you like? I’ll section first.”|“Now? I didn’t bring my tools.”|“I’m better on real people.”","« Bien sûr. Quel résultat voulez-vous ? Je sectionne d’abord. »|« Maintenant ? Je n’ai pas mes outils. »|« Je suis meilleure sur de vraies personnes. »","Always carry a comb and clips. Clean sections show training.","Aie toujours peigne et pinces. Des sections nettes montrent ta formation.")];
+IV("Show me what you can do on this mannequin.","Montrez-moi ce que vous savez faire sur cette marotte.","“Of course. Which finish would you like? I’ll section first.”|“Now? I didn’t bring my tools.”|“I’m better on real people.”","« Bien sûr. Quel résultat voulez-vous ? Je sectionne d’abord. »|« Maintenant ? Je n’ai pas mes outils. »|« Je suis meilleure sur de vraies personnes. »","Always carry a comb and clips. Clean sections show training.","Aie toujours peigne et pinces. Des sections nettes montrent ta formation.")];
 const interview=()=>start("mix",lastSeen(shuffle(INTERVIEW.map((g,i)=>({g,id:"iv:"+i})))).slice(0,6));
 
 /* ---------- her look ---------- */
@@ -301,7 +301,7 @@ const PAPERS=[
 ["Bank: your app has a “void cheque” or direct-deposit form.","Banque : ton appli offre un « spécimen de chèque » ou un formulaire de dépôt direct."],
 ["Both tax forms go to your employer, not the government.","Les deux formulaires d’impôt vont à l’employeur, pas au gouvernement."]],"https://www.revenuquebec.ca/fr/services-en-ligne/formulaires-et-publications/details-courant/tp-1015.3/"],
 ["slip","💵",["Every pay","À chaque paie"],[
-["Hours × rate, overtime after 40 h, then deductions. Vacation pay comes in one payment, at vacation time.","Heures × taux, heures supplémentaires après 40 h, puis retenues. L’indemnité de vacances est versée en une fois, au moment des vacances."],
+["Hours × rate, overtime after 40 h, then deductions. Vacation pay comes at vacation time.","Heures × taux, heures supplémentaires après 40 h, puis retenues. L’indemnité de vacances est versée au moment des vacances."],
 ["Normal deductions: both income taxes, QPP, EI, QPIP. Anything else needs your written OK, unless a law, court or union contract requires it.","Retenues normales : deux impôts, RRQ, assurance-emploi, RQAP. Le reste exige ton accord écrit, sauf si une loi, un tribunal ou une convention collective l’impose."],
 ["Write your hours down yourself. Something off? Ask in writing first, then CNESST.","Note tes heures toi-même. Une erreur ? Demande par écrit d’abord, puis la CNESST."]],"https://www.cnesst.gouv.qc.ca/fr/conditions-travail/salaire-paye/paye/bulletin-paye"],
 ["tips","💝",["Tips","Pourboires"],[
@@ -364,7 +364,7 @@ document.addEventListener("pointerdown",e=>{
   cv.onpointerup=cv.onpointercancel=()=>{cv.onpointermove=null};
 });
 const CAP={what:"",on:"head"};
-const CAP_ON=[["head",["Mannequin","Tête d’exercice"],"Réalisé sur une tête d’exercice."],["model",["Model","Modèle"],"Merci à ma modèle !"],["me",["My own hair","Mes cheveux"],"Réalisé sur mes propres cheveux."]];
+const CAP_ON=[["head",["Mannequin","Tête d’exercice"],"Réalisé sur une marotte."],["model",["Model","Modèle"],"Merci à ma modèle !"],["me",["My own hair","Mes cheveux"],"Réalisé sur mes propres cheveux."]];
 const caption=()=>{const w=CAN.find(x=>x[0]===CAP.what);return `${w?w[2]:"Avant et après"} ✨\n${CAP_ON.find(x=>x[0]===CAP.on)[2]}\nEn route vers mon apprentissage en coiffure (PAMT).\n\n#coiffure #apprentiecoiffeuse #coiffurequebec #${plain(town()).replace(/[^a-z0-9]/g,"")}`};
 
 /* ---------- tax forms filled in with her, line by line ---------- */
@@ -447,7 +447,7 @@ function meetView(){
 }
 function papersView(){
   const p=PAPERS.find(x=>x[0]===jobOpen);
-  if(jobOpen==="links")return back(T("Official links","Liens officiels"))+LINKS.map(([n,u])=>`<a class="card link-row" href="${u}" data-ext>${t(n)}<em>↗</em></a>`).join("");
+  if(jobOpen==="links")return back(T("Official links","Liens officiels"))+LINKS.map(([n,u])=>`<a class="card link-row" href="${u}" data-ext>${t(n)}<em>↗</em></a>`).join("")+Object.entries(SRC_KIND).map(([k,[i,n]])=>`<details class="card srcs"><summary>${i} ${T("Sources","Sources")} : ${t(n)}</summary>${srcLinks(Object.keys(SRC).filter(x=>SRC[x][0]===k))}</details>`).join("");
   if(!p)return `<div class="tiles two">${[...PAPERS,["links","🔗",["Official links","Liens officiels"]]].map(([k,i,n])=>`<button data-a="open" data-v="${k}"><b>${i}</b>${t(n)}</button>`).join("")}</div>`;
   const [k,i,n,l,u]=p;
   return `${back(t(n))}<div class="big-ico">${i}</div>${k==="hire"?formArt():""}<div class="card">${facts(l,["pamt","hurt","bye"].includes(k)?"num":"")}</div>${u?`<a class="btn small ghost" href="${u}" data-ext>${T("Official page","Page officielle")} ↗</a>`:""}`;
@@ -519,7 +519,7 @@ function colourPlan({from,to,hair,grey,g,ratio}){
   if(lift>0){const w=WARMTH[to];add("🌈",`Lifting to ${to} uncovers ${w[0]}. To cool it: ${w[2]}.`,`Éclaircir à ${to} révèle du ${w[1]}. Pour refroidir : ${w[3]}.`)}
   if(vol){
     const n=Math.round(g*[0,1/3,1/2][grey]);
-    add("🧮",`${n?`${g-n} g shade + ${n} g natural (N)`:`${g} g shade`} + ${g*ratio} g developer = ${g+g*ratio} g.`,`${n?`${g-n} g de teinte + ${n} g de naturel (N)`:`${g} g de teinte`} + ${g*ratio} g de révélateur = ${g+g*ratio} g.`);
+    add("🧮",`${n?`${g-n} g shade + ${n} g natural (N)`:`${g} g shade`} + ${g*ratio} g developer = ${g+g*ratio} g.`,`${n?`${g-n} g de teinte + ${n} g de naturel (N)`:`${g} g de teinte`} + ${g*ratio} g de développeur = ${g+g*ratio} g.`);
     if(grey)add("⏱️","Full time for grey, never more than the leaflet says.","Temps complet pour les blancs, jamais plus que la notice.");
   }
   add("🩹","Patch test and strand test first. The brand’s chart wins over this page.","Test d’allergie et test sur mèche d’abord. La charte de la marque l’emporte sur cette page.");

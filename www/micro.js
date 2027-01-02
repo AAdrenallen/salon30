@@ -23,7 +23,7 @@ const MICRO_CHECKS=[
     who:["CMQ / OIIQ / OIIAQ (not the seller)","CMQ / OIIQ / OIIAQ (pas le vendeur)"],
     why:["“Medical aesthetics” is marketing, not a legal category in Quebec. Deep needling, PRP, injectables or prescription numbing can be reserved acts.","« Médico-esthétique » est un terme marketing, pas légal. Profondeur médicale, PRP, injections ou anesthésiant prescrit peuvent être des actes réservés."],
     url:"https://www.cmq.org/en/pratiquer-la-m%C3%A9decine/informations-clinique/medecine-esthetique-2",
-    when:m=>m.act==="med"?"stop":m.act==="mid"&&m.role==="esth"?"req":m.role==="owner"?"req":null},
+    when:m=>m.act==="med"?"stop":m.role==="nurse"||m.role==="owner"||m.act==="mid"&&m.role==="esth"?"req":null},
   {id:"staff",icon:"👩‍⚕️",t:["Qualified licensed practitioner for every reserved act","Professionnelle qualifiée pour chaque acte réservé"],
     who:["Owner / employer responsibility","Responsabilité du propriétaire"],
     why:["Anyone may own a clinic, but a paper “medical director” contract cannot replace legal authority for the act actually performed.","N’importe qui peut posséder une clinique, mais un contrat de « directeur médical » sur papier ne remplace pas l’autorisation légale de l’acte."],
@@ -56,12 +56,12 @@ const MICRO_CHECKS=[
     when:()=>"req"},
   {id:"req",icon:"🏢",t:["Business registration — NEQ (REQ)","Immatriculation d’entreprise — NEQ (REQ)"],
     who:["Registraire des entreprises du Québec","Registraire des entreprises du Québec"],
-    why:["Required if operating under a business name other than your exact legal name, or if hiring staff.","Obligatoire si tu exerces sous un nom autre que ton nom légal exact, ou si tu embauches."],
+    why:["Required if operating under a business name other than your exact legal name, or if you incorporate.","Obligatoire si tu exerces sous un nom autre que ton nom légal exact, ou si tu crées une société."],
     url:"https://www.registreentreprises.gouv.qc.ca/",
     when:m=>m.setup==="emp"&&m.role!=="owner"?null:"req"},
   {id:"tax",icon:"🧾",t:["GST / QST registration once revenue passes $30,000","Inscription TPS / TVQ au-delà de 30 000 $"],
     who:["Revenu Québec (4 rolling quarters)","Revenu Québec (4 trimestres consécutifs)"],
-    why:["Aesthetic services are generally taxable supplies. Declare all income and tips; register once past the $30,000 small-supplier threshold.","Les services esthétiques sont généralement taxables. Déclare tout revenu et inscris-toi dès que tu dépasses le seuil de 30 000 $."],
+    why:["Aesthetic services are generally taxable supplies. Declare all income and tips; register once sales pass $30,000 in a quarter, or over four quarters.","Les services esthétiques sont généralement taxables. Déclare tout revenu et inscris-toi dès que tes ventes dépassent 30 000 $ en un trimestre, ou sur quatre."],
     url:"https://www.revenuquebec.ca/en/",
     when:m=>m.setup==="emp"&&m.role!=="owner"?null:"rec"},
   {id:"zoning",icon:"📍",t:["Municipal zoning & occupancy permit for the exact address","Zonage municipal et permis d’occupation pour l’adresse"],
@@ -82,7 +82,7 @@ function microVerdict(m){
   if(m.act==="med"&&m.role==="esth"){
     return{tone:"stop",icon:"🛑",
       head:["Stop: reserved-act risk in Quebec","Stop : risque d’acte réservé au Québec"],
-      body:["PRP, injections and prescription numbing are reserved acts. Quebec has published no needle depth limit, but insurers reportedly stop at 1.5 mm for estheticians. Get your insurer’s limit in writing.","PRP, injections et anesthésiants prescrits sont des actes réservés. Le Québec ne publie aucune limite de profondeur, mais les assureurs s’arrêteraient à 1,5 mm pour les esthéticiennes. Demande ta limite par écrit."],
+      body:["Injections are for doctors and nurses; ask the order about PRP and prescription numbing. Quebec sets no official depth. Protégez-Vous (June 2026) gives 0.5 mm as the recommended maximum in esthetic clinics. Get your insurer’s limit in writing.","Les injections reviennent aux médecins et infirmières ; demande à l’ordre pour le PRP et les anesthésiants prescrits. Le Québec ne fixe aucune profondeur officielle. Protégez-Vous (juin 2026) donne 0,5 mm comme maximum recommandé en clinique d’esthétique. Demande ta limite par écrit."],
       req,rec};
   }
   if(m.act==="mid"&&m.role==="esth"){
@@ -91,10 +91,10 @@ function microVerdict(m){
       body:["Estheticians aren’t a regulated order in Quebec, so legality turns on the exact act, device (MDALL), insurance and hygiene. Get written scope & insurer confirmation first.","Les esthéticiennes ne forment pas un ordre au Québec : tout dépend de l’acte exact, de l’appareil (MDALL), de l’assurance et de l’hygiène. Confirme par écrit avant."],
       req,rec};
   }
-  if(m.act==="med"&&(m.role==="nurse"||m.role==="md")){
+  if(m.role==="nurse"||m.act==="med"&&m.role==="md"){
     return{tone:"warn",icon:"⚕️",
       head:["Governed by your professional order","Encadré par ton ordre professionnel"],
-      body:["Follow CMQ / OIIQ / OIIAQ guidelines, active prescription & physician reachability rules (where applicable), Health Canada MDALL device checks and strict sterility.","Suis les guides du CMQ / OIIQ / OIIAQ, les règles d’ordonnance et de disponibilité médicale, l’homologation MDALL et une asepsie stricte."],
+      body:["A nurse’s esthetic treatment needs an individual prescription and a detailed plan (CMQ-OIIQ notice, 2024). Follow CMQ / OIIQ / OIIAQ guidelines & physician reachability rules (where applicable), Health Canada MDALL device checks and strict sterility.","Le soin esthétique d’une infirmière exige une ordonnance individuelle et un plan détaillé (avis CMQ-OIIQ, 2024). Suis les guides du CMQ / OIIQ / OIIAQ, les règles et de disponibilité médicale, l’homologation MDALL et une asepsie stricte."],
       req,rec};
   }
   return{tone:"ok",icon:"✅",
@@ -106,9 +106,9 @@ function microVerdict(m){
 const MICRO_DEPTHS=[
   {mm:0.25,label:"0.25 mm",layer:["Stratum corneum","Couche cornée"],use:["Glow & gentle serum absorption","Éclat et absorption douce"],gap:["See device manual","Voir le manuel"],down:["Minimal (few hours)","Minime (quelques heures)"],flag:"ok",note:["Superficial cosmetic range. Still use sterile single-use tips on clients.","Zone cosmétique superficielle. Embouts stériles à usage unique quand même."],y:42},
   {mm:0.5,label:"0.5 mm",layer:["Epidermis / upper papillary dermis","Épiderme / derme papillaire sup."],use:["Fine lines, tone & texture","Ridules, teint et texture"],gap:["3+ weeks","3 sem. et plus"],down:["Redness 24–48 h","Rougeur 24–48 h"],flag:"ok",note:["Verify your insurer’s depth limit and the device in MDALL.","Vérifie le plafond de ton assurance et l’appareil dans MDALL."],y:72},
-  {mm:1.0,label:"1.0 mm",layer:["Papillary dermis","Derme papillaire"],use:["Acne texture & deeper lines","Texture d’acné et ridules"],gap:["About 4 weeks","Environ 4 sem."],down:["Redness 2–3 days","Rougeur 2–3 jours"],flag:"warn",note:["Higher bleeding/infection risk. Strict sterile protocol + confirm scope & insurer in writing.","Risque accru de saignement/infection. Protocole stérile strict + confirmation écrite."],y:106},
-  {mm:1.5,label:"1.5 mm",layer:["Mid-reticular dermis","Derme réticulaire moyen"],use:["Deep scars & stretch marks","Cicatrices profondes et vergetures"],gap:["About 4 weeks","Environ 4 sem."],down:["3–5 days + numbing","3–5 jours + anesthésiant"],flag:"stop",note:["The very most insurers reportedly cover for estheticians in Quebec. No regulator has set a depth: get your insurer’s limit in writing.","Le maximum que les assureurs couvriraient pour une esthéticienne au Québec. Aucun ordre n’a fixé de profondeur : demande ta limite par écrit."],y:138},
-  {mm:2.0,label:"2.0+ mm",layer:["Deep reticular dermis","Derme réticulaire profond"],use:["Severe scarring (medical)","Cicatrices sévères (médical)"],gap:["Clinic decides","La clinique décide"],down:["5–7+ days","5–7+ jours"],flag:"stop",note:["Past what insurers reportedly cover for estheticians. Leave it to a medical clinic.","Au-delà de ce que les assureurs couvriraient pour une esthéticienne. Laisse ça à une clinique médicale."],y:166}
+  {mm:1.0,label:"1.0 mm",layer:["Papillary dermis","Derme papillaire"],use:["Acne texture & deeper lines","Texture d’acné et ridules"],gap:["About 4 weeks","Environ 4 sem."],down:["Redness 2–3 days","Rougeur 2–3 jours"],flag:"warn",note:["Past the 0.5 mm recommended in esthetic clinics (Protégez-Vous, June 2026). Higher bleeding and infection risk.","Au-delà du 0,5 mm recommandé en clinique d’esthétique (Protégez-Vous, juin 2026). Plus de risque de saignement et d’infection."],y:106},
+  {mm:1.5,label:"1.5 mm",layer:["Mid-reticular dermis","Derme réticulaire moyen"],use:["Deep scars & stretch marks","Cicatrices profondes et vergetures"],gap:["About 4 weeks","Environ 4 sem."],down:["3–5 days + numbing","3–5 jours + anesthésiant"],flag:"stop",note:["Three times the 0.5 mm Protégez-Vous gives as the recommended maximum in esthetic clinics. Leave it to a medical clinic.","Trois fois le 0,5 mm que Protégez-Vous donne comme maximum recommandé en clinique d’esthétique. Laisse ça à une clinique médicale."],y:138},
+  {mm:2.0,label:"2.0+ mm",layer:["Deep reticular dermis","Derme réticulaire profond"],use:["Severe scarring (medical)","Cicatrices sévères (médical)"],gap:["Clinic decides","La clinique décide"],down:["5–7+ days","5–7+ jours"],flag:"stop",note:["Far past what’s recommended outside a medical clinic.","Bien au-delà de ce qui est recommandé hors d’une clinique médicale."],y:166}
 ];
 
 function skinSvg(idx){
@@ -155,7 +155,7 @@ const MICRO_LESSONS=[
     order(["Safe room reset order:","Ordre sécuritaire de remise en état :"],[["Cartridge into sharps box","Cartouche au contenant à pointus"],["Clean the surface, gloves still on","Nettoyer la surface, gants encore mis"],["Disinfect (DIN) full label time","Désinfecter (DIN) temps complet"],["Remove gloves & wash hands","Retirer les gants et laver les mains"]])]},
   {id:"m_screen",icon:"📝",t:["Screening & consent","Dépistage et consentement"],cards:[
     c("🛑",["When to pause or refuse","Quand reporter ou refuser"],["Active acne cysts, cold sores (herpes), open wounds, sunburn, infection, eczema/psoriasis flare.","Acné kystique active, feu sauvage, plaie ouverte, coup de soleil, infection, poussée d’eczéma/psoriasis."],["History of keloid scars, blood thinners, uncontrolled diabetes, recent isotretinoin, or pregnancy (consult MD).","Antécédents de chéloïdes, anticoagulants, diabète non contrôlé, isotrétinoïne récente ou grossesse (voir médecin)."]),
-    c("🔒",["Law 25 privacy","Loi 25 et vie privée"],["Health intake forms collect personal info — store them securely and only ask what you need.","Les bilans santé recueillent des données personnelles — garde-les en sécurité et ne demande que l’essentiel."],["Get SEPARATE written consent for before/after photos in the file vs posting on social media.","Demande un accord écrit SÉPARÉ pour les photos au dossier vs les réseaux sociaux."])],
+    c("🔒",["Law 25 privacy","Loi 25 et vie privée"],["Health intake forms collect personal info — store them securely and only ask what you need.","Les bilans santé recueillent des données personnelles — garde-les en sécurité et ne demande que l’essentiel."],["Get SEPARATE, clear consent (writing proves it) for before/after photos in the file vs posting on social media.","Demande un accord écrit SÉPARÉ pour les photos au dossier vs les réseaux sociaux."])],
    games:[
     spot(["Tap every client who should NOT be treated today.","Touche chaque cliente à NE PAS traiter aujourd’hui."],[[["Active cold sore on the lip","Feu sauvage actif sur la lèvre"],true],[["Healthy skin wanting light glow","Peau saine cherchant un éclat"],false],[["Sunburned cheeks from yesterday","Joues brûlées par le soleil hier"],true],[["Open cystic acne breakout","Poussée d’acné kystique ouverte"],true],[["Signed consent + clear history","Consentement signé + bilan clair"],false]],["Never needle over active lesions, infection or burns.","Jamais sur lésion active, infection ou brûlure."]),
     tf(["Consent for the client file also allows posting her photo on Instagram.","L’accord pour le dossier permet aussi de publier sur Instagram."],false,["Law 25 requires separate consent for marketing.","La Loi 25 exige un accord distinct pour la diffusion."])]},
@@ -232,7 +232,7 @@ function microView(){
     <p class="muted micro-note">ℹ️ ${T("Informational checklist only, not legal advice. Rules depend on the exact act, device, and city.","Liste informative seulement, pas un avis juridique. Les règles dépendent de l’acte, de l’appareil et de la ville.")}</p>`;
   }else if(microTab==="depth"){
     const d=MICRO_DEPTHS[m.depth||0];
-    const flagText={ok:T("Cosmetic range","Zone cosmétique"),warn:T("Caution — verify scope","Prudence — vérifie la portée"),stop:T("At or past insurer limits","Limite des assureurs ou plus")}[d.flag];
+    const flagText={ok:T("Cosmetic range","Zone cosmétique"),warn:T("Caution — verify scope","Prudence — vérifie la portée"),stop:T("Medical clinic","Clinique médicale")}[d.flag];
     h+=`<div class="card"><div class="row-sb"><strong>${d.label}</strong><span class="badge-pill ${d.flag}">${flagText}</span></div>
     <div id="skin-box">${skinSvg(m.depth||0)}</div>
     <input type="range" id="mdrng" min="0" max="4" step="1" value="${m.depth||0}" aria-label="${T("Needle depth","Profondeur d’aiguille")}">

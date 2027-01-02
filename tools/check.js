@@ -20,6 +20,10 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   assert.strictEqual(new Set(ids).size,ids.length,"duplicate lesson id");
   for(const [el,ls] of Object.entries(COVERS))for(const id of ls.split(" "))assert(ids.includes(id),`${el}: no lesson ${id}`);
   // all elements of the standard's 10 competencies
+  const {SRC,LESSON_SRC}=require("../www/sources.js"); // every lesson shows where it comes from; rules never rest on another province
+  for(const w of WORLDS)for(const l of w.lessons){const s=LESSON_SRC[l.id];assert(s&&s.length,"no source: "+l.id);if(["pamt","law"].includes(w.id))assert(s.some(k=>SRC[k][0]!=="pro"),"rules need a Quebec or federal source: "+l.id)}
+  for(const id of Object.keys(LESSON_SRC))assert(ids.includes(id),"source for no lesson "+id);
+  for(const [k,[kind,,u]] of Object.entries(SRC))assert(/^https:/.test(u)&&!/ontario|york\.ca|toronto/i.test(u)&&/^(qc|ca|pro)$/.test(kind)&&Object.values(LESSON_SRC).some(s=>s.includes(k)),"source "+k);
   [4,5,5,6,8,5,6,4,4,4].forEach((n,c)=>{for(let e=1;e<=n;e++)assert(COVERS[`${c+1}.${e}`],`standard element ${c+1}.${e} not taught`)});
   // number generators: always four different options, never a broken number, and the pay ones never pay under the law
   const num=x=>+x.replace(/[$,]/g,"");
@@ -157,7 +161,7 @@ const fs=require("fs"),http=require("http"),www=path.join(__dirname,"../www");
   assert.match(await p.evaluate(()=>meView()),/🔓[^<]*: 3/);
   assert(!await p.evaluate(()=>SKILLS.some((_,i)=>!(skill(i+1)[0]>=40))));
   // a replayed lesson asks other questions
-  const draw=()=>p.evaluate(()=>lastSeen(quizzable([ALL[8]])).slice(0,ALL[8].l.ask).map(s=>s.id));
+  const draw=()=>p.evaluate(()=>lastSeen(quizzable([LESSON_MAP.clean])).slice(0,LESSON_MAP.clean.l.ask).map(s=>s.id));
   await p.evaluate(()=>{S.seen={};render()});const d1=await draw();await p.click('.node[data-a=lesson][data-v="clean"]');await solve();await close();const d2=await draw();assert(d2.every(id=>!d1.includes(id)));
   // spaced review: right spaces a lesson out, wrong brings it back tomorrow
   await p.evaluate(()=>{S.review={clean:{step:1,due:1},chem:{step:2,due:2}};render()});

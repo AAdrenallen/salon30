@@ -199,7 +199,7 @@ function search(){
   // browsing folds each lesson; searching shows the matching cards at once
   const facts=c=>`<strong>${c.icon} ${t(c.h)}</strong>${c.b.map(b=>`<p>${t(b)}</p>`).join("")}`,first=out.filter((r,i)=>out.findIndex(o=>o.id===r.id)===i);
   $("#res").innerHTML=((words.length?out.slice(0,40).map(r=>`<div class="card"><small>${r.icon} ${r.title}</small>${facts(r.card)}</div>`)
-    :first.map(r=>`<details class="card"><summary>${r.icon} ${r.title}</summary>${out.filter(o=>o.id===r.id).map(o=>`<div class="fact">${facts(o.card)}</div>`).join("")}<button class="btn small ghost" data-a="${r.a}" data-v="${r.id}">${T("Practise","Pratiquer")}</button></details>`)).join("")
+    :first.map(r=>`<details class="card"><summary>${r.icon} ${r.title}</summary>${out.filter(o=>o.id===r.id).map(o=>`<div class="fact">${facts(o.card)}</div>`).join("")}${r.a==="lesson"?srcFold(r.id):""}<button class="btn small ghost" data-a="${r.a}" data-v="${r.id}">${T("Practise","Pratiquer")}</button></details>`)).join("")
     ||`<p class="muted">${words.length||bFilter!=="all"?T("Nothing learned on that yet.","Rien d’appris là-dessus encore."):T("Finish a lesson and its key points land here.","Termine une leçon : ses points clés arrivent ici.")}</p>`)
     +(more.length?`<h3>${T("In lessons to come","Dans les leçons à venir")}</h3>${more.map(({x})=>`<button class="card quest" data-a="lesson" data-v="${x.id}"><b>${x.l.icon}</b>${title(x.id)}</button>`).join("")}`:"");
 }
@@ -488,7 +488,7 @@ function finish(){
       if(mistakes<=1)e.redo=e.redo.filter(id=>id!==x.id);
       else cta=`<p class="card">🔁 ${T("Exam topic: redo it with 1 mistake at most.","Sujet d’examen : refais-la avec 1 erreur au plus.")}</p>`;
     }
-    extra=`<div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><div class="card mission"><strong>🖐️ ${T("Hands-on mission","Mission pratique")}</strong><p>${t(x.l.mission)}</p><small>${T("Tick it off in “Me” when done.","Coche-la dans « Moi » une fois faite.")}</small></div>`;
+    extra=`<div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><div class="card mission"><strong>🖐️ ${T("Hands-on mission","Mission pratique")}</strong><p>${t(x.l.mission)}</p><small>${T("Tick it off in “Me” when done.","Coche-la dans « Moi » une fois faite.")}</small></div>${srcFold(x.id)}`;
   }else if(kind==="boss"){
     const w=WORLDS[run.world],e=S.exam[w.id],right=run.steps.filter(s=>s.ok).length,need=needed(run.world,total);win=right>=need;
     const missed=w.lessons.filter(l=>e.redo.includes(l.id));
